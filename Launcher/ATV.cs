@@ -1,4 +1,4 @@
-// StoryCoop ATV 1.2.1 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
+// StoryCoop ATV 1.3.0 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
 // The native host judges the seat. The launcher observes results only.
 using System;
 using System.IO;
@@ -97,7 +97,7 @@ namespace StoryCoop {
         readonly Button itemReport=new Button();
         static string RideTip { get {return L.T("Сначала водитель садится и останавливается. Второй игрок смотрит на квадроцикл и нажимает свою клавишу взаимодействия.");} }
         void AddAtvPanel(){
-            Text="StoryCoop ATV  1.2.1   /   VotV 0.9.0n   /   bg447";
+            Text="StoryCoop ATV  1.3.0   /   VotV 0.9.0n   /   bg447";
             ClientSize=new Size(734,674);
             var card=Put(this,new Panel{BackColor=Card},26,596,682,65);
             TextAt(card,"ATV   ×2",14,2,85,59,12,Green,true);
@@ -153,6 +153,7 @@ namespace StoryCoop {
             string message=RideTip;bool warn=false;
             if(session==null && reportHint.Length>0)message=reportHint;
             else if(creatingStory)message=L.T("Создай сюжетный мир в меню VotV. Сохранись по F5, закрой игру и выбери «Продолжить сюжет» в этой копии.");
+            else if(session!=null && session.Decoration.Until>DateTime.UtcNow)message=session.Decoration.Hint;
             else if(session!=null && (DateTime.UtcNow-session.LastGrabWarning).TotalSeconds<15){
                 message=String.Format(L.T("Скачков при захвате больше 1 м за партию — {0}. Максимум {1:0.00} м. См. «Предметы»."),session.LargeGrabs,session.LongestGrab/100);
                 warn=true;
@@ -216,6 +217,7 @@ namespace StoryCoop {
             Require(keys["NET_ROLE"]=="host" && keys["SAVE"]=="s_Alpine" && keys["SCENARIO"]=="play",L.T("мир хоста"));
             var join=new Session{Root=root,Mode=Route.Join,Nick="Passenger",Invite=inv};
             var vars=join.Prepare().EnvironmentVariables;
+            Require(vars["VOTVCOOP_SOFA_SEAT_OFF"]=="0","SOFA_SEAT_OFF");
             Require(vars["VOTVCOOP_TEST_CONNECT_DIRECT"]=="127.0.0.1:47621" && vars["VOTVCOOP_NET_JOIN_PASSWORD"]==inv.Secret &&
                 vars["VOTVCOOP_NET_HOST_IDENTITY"]==fakeKey && vars["VOTVCOOP_NET_ALLOW_OTHER_BUILDS"]=="0",L.T("параметры гостя"));
             Require(vars["VOTVCOOP_CLIENT_PARK_REST"]=="0",L.T("обычное приглашение"));

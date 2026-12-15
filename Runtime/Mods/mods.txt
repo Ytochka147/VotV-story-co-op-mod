@@ -1,3 +1,4 @@
 Multivoid : 1
 StoryIcons : 1
 StoryPosition : 1
+StoryFurniture : 1

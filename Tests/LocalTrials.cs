@@ -36,7 +36,7 @@ namespace StoryCoop {
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try{
-                LocaleCheck.Validate();GuestFix.TestPose();
+                LocaleCheck.Validate();GuestFix.TestPose();InstallCheck.Run(root);
                 Launcher.LanguageSmokeTest(root);
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
@@ -187,7 +187,7 @@ namespace StoryCoop {
                 if(args.Length==1&&args[0]=="--selftest"){Offline();return 0;}
                 Application.EnableVisualStyles();if(!L.Choose())return 0;
                 string home=AppDomain.CurrentDomain.BaseDirectory;
-                string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.2.1.exe");
+                string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.3.0.exe");
                 string folder=TrialStage.Original=Path.GetDirectoryName(exe);Plain(folder);
                 Check(File.ReadAllText(Path.Combine(folder,@"Game\StoryCoop.install"))=="StoryCoop/0.9.0n/bg447/ATV1","StoryCoop ATV bg447");
                 Check(folder.All(c=>c<128)&&folder.Length<105,T("Нужен короткий путь латиницей.","Use a short ASCII path.","Потрібен короткий шлях латинкою."));

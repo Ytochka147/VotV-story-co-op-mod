@@ -136,7 +136,7 @@ namespace StoryCoop {
                 }catch(Exception e){Notify(L.T("Проверь резервную копию"),e.Message,true);}
                 try{
                     if(session.Mode!=Route.Menu)reportHint=await Task.Run(()=>CheckItems.Summary(setup.Root,session.Log,session.IsHost?"host":"guest"));
-                }catch(Exception){reportHint=L.T("Не удалось записать сводку. Проверь журнал через CheckItems.cmd.");}
+                }catch(Exception){reportHint=L.T("Не удалось записать сводку. Проверь журнал через CheckItems.exe.");}
                 session=null;ClearRide();SetBusy(false);
                 return;
             }
@@ -178,6 +178,7 @@ namespace StoryCoop {
             try{
                 using(var guard=new FileStream(Path.Combine(root,"launcher.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
                 {
+                    if(!File.Exists(Path.Combine(root,"language.txt"))&&!L.Choose())return;
                     L.Read(root);
                     Action<Launcher> restore=null;
                     do{

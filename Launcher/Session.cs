@@ -81,6 +81,7 @@ namespace StoryCoop {
             set("VOICE_ENABLED",Voice?"1":"0");set("VOICE_MODE","ptt");set("UI_LANGUAGE",L.Tag);
             set("NET_ALLOW_OTHER_BUILDS","0");set("NET_ALLOW_PLAYER_CHEATS","0");set("WORLD_SLEEP_SPEEDUP","everyone");
             start.EnvironmentVariables.Remove("SHIMLOADER_MOD_DIR");
+            set("SOFA_SEAT_OFF","0");
             if(Mode==Route.Menu)return start;
             set("JOIN_AT_HOST","0");
             // Both sides use exactly the same rules, selected in the host's invitation.
@@ -114,11 +115,12 @@ namespace StoryCoop {
         long offset,iconPosition; string remainder="",iconTail="";
         internal readonly PositionTracker Positions=new PositionTracker();
         public bool CatalogReady, CatalogLoading;
+        public readonly Decor Decoration=new Decor();
         public void ReadIcons(){
             string path=Path.Combine(Bin,"UE4SS.log");
             if(!File.Exists(path))return;
             using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
-                if(f.Length<iconPosition){iconPosition=0;iconTail="";}
+                if(f.Length<iconPosition){iconPosition=0;iconTail="";Decoration.Reset();}
                 f.Position=iconPosition;
                 var b=new byte[Math.Min(524288L,f.Length-iconPosition)];
                 int n=f.Read(b,0,b.Length);
@@ -127,6 +129,8 @@ namespace StoryCoop {
                 var lines=(iconTail+Encoding.UTF8.GetString(b,0,n)).Split('\n');
                 iconTail=lines.Last();
                 for(int i=0;i<lines.Length-1;i++){
+                    if((IsHost||Mode==Route.Join&&Invite!=null)&&lines[i].Contains("[StoryDecor]"))
+                        Decoration.Take(lines[i],Root,IsHost,IsHost?Secret:Invite.Secret);
                     if(IsHost && Seats==2 && lines[i].Contains("[StoryPosition]")) Positions.ObserveLocal(lines[i]);
                     if(lines[i].Contains("[StoryIcons] waiting")){CatalogLoading=true;CatalogReady=false;}
                     if(lines[i].Contains("[StoryIcons] catalog ready")){CatalogReady=true;CatalogLoading=false;}

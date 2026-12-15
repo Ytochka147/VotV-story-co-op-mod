@@ -11,6 +11,17 @@ using System.Collections.Generic;
 internal static class CheckItems {
     // Code, severity, short description, exact start of payload, required fragments.
     static readonly string[][] rules=new string[][]{
+        new[]{"POSTER_PUT","·","Гость просит повесить плакат","building_ask: CLIENT asked the host:","a poster put up"},
+        new[]{"POSTER_TAKE","·","Гость просит снять плакат","building_ask: CLIENT asked the host:","a poster taken down"},
+        new[]{"POSTER_UP","+","Хост повесил плакат по запросу","building_ask: HOST did slot","ask (op 2)"},
+        new[]{"POSTER_DOWN","+","Хост снял плакат по запросу","building_ask: HOST did slot","ask (op 3)"},
+        new[]{"POSTER_REJECT","?","Хост отклонил размещение плаката","building_ask: HOST slot","ask (op 2,"},
+        new[]{"POSTER_KEEP","?","Хост отклонил снятие плаката","building_ask: HOST slot","ask (op 3,"},
+        new[]{"CHAIR_HOST","·","Хост закрепил за гостем место","chair_seat: HOST slot","sits on chair eid="},
+        new[]{"CHAIR_ATTACH","+","Модель игрока привязана к мебели","puppet_seat: slot","seated on chair:","(attached)"},
+        new[]{"CHAIR_STAND","·","Хост подтвердил, что гость встал","chair_seat: HOST slot","got up from chair eid="},
+        new[]{"CHAIR_MISSING","!","Место на мебели не найдено","chair_seat:","resolves to no seat"},
+        new[]{"SEAT_POSE","!","Анимация посадки не включилась","puppet_seat:","the AnimBP took no seat pose"},
         new[]{"MISS","!","Нет модели для потока координат","remote_prop:","SUSTAINED unresolved pose stream"},
         new[]{"FOUND","+","Предмет снова сопоставлен","unresolved_pose_ledger:","RESOLVED after"},
         new[]{"REST","+","Координаты исправлены по хосту","prop_rest_sync:","put at the host's rest"},
@@ -248,6 +259,7 @@ internal static class CheckItems {
     }
     static void Check(bool ok,string name){if(!ok)throw new InvalidDataException(L.T("Ошибка проверки ")+name);}
     internal static void SelfTest(){
+        Decor.SelfTest();
         for(int n=0;n<rules.Length;n++){
             string input=String.Join(" ",rules[n].Skip(3));
             if(rules[n][0]=="GRAB_BIG")input+="9999.0 cm";
@@ -304,7 +316,7 @@ internal static class CheckItems {
         var file="ItemSync-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+side+".txt";
         using(var output=new FileStream(Path.Combine(folder,file),FileMode.CreateNew,FileAccess.Write,FileShare.None))
         using(var w=new StreamWriter(output,new UTF8Encoding(true))){
-            w.WriteLine("StoryCoop ATV 1.2.1 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+            w.WriteLine("StoryCoop ATV 1.3.0 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
             w.WriteLine(L.T("! — сбой или риск, ? — требует сверки, + — результат, · — наблюдение."));
             w.WriteLine(L.T("Отсутствие записей не доказывает синхронизацию. Сравнивай только одну партию."));
             w.WriteLine(L.T("Сдвиг при захвате — GRAB_BIG. Смещение после покоя — DRIFT или REST. Привязка модели — MISS и FOUND."));
@@ -321,10 +333,13 @@ internal static class CheckItems {
             SelfTest();
             if(args.Length==1 && args[0]=="--selftest"){Console.WriteLine("OK "+rules.Length);return 0;}
             Application.EnableVisualStyles();if(!L.Choose())return 0;
-            using(var pick=new OpenFileDialog{InitialDirectory=StartFolder(),Title=L.T("Выбери multivoid.log или две копии журнала одной игры"),Multiselect=true,Filter="Multivoid|*.log;*.txt;*.log.previous",CheckFileExists=true,RestoreDirectory=true}){
+            using(var pick=new OpenFileDialog{InitialDirectory=StartFolder(),Title=L.T("Выбери журнал Multivoid или два снимка Decor одной партии"),Multiselect=true,Filter="Multivoid|*.log;*.txt;*.log.previous",CheckFileExists=true,RestoreDirectory=true}){
                 if(pick.ShowDialog()!=DialogResult.OK)return 0;
                 if(pick.FileNames.Length>2)throw new InvalidDataException(L.T("Выбери один или два файла."));
                 var result=new StringBuilder();
+                bool decor=pick.FileNames.Any(Decor.IsSnapshot);
+                if(decor)result.Append(Decor.Compare(pick.FileNames));
+                else{
                 result.AppendLine(L.T("StoryCoop  /  Предметы и квадроцикл  /  ")+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
                 result.AppendLine(L.T("По журналам в порядке выбора Windows. ! — сбой или риск, ? — требует сверки, + — результат, · — наблюдение."));
                 result.AppendLine(L.T("Счётчики относятся к строкам. Отсутствие сообщения не доказывает синхронизацию."));
@@ -337,11 +352,12 @@ internal static class CheckItems {
                     Console.WriteLine(L.T("Журнал ")+index+"  "+Path.GetFileName(file));
                     result.AppendLine();result.Append(state.Report(index));
                 }
-                using(var save=new SaveFileDialog{Title=L.T("Сохранить сводку без исходных строк, адресов и кодов входа"),FileName="ItemSync-"+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".txt",DefaultExt="txt",Filter=L.T("Текст|*.txt"),RestoreDirectory=true}){
+                }
+                using(var save=new SaveFileDialog{Title=L.T("Сохранить сводку без исходных строк, адресов и кодов входа"),FileName=(decor?"DecorCheck-":"ItemSync-")+DateTime.Now.ToString("yyyyMMdd-HHmmss")+".txt",DefaultExt="txt",Filter=L.T("Текст|*.txt"),RestoreDirectory=true}){
                     if(save.ShowDialog()!=DialogResult.OK)return 0;
                     using(var output=new FileStream(save.FileName,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                     using(var writer=new StreamWriter(output,new UTF8Encoding(true)))writer.Write(result.ToString());
-                    MessageBox.Show(L.T("Сводка сохранена в файле ")+save.FileName+L.T(".\r\nСверь время сбоя с пометками ! и ? в хронологии."),"StoryCoop");
+                    MessageBox.Show(decor?L.T("Сравнение декора сохранено. Строки с ! показывают расхождения."):L.T("Сводка сохранена в файле ")+save.FileName+L.T(".\r\nСверь время сбоя с пометками ! и ? в хронологии."),"StoryCoop");
                 }
             }
             return 0;

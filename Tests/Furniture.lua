@@ -1,0 +1,75 @@
+-- Run the packaged script against fake UE objects, with deterministic game-thread ticks.
+local map,hot,queue,lines=nil,nil,{},{}
+local function log(s) lines[#lines+1]=s end
+local echo=print
+print=log
+Key={F8=8};ModifierKey={CONTROL=2}
+function RegisterKeyBind(key,mods,fn) assert(key==8 and mods[1]==2);hot=fn end
+function ExecuteInGameThread(fn) fn() end
+function ExecuteWithDelay(delay,fn) assert(delay>=200);queue[#queue+1]=fn end
+function RegisterLoadMapPostHook(fn) map=fn end
+local function tick()
+    local fn=table.remove(queue,1)
+    assert(fn);fn()
+end
+local id=0
+local function object(name)
+    id=id+1
+    local v={name=name,id=id,x=60,bHidden=false,collides=true,localPlayer=false}
+    function v:IsValid() return not self.dead end
+    function v:GetClass() return self end
+    function v:GetFName() return self end
+    function v:ToString() return self.name end
+    function v:GetAddress() return self.id end
+    function v:IsLocallyControlled() return self.localPlayer end
+    function v:GetAttachParentActor() return self.parent end
+    function v:K2_GetActorLocation() return {X=self.x,Y=-11.5,Z=30.5} end
+    function v:K2_GetActorRotation() return {Pitch=10,Yaw=-35.5,Roll=70} end
+    function v:GetActorScale3D() return {X=2,Y=1,Z=1} end
+    function v:GetActorEnableCollision() return self.collides end
+    function v:SetActorEnableCollision(b) self.collides=b end
+    function v:GetAnimInstance() return self.anim end
+    return v
+end
+local function pawn()
+    local p=object("mainPlayer_C")
+    for _,k in ipairs({"mesh_playerVisible","Mesh"}) do
+        p[k]=object("skinned")
+        p[k].anim=object("anim");p[k].anim.isOnAtv=false
+    end
+    return p
+end
+local me,guest,sofa=pawn(),pawn(),object("prop_sitCouchL_C")
+me.localPlayer=true;me.parent=sofa
+local actors={mainPlayer_C={me,guest}}
+function FindAllOf(k) return actors[k] end
+dofile("Runtime/Mods/StoryFurniture/Scripts/main.lua")
+tick()
+assert(me.collides and guest.collides and not me.Mesh.anim.isOnAtv)
+guest.parent=sofa;tick()
+assert(not guest.collides and guest.mesh_playerVisible.anim.isOnAtv and guest.Mesh.anim.isOnAtv)
+assert(me.collides and not me.Mesh.anim.isOnAtv and sofa.collides)
+guest.Mesh.anim.isOnAtv=false;guest.collides=true;sofa.x=60.5
+for i=1,7 do tick() end
+assert(not guest.collides and guest.Mesh.anim.isOnAtv)
+assert(table.concat(lines):find("samples=8 pose=1 collision=0 drift_mm=5",1,true))
+-- Simulate native detach + standing animation.
+guest.parent=nil;guest.collides=true;guest.Mesh.anim.isOnAtv=false;guest.mesh_playerVisible.anim.isOnAtv=false
+tick();assert(guest.collides and not guest.Mesh.anim.isOnAtv and lines[#lines]:find("released"))
+guest.parent=object("prop_atv_C");tick();assert(guest.collides and not guest.Mesh.anim.isOnAtv)
+guest.parent=sofa;actors.mainPlayer_C={me,guest,pawn()};tick();assert(guest.collides)
+actors.mainPlayer_C={guest};tick();assert(guest.collides)
+actors.mainPlayer_C={me,guest};guest.bHidden=true;tick();assert(guest.collides)
+guest.bHidden=false;guest.parent=object("prop_sitChair_C");me.bHidden=true
+map();tick();assert(guest.collides);tick();assert(not guest.collides and guest.Mesh.anim.isOnAtv)
+local a,b=object("poster_C"),object("poster_C")
+actors.poster_C={a,b};actors.poster_c_C={a};actors.rug_C={object("rug_C")}
+actors.sticker_C={object("sticker_C")};actors.prop_picture_v_C={object("prop_picture_v_C")}
+actors.prop_flag_C={object("prop_flag_C")}
+local n=#lines;hot()
+assert(#lines==n+8 and lines[n+1]:find("BEGIN 6 0",1,true))
+assert(lines[n+2]:find("poster 600 -115 305 1000 -3550 7000 2000 1000 1000 0",1,true))
+assert(lines[n+8]:find("END",1,true))
+actors.poster_C={}; for i=1,401 do actors.poster_C[i]=object("poster_C") end
+n=#lines;hot();assert(lines[n+1]:find("BEGIN 400 6",1,true))
+echo("OK / two animation layers, collision reset, furniture drift, stand, ATV, map change, snapshot classes and capacity")

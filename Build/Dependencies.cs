@@ -85,7 +85,7 @@ internal static class Dependencies {
     internal static Dictionary<string,byte[]> LocalFiles(string kit,bool online){
         string runtime=P(kit,"Runtime");
         var names=new HashSet<string>(new[]{"dwmapi.dll","UE4SS.dll","LICENSE","UE4SS-settings.ini",
-            @"Mods\mods.json",@"Mods\mods.txt",@"Mods\StoryIcons\Scripts\main.lua",@"Mods\StoryPosition\Scripts\main.lua"},StringComparer.Ordinal);
+            @"Mods\mods.json",@"Mods\mods.txt",@"Mods\StoryIcons\Scripts\main.lua",@"Mods\StoryPosition\Scripts\main.lua",@"Mods\StoryFurniture\Scripts\main.lua"},StringComparer.Ordinal);
         var parts=new Dictionary<string,byte[]>(StringComparer.OrdinalIgnoreCase);
         byte[] loader=null;
         if(online){
@@ -134,17 +134,9 @@ internal static class Dependencies {
             Write(P(target,@"Payload\"+file.Key),file.Value);
             rows.Add(Hash(file.Value)+"|"+file.Value.Length+"|"+file.Key);
         }
-        Require(rows.Count==13,"Incomplete runtime");
+        Require(rows.Count==14,"Incomplete runtime");
         Write(P(target,@"Source\mods.txt"),Utf8.GetBytes(String.Join("\r\n",rows)+"\r\n"));
         Write(P(target,@"Source\base.txt"),Utf8.GetBytes(String.Join("\r\n",BaseList(kit))+"\r\n"));
         Console.WriteLine("OK / "+rows.Count+" verified payload files / no previous installation");
     }
-#if INPUT_CHECK
-    static int Main(){
-        string dest=Path.Combine(Path.GetTempPath(),"storycoop-test-"+Guid.NewGuid().ToString("N"));
-        Require(!Directory.Exists(dest),dest);Directory.CreateDirectory(dest);
-        try{WritePayload(Environment.CurrentDirectory,dest);return 0;}
-        finally{Directory.Delete(dest,true);}
-    }
-#endif
 }
