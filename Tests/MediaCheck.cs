@@ -140,6 +140,19 @@ namespace StoryCoop {
                 bool blocked=false;
                 try{MediaFiles.Validate(bad,"meshes/printer/test/test.mtl");}catch(InvalidDataException){blocked=true;}
                 Assert(blocked,"external material reference");
+                var clone=Path.Combine(root,"clone");
+                Assert(MediaFiles.Merge(a,clone,MediaFiles.Scan(a,null))==11,"model baseline");
+                var cfg=Path.Combine(clone,"meshes","printer","Box","properties.cfg");
+                File.WriteAllText(cfg,"local-only");
+                Assert(MediaFiles.Merge(a,clone,MediaFiles.Scan(a,null))==0&&File.ReadAllText(cfg)=="local-only","duplicate printer settings");
+                Assert(Directory.GetDirectories(Path.Combine(clone,"meshes","printer")).Length==1,"one printer entry");
+                File.WriteAllText(Path.Combine(clone,"meshes","printer","Box","Box.mtl"),"newmtl paint\nmap_Kd Missing.png\n");
+                Assert(!MediaFiles.Scan(clone,null).Any(r=>r.Model!=null),"unbound texture");
+                var incomplete=MediaFiles.Scan(a,null).Where(r=>r.Model!=null&&!r.Name.EndsWith(".mtl")).ToList();
+                bool missing=false;
+                try{MediaFiles.Merge(a,clone,incomplete);}catch(InvalidDataException){missing=true;}
+                Assert(missing&&Directory.GetDirectories(Path.Combine(clone,"meshes","printer")).Length==1,"unbound material");
+                Console.WriteLine("OK / native printer settings retained, no duplicate, missing material and texture refused");
                 var auth=Invitation.NewSecret();
                 using(var host=new MediaSync{Active=a,AllowGuest=true})
                 using(var guest=new MediaSync{Cache=Path.Combine(root,"remote")}){

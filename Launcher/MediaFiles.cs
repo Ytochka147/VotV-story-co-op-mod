@@ -67,7 +67,7 @@ namespace StoryCoop {
             }
         }
         static int Big(byte[] b,int at){return (b[at]<<24)|(b[at+1]<<16)|(b[at+2]<<8)|b[at+3];}
-        internal static void Validate(string path,string rel){
+        internal static void Validate(string path,string rel,HashSet<string> linked=null){
             Require(Allowed(rel));
             byte[] b=new byte[32];int n;
             using(var f=File.OpenRead(Plain(path))){
@@ -88,6 +88,7 @@ namespace StoryCoop {
                     string k=parts[0].ToLowerInvariant();
                     if(k=="mtllib"||k.StartsWith("map_")||k=="bump"||k=="norm"||k=="disp"||k=="refl"||k=="decal"){
                         Require(parts.Length==2&&Leaf(parts[1])&&parts[1].EndsWith(k=="mtllib"?".mtl":".png",StringComparison.OrdinalIgnoreCase));
+                        if(linked!=null)linked.Add(parts[1]);
                     }else if(ext==".obj"){
                         Require(" v vt vn vp f l o g s usemtl ".Contains(" "+k+" "));
                         if(k=="v")verts++;
@@ -110,15 +111,20 @@ namespace StoryCoop {
                     if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
                     var batch=new List<Row>();bool invalid=false;
                     string model=d=="meshes/printer"?Path.GetFileName(dir):null;
+                    var linked=model==null?null:new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach(string path in Directory.EnumerateFiles(dir)){
                         string name=d+"/"+(model==null?"":model+"/")+Path.GetFileName(path);
                         if(!Allowed(name)||(File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
-                        try{Validate(path,name);}
+                        try{Validate(path,name,linked);}
                         catch(InvalidDataException){invalid=true;if(note!=null)note(T("Пропуск ","Skipping ","Пропуск ")+name);continue;}
                         catch(DecoderFallbackException){invalid=true;continue;}
                         long len=new FileInfo(path).Length;
                         total+=len;Require(total<=Max&&list.Count+batch.Count<Limit);
                         batch.Add(new Row{Name=name,Hash=Digest(path),Size=len});
+                    }
+                    if(linked!=null&&!linked.IsSubsetOf(batch.Select(r=>Path.GetFileName(r.Name)))){
+                        invalid=true;
+                        if(note!=null)note(T("Нет файла материала или текстуры у модели ","Missing material or texture for ","Немає матеріалу або текстури моделі ")+model);
                     }
                     if(model==null||!invalid&&batch.Any(r=>r.Name.EndsWith(".obj",StringComparison.OrdinalIgnoreCase)))list.AddRange(batch);
                 }
@@ -155,12 +161,14 @@ namespace StoryCoop {
                     Require(group.Any(r=>r.Name.EndsWith(".obj",StringComparison.OrdinalIgnoreCase)));
                     string name=group.Key,dir=Plain(Path.Combine(target,"meshes","printer",name));
                     if(Directory.Exists(dir)){
-                        if(group.All(r=>File.Exists(At(target,r.Name))&&Digest(At(target,r.Name))==r.Hash)&&Directory.GetFiles(dir).Length==group.Count())continue;
+                        if(group.All(r=>File.Exists(At(target,r.Name))&&Digest(At(target,r.Name))==r.Hash)&&
+                            Directory.GetFiles(dir).Count(f=>!Path.GetFileName(f).Equals("properties.cfg",StringComparison.OrdinalIgnoreCase))==group.Count())continue;
                         name="SC_"+Manifest(group).Substring(0,14);
                         dir=Plain(Path.Combine(target,"meshes","printer",name));
                     }
                     string stage=Folder(Path.Combine(target,".incoming-"+Guid.NewGuid().ToString("N")));
                     try{
+                        var linked=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         foreach(Row row in group){
                             string basename=Path.GetFileName(row.Name),ext=Path.GetExtension(basename);
                             string dest=Rename(basename,group.Key,name);
@@ -174,8 +182,9 @@ namespace StoryCoop {
                                 }
                                 File.WriteAllLines(outFile,lines,Utf);
                             }
-                            Validate(outFile,"meshes/printer/"+name+"/"+dest);
+                            Validate(outFile,"meshes/printer/"+name+"/"+dest,linked);
                         }
+                        Require(linked.IsSubsetOf(Directory.GetFiles(stage).Select(f=>Path.GetFileName(f))));
                         if(!Directory.Exists(dir)){Directory.Move(stage,dir);added+=group.Count();}
                         else foreach(var f in Directory.GetFiles(stage))Require(Digest(f)==Digest(Plain(Path.Combine(dir,Path.GetFileName(f)))));
                     }finally{ClearStage(stage);}
