@@ -1,0 +1,195 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.NetworkInformation;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Collections.Generic;
+
+namespace StoryCoop {
+    // Transport, world replication, save transfer and identity proofs belong to
+    // Multivoid. This adapter only selects the same host/join actions as its menu.
+    internal sealed class Invitation {
+        public const int Port = 47621;
+        public string Address, HostKey, Secret;
+        public bool HostRest;
+        public static string NewSecret() {
+            byte[] b=new byte[16];
+            using (var rng=RandomNumberGenerator.Create()) rng.GetBytes(b);
+            return BitConverter.ToString(b).Replace("-","").ToLowerInvariant();
+        }
+        public static bool ValidAddress(string s) {
+            IPAddress a;
+            if (!IPAddress.TryParse(s,out a) || a.AddressFamily!=AddressFamily.InterNetwork || a.ToString()!=s) return false;
+            byte[] b=a.GetAddressBytes();
+            return b[0]!=0 && b[0]<224 && b[3]!=255;
+        }
+        public static string[] LocalAddresses() {
+            var choices=new List<string>();
+            try{
+                foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()) {
+                    if(nic.OperationalStatus!=OperationalStatus.Up || nic.NetworkInterfaceType==NetworkInterfaceType.Loopback)continue;
+                    foreach(var u in nic.GetIPProperties().UnicastAddresses) {
+                        string a=u.Address.ToString();
+                        if(ValidAddress(a) && !a.StartsWith("169.254.")) choices.Add(a);
+                    }
+                }
+            }catch(NetworkInformationException){}
+            return choices.Distinct().ToArray();
+        }
+        public string Encode() {
+            if(!ValidAddress(Address) || !Regex.IsMatch(HostKey??"",@"\Agen:[0-9a-f]{64}\z") || !Regex.IsMatch(Secret??"",@"\A[0-9a-f]{32}\z")) throw new Exception(L.T("Адрес или код хоста ещё не готов."));
+            return (HostRest?"VOTVBG447H-":"VOTVBG447-")+Address+"-"+HostKey.Substring(4)+"-"+Secret;
+        }
+        public static Invitation Decode(string text) {
+            var a=AtvSession.Clean(text).Split('-');
+            if(a.Length!=4||(a[0]!="VOTVBG447" && a[0]!="VOTVBG447H") || !ValidAddress(a[1]) || !Regex.IsMatch(a[2],@"\A[0-9a-f]{64}\z") || !Regex.IsMatch(a[3],@"\A[0-9a-f]{32}\z"))throw new Exception(L.T("Вставь код VOTVBG447 целиком. Его копирует хост после загрузки мира."));
+            return new Invitation{ HostRest=a[0]=="VOTVBG447H", Address=a[1], HostKey="gen:"+a[2], Secret=a[3] };
+        }
+    }
+    internal enum Route { Menu, New, Continue, Join }
+    internal class Session {
+        public readonly AtvSession Ride=new AtvSession();
+        public string Root, Nick, Slot, Secret=Invitation.NewSecret(), HostKey;
+        public Route Mode;
+        public Invitation Invite;
+        public bool Voice=false,Windowed=false;
+        public int Seats=2;
+        public bool HostRest=true;
+        public int LargeGrabs;
+        public double LongestGrab;
+        public DateTime LastGrabWarning;
+        public bool Parked {get{return Mode==Route.Join ? Invite!=null && Invite.HostRest : HostRest;}}
+        public string Bin {get{return Path.Combine(Root,@"Game\VotV\Binaries\Win64");}}
+        public string Log {get{return Path.Combine(Bin,"multivoid.log");}}
+        public bool IsHost {get{return Mode==Route.New || Mode==Route.Continue;}}
+        public ProcessStartInfo Prepare() {
+            if(!Regex.IsMatch(Nick??"", @"\A[A-Za-z0-9_-]{1,22}\z"))throw new Exception(L.T("Введи ник из 1–22 латинских букв, цифр, знаков «-» и «_»."));
+            var profile=Path.Combine(Root,"Profile");
+            Directory.CreateDirectory(profile);
+            var start=new ProcessStartInfo(Path.Combine(Bin,"VotV-Win64-Shipping.exe"),"-UserDir=\""+profile.Replace('\\','/')+"/\" -NoSplash -dx11");
+            start.UseShellExecute=false;
+            start.WorkingDirectory=Bin;
+            if(Windowed)start.Arguments+=" -windowed -ResX=960 -ResY=540 -ForceRes";
+            foreach(var k in start.EnvironmentVariables.Keys.Cast<string>().Where(k=>k.StartsWith("VOTVCOOP_",StringComparison.OrdinalIgnoreCase)).ToArray()) start.EnvironmentVariables.Remove(k);
+            Action<string,string> set=(k,v)=>start.EnvironmentVariables["VOTVCOOP_"+k]=v;
+            set("NET_NICK",Nick);set("NET_MAX_PLAYERS",Seats.ToString());
+            set("VOICE_ENABLED",Voice?"1":"0");set("VOICE_MODE","ptt");set("UI_LANGUAGE",L.Tag);
+            set("NET_ALLOW_OTHER_BUILDS","0");set("NET_ALLOW_PLAYER_CHEATS","0");set("WORLD_SLEEP_SPEEDUP","everyone");
+            start.EnvironmentVariables.Remove("SHIMLOADER_MOD_DIR");
+            if(Mode==Route.Menu)return start;
+            set("JOIN_AT_HOST","0");
+            // Both sides use exactly the same rules, selected in the host's invitation.
+            set("CLIENT_PARK_REST",Parked?"1":"0");
+            set("COAST_FALLBACK_OFF","0");
+            // Limit the launcher to its local master and direct LAN fallback.
+            // A loopback-only, unavailable master selects the built-in unlisted
+            // Direct fallback. There is no global network configuration change.
+            set("NET_MASTERS","Local=127.0.0.1:44783");set("NET_TOPOLOGY","lan");
+            set("NET_PORT",Invitation.Port.ToString());set("NET_LOBBY_LOCKED","1");
+            if(IsHost) {
+                if(!Worlds.SlotName(Slot)) throw new Exception(L.T("Для мира выбери имя из 1–24 латинских букв, цифр, «-» и «_». Суффикс _SUB_ с цифрами зарезервирован игрой."));
+                var existing=File.Exists(Path.Combine(profile,@"Saved\SaveGames","s_"+Slot+".sav"));
+                if(existing!=(Mode==Route.Continue)) throw new Exception(existing?L.T("Мир с таким именем уже существует. Выбери его в списке."):L.T("Не найден файл выбранной кампании."));
+                if(existing && StoryInfo.Read(Path.Combine(profile,@"Saved\SaveGames","s_"+Slot+".sav"))==null)
+                    throw new InvalidDataException(L.T("Сохранение не читается. Выбери другой мир или восстанови копию."));
+                set("NET_LOBBY_PASSWORD",Secret);
+                // The password must reach the native host, including on an existing save.
+                if(Mode!=Route.Continue)throw new InvalidOperationException(L.T("Сначала создай сюжетный мир в меню VotV."));
+                AtvSession.SetHost(set,Slot);
+            } else {
+                if(Invite==null)throw new Exception(L.T("Нужен код хоста."));
+                Invite.Encode();
+                set("NET_HOST_IDENTITY",Invite.HostKey);
+                set("NET_JOIN_PASSWORD",Invite.Secret);
+                set("NET_PEER",Invite.Address);
+                set("TEST_CONNECT_DIRECT",Invite.Address+":"+Invitation.Port);
+            }
+            return start;
+        }
+        long offset,iconPosition; string remainder="",iconTail="";
+        internal readonly PositionTracker Positions=new PositionTracker();
+        public bool CatalogReady, CatalogLoading;
+        public void ReadIcons(){
+            string path=Path.Combine(Bin,"UE4SS.log");
+            if(!File.Exists(path))return;
+            using(var f=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                if(f.Length<iconPosition){iconPosition=0;iconTail="";}
+                f.Position=iconPosition;
+                var b=new byte[Math.Min(524288L,f.Length-iconPosition)];
+                int n=f.Read(b,0,b.Length);
+                if(n==0)return;
+                iconPosition=f.Position;
+                var lines=(iconTail+Encoding.UTF8.GetString(b,0,n)).Split('\n');
+                iconTail=lines.Last();
+                for(int i=0;i<lines.Length-1;i++){
+                    if(IsHost && Seats==2 && lines[i].Contains("[StoryPosition]")) Positions.ObserveLocal(lines[i]);
+                    if(lines[i].Contains("[StoryIcons] waiting")){CatalogLoading=true;CatalogReady=false;}
+                    if(lines[i].Contains("[StoryIcons] catalog ready")){CatalogReady=true;CatalogLoading=false;}
+                }
+            }
+        }
+        public bool Listening, Ready, Connected, Began, Disconnected, Failed, Saved;
+        public int Peers,SaveCount;
+        public string LastError="";
+        public void ReadLog() {
+            if(!File.Exists(Log))return;
+            string block;
+            using(var f=new FileStream(Log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
+                if(f.Length<offset){offset=0;remainder="";}
+                f.Position=offset;
+                var b=new byte[Math.Min(2097152L,f.Length-offset)];
+                int n=f.Read(b,0,b.Length);
+                if(n==0)return;
+                offset=f.Position;block=remainder+Encoding.UTF8.GetString(b,0,n);
+            }
+            var lines=block.Split('\n');remainder=lines.Last();
+            for(int i=0;i<lines.Length-1;i++) {
+                string line=lines[i];
+                Ride.Observe(line);
+                if(line.Length<=19 || line[0]!='[' || line[9]!=']' || line[11]!='[' || line[17]!=']')continue;
+                string msg=line.Substring(19);
+                if(msg.StartsWith("[PROP-CORRECT] ",StringComparison.Ordinal)){
+                    double cm;
+                    if(CheckItems.GrabShift(msg,out cm) && cm>100){
+                        LargeGrabs++;LongestGrab=Math.Max(LongestGrab,cm);
+                        LastGrabWarning=DateTime.UtcNow;
+                    }
+                }
+                // Chat or player-authored text must never change launcher state.
+                if(!(msg.StartsWith("identity: ",StringComparison.Ordinal)||msg.StartsWith("net: ",StringComparison.Ordinal)||
+                     msg.StartsWith("rig: READY ",StringComparison.Ordinal)||msg.StartsWith("harness: ",StringComparison.Ordinal)||
+                     msg.StartsWith("player_inventory: ",StringComparison.Ordinal)||msg.StartsWith("pos diag:",StringComparison.Ordinal)||
+                     msg.StartsWith("pose-diag[",StringComparison.Ordinal)||msg.StartsWith("level-visit:",StringComparison.Ordinal)||
+                     msg.StartsWith("session_manager:",StringComparison.Ordinal)||msg.StartsWith("session_runtime:",StringComparison.Ordinal)||
+                     msg.StartsWith("coop state torn down",StringComparison.Ordinal)||msg.StartsWith("peer_identity:",StringComparison.Ordinal)))continue;
+                if(line.Contains("identity: ") && line.Contains("dial=gen:")) {
+                    var m=Regex.Match(line,@"dial=(gen:[a-f0-9]{64})\b");
+                    if(m.Success)HostKey=m.Groups[1].Value;
+                }
+                if(line.Contains("net: host listening on port "+Invitation.Port))Listening=true;
+                if(line.Contains("net: session started role=")){Began=true;Disconnected=false;Failed=false;}
+                if(line.Contains("rig: READY hosting"))Ready=true;
+                if(line.Contains("rig: READY joined")){Ready=true;Connected=true;}
+                if(line.Contains("rig: READY peer-world-ready slot=")){Peers++;Connected=true;}
+                if(line.Contains("net: peer slot ") && line.Contains(" closed ")){Peers=Math.Max(0,Peers-1);Connected=Peers>0;}
+                bool recorded=line.Contains("player_inventory: the host's world was saved to 's_"+Slot+"'");
+                if(IsHost && Seats==2)Positions.Observe(line,recorded);
+                if(recorded){
+                    Ride.SeatedAtSave=Ride.PeerSeated || Ride.Passenger;
+                    Saved=true;SaveCount++;
+                }
+                if(line.Contains("net: session ended") || line.Contains("coop state torn down")){
+                    Disconnected=true;Ready=false;Listening=false;Connected=false;Peers=0;
+                }
+                if(line.Contains(" -- START FAILED") || line.Contains("net: refusing to start") || line.Contains("host listen failed") || line.Contains("Listen socket creation failed") || line.Contains("host-with-save FAILED") || line.Contains("host identity MISMATCH")){
+                    Failed=true;LastError=L.T("Подключение не удалось. Проверь код и совместимость версий.");
+                }
+            }
+        }
+    }
+}

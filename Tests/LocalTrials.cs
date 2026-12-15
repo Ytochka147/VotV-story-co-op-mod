@@ -1,0 +1,211 @@
+using System;
+using System.IO;
+using System.Diagnostics;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace StoryCoop {
+    internal static class TrialStage {
+        public static string Original;
+        public static Stream Manifest(string id){
+            if(id!="base.txt"&&id!="mods.txt")throw new InvalidDataException(id);
+            return File.OpenRead(Path.Combine(Original,"Source",id));
+        }
+    }
+
+    internal static class LocalTrials {
+        static volatile bool cancel;
+        static string lab,run,world;
+        static bool parked;
+        static string T(string ru,string en,string uk){return new[]{ru,en,uk}[L.Index];}
+        static void Check(bool valid,string context){if(!valid)throw new InvalidDataException(context);}
+        static string Pick(string dir,string title,string mask){
+            using(var dlg=new OpenFileDialog{InitialDirectory=dir,Title=title,Filter=mask,RestoreDirectory=true}){
+                if(dlg.ShowDialog()!=DialogResult.OK)throw new OperationCanceledException();
+                return Path.GetFullPath(dlg.FileName);
+            }
+        }
+        static void Plain(string path){
+            for(var p=new DirectoryInfo(path);p!=null;p=p.Parent)
+                if(p.Exists&&(p.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException(p.FullName);
+        }
+        static void Offline(){
+            var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try{
+                for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
+                L.Index=1;
+                const string head="[12:00:00] [INFO ] ";
+                foreach(var test in Trial.List){
+                    var v=new Verdict(test);
+                    v.Take(1,head+"chat: rig: VERDICT "+test.Tag+" PASS");
+                    v.Take(1,head+"rig: READY peer-world-ready slot=1");
+                    v.Take(2,head+"rig: READY joined");
+                    Check(!v.Complete&&v.Passed==0,test.Id);
+                    for(int side=1;side<=2;side++){
+                        if((side&test.Mask)==0)continue;
+                        string who=side==1?"host":"client";
+                        string msg="rig: VERDICT "+test.Tag+" PASS";
+                        if(test.Tag=="atv-passenger")msg="atv-passenger: VERDICT "+who+" PASS -- 0 of 24 checks failed";
+                        if(test.Tag=="CI")msg="[CI-DRILL] "+who+" "+test.Value+" PASS";
+                        if(test.Tag=="throw")msg="[THROW-DRILL] host DONE in session 1: the copy holds the thrower's 2 records, digest equal";
+                        if(test.Tag=="fall")msg="[FALL-DRILL] client DONE in session 1: 0.1 cm from the host's final pose -- PASS";
+                        v.Take(side,head+msg);
+                        if(test.Mask==3&&side==1)Check(!v.Complete,test.Id);
+                        v.Take(3-side,head+"chat: "+msg);
+                    }
+                    Check(v.Complete,test.Id);
+                    v.GuestReady=false;Check(!v.Complete,test.Id);
+                }
+                var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
+                Check(fail.Stop=="FAIL","FAIL");
+                Console.WriteLine("OK / 3 languages / "+Trial.List.Length+" verdict parsers / no game started");
+            }finally{
+                string empty=Path.Combine(root,"Profile");
+                if(Directory.Exists(empty))Directory.Delete(empty,false);
+                Directory.Delete(root,false);
+            }
+        }
+        static void PrepareLab(){
+            lab=Path.Combine(TrialStage.Original,"LabData");Plain(lab);
+            string marker=Path.Combine(lab,"StoryCoop.lab");
+            if(Directory.Exists(lab))Check(File.Exists(marker)&&File.ReadAllText(marker)=="SC-LAB-1",lab);
+            else{Directory.CreateDirectory(lab);File.WriteAllText(marker,"SC-LAB-1");}
+            foreach(var who in new[]{"Host","Guest"}){
+                string copy=Path.Combine(lab,who);Plain(copy);
+                var kit=new Setup(copy);
+                kit.Prepare(Path.Combine(TrialStage.Original,"Game"),Console.WriteLine);
+                Check(kit.Installed,who);
+            }
+            run=Path.Combine(lab,"Runs",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
+            Plain(run);Directory.CreateDirectory(run);
+            Console.WriteLine(run);
+        }
+        static string CopyWorld(string folder){
+            string slot="Lab"+Guid.NewGuid().ToString("N").Substring(0,8);
+            string dest=new Worlds(folder).Saves;Directory.CreateDirectory(dest);
+            string stem=Path.GetFileNameWithoutExtension(world);
+            var pattern=new Regex("^"+Regex.Escape(stem)+@"(_SUB_[0-9]+)?\.sav$",RegexOptions.IgnoreCase);
+            foreach(string f in Directory.GetFiles(Path.GetDirectoryName(world),"*.sav")){
+                var m=pattern.Match(Path.GetFileName(f));if(!m.Success)continue;
+                Check((File.GetAttributes(f)&FileAttributes.ReparsePoint)==0,"save");
+                File.Copy(f,Path.Combine(dest,"s_"+slot+m.Groups[1].Value+".sav"),false);
+            }
+            return slot;
+        }
+        sealed class Peer {
+            public string Log;
+            public Process Game;
+            long offset;string partial="";
+            public void Start(Session session,Trial t,string markers,bool host){
+                var psi=session.Prepare();
+                string kind=host?"Host":"Guest";
+                var kit=new Setup(Path.Combine(lab,kind));
+                psi.FileName=Path.Combine(kit.Game,Setup.Shipping);psi.WorkingDirectory=kit.Bin;
+                psi.Arguments+=" -WinY=40 -WinX="+(host?"0":"930");
+                string leaf="lab_"+Guid.NewGuid().ToString("N").Substring(0,12)+".log";
+                Log=Path.Combine(kit.Bin,leaf);Check(!File.Exists(Log),leaf);
+                var env=psi.EnvironmentVariables;
+                env["VOTVCOOP_LOG"]=leaf;
+                env["VOTVCOOP_CAN_DIR"]=markers;
+                env["VOTVCOOP_"+t.Env]=t.Value;
+                env["VOTVCOOP_JOIN_AT_HOST"]="1";
+                if(!host){
+                    env.Remove("VOTVCOOP_TEST_CONNECT_DIRECT");
+                    env["VOTVCOOP_SCENARIO"]="play";env["VOTVCOOP_NET_ROLE"]="client";
+                    env["VOTVCOOP_NET_PEER"]="127.0.0.1";
+                }
+                Console.WriteLine(kind+" / "+leaf);
+                Game=Process.Start(psi);Check(Game!=null,kind);
+            }
+            public void Tail(Verdict v,int side){
+                if(Log==null||!File.Exists(Log))return;
+                using(var fs=new FileStream(Log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                    Check(fs.Length>=offset,"log reset");
+                    fs.Position=offset;
+                    using(var sr=new StreamReader(fs,Encoding.UTF8)){
+                        string[] lines=(partial+sr.ReadToEnd()).Split('\n');offset=fs.Position;
+                        partial=lines[lines.Length-1];
+                        for(int i=0;i+1<lines.Length;i++)v.Take(side,lines[i].TrimEnd('\r'));
+                    }
+                }
+            }
+            public bool Close(){
+                if(Game==null)return true;
+                using(Game){
+                    try{if(Game.HasExited)return true;Game.CloseMainWindow();return Game.WaitForExit(20000);}
+                    catch(InvalidOperationException){return true;}
+                }
+            }
+        }
+        static bool Round(Trial t){
+            Console.WriteLine(t.Id+" / "+t.Title[L.Index]);
+            string dir=Path.Combine(run,t.Id),markers=Path.Combine(dir,"Marks");
+            Directory.CreateDirectory(markers);
+            var h=new Session{Root=Path.Combine(dir,"Host"),Mode=Route.Continue,Nick="LabHost",Windowed=true,HostRest=parked};
+            h.Slot=CopyWorld(h.Root);
+            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true;
+            try{
+                a.Start(h,t,markers,true);
+                var clock=Stopwatch.StartNew();
+                while(!cancel&&clock.Elapsed.TotalSeconds<t.Seconds){
+                    Thread.Sleep(350);a.Tail(result,1);b.Tail(result,2);
+                    if(result.Stop!=null||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
+                    if(b.Game==null&&result.Key!=null&&result.HostReady&&result.Listening){
+                        var g=new Session{Root=Path.Combine(dir,"Guest"),Mode=Route.Join,Nick="LabGuest",Windowed=true,
+                            Invite=new Invitation{Address="127.0.0.1",HostKey=result.Key,Secret=h.Secret,HostRest=parked}};
+                        b.Start(g,t,markers,false);
+                    }else if(b.Game==null&&clock.Elapsed.TotalSeconds>180)break;
+                }
+            }finally{
+                try{closed=b.Close();}finally{closed=a.Close()&&closed;}
+            }
+            a.Tail(result,1);b.Tail(result,2);
+            string outcome=result.Stop??(!cancel&&result.Complete?"PASS":"INCOMPLETE");
+            string row=String.Format("{0}  {1}  host={2}  joined={3}  world={4}  judges={5}/{6}  parked={7}  closed={8}",
+                t.Id,outcome,result.HostReady,result.GuestReady,result.WorldReady,result.Passed,t.Mask,parked,closed);
+            Console.WriteLine(row);File.AppendAllText(Path.Combine(run,"Results.txt"),row+Environment.NewLine,Encoding.UTF8);
+            if(a.Log!=null)CheckItems.Summary(dir,a.Log,"host");
+            if(b.Log!=null)CheckItems.Summary(dir,b.Log,"guest");
+            Check(closed,T("Закрой тестовые окна игры.","Close the test game windows.","Закрий тестові вікна гри."));
+            return outcome=="PASS";
+        }
+        [STAThread] public static int Main(string[] args){
+            try{
+                Console.OutputEncoding=Encoding.UTF8;
+                if(args.Length==1&&args[0]=="--selftest"){Offline();return 0;}
+                Application.EnableVisualStyles();if(!L.Choose())return 0;
+                string home=AppDomain.CurrentDomain.BaseDirectory;
+                string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.2.1.exe");
+                string folder=TrialStage.Original=Path.GetDirectoryName(exe);Plain(folder);
+                Check(File.ReadAllText(Path.Combine(folder,@"Game\StoryCoop.install"))=="StoryCoop/0.9.0n/bg447/ATV1","StoryCoop ATV bg447");
+                Check(folder.All(c=>c<128)&&folder.Length<105,T("Нужен короткий путь латиницей.","Use a short ASCII path.","Потрібен короткий шлях латинкою."));
+                using(var guard=new FileStream(Path.Combine(folder,"launcher.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+                    Check(Process.GetProcessesByName("VotV-Win64-Shipping").Length==0,T("Закрой VotV.","Close VotV.","Закрий VotV."));
+                    var saves=new Worlds(folder).Saves;
+                    world=Pick(saves,T("Выбери мир для копирования","Select a world to copy","Вибери світ для копіювання"),"Story|s_*.sav");
+                    Check(String.Equals(Path.GetDirectoryName(world),saves,StringComparison.OrdinalIgnoreCase)&&
+                        Regex.IsMatch(Path.GetFileName(world),@"^s_.+\.sav$")&&!Regex.IsMatch(world,@"_SUB_\d+\.sav$",RegexOptions.IgnoreCase)&&StoryInfo.Read(world)!=null,saves);
+                    for(int i=0;i<Trial.List.Length;i++)Console.WriteLine("{0,2}  {1}",i+1,Trial.List[i].Title[L.Index]);
+                    Console.WriteLine(T("Номера через запятую, 0 — все. Enter — выход.","Enter numbers separated by commas, 0 for all. Enter to exit.","Номери через кому, 0 — усі. Enter — вихід."));
+                    string input=(Console.ReadLine()??"").Trim();if(input.Length==0)return 0;
+                    var tests=input=="0"?Trial.List:input.Split(',').Select(s=>Trial.List[int.Parse(s.Trim())-1]).Distinct().ToArray();
+                    Console.WriteLine(T("Предметы по хосту? Enter — да, 0 — нет.","Use host item positions? Enter for yes, 0 for no.","Позиції предметів хоста? Enter — так, 0 — ні."));
+                    parked=Console.ReadLine()!="0";
+                    Console.WriteLine(T("Два окна, копии в LabData, около 18 ГБ плюс сохранения. Введи START для запуска.",
+                        "Two game windows. Copies in LabData need about 18 GB plus saves. Type START to run.",
+                        "Два вікна гри. Копії в LabData потребують близько 18 ГБ плюс збереження. Введи START для запуску."));
+                    if(Console.ReadLine()!="START")return 0;
+                    Console.CancelKeyPress+=delegate(object sender,ConsoleCancelEventArgs e){cancel=true;e.Cancel=true;};
+                    PrepareLab();bool all=true;
+                    foreach(var test in tests){if(cancel)break;if(!Round(test))all=false;}
+                    Console.WriteLine(run);return all&&!cancel?0:2;
+                }
+            }catch(OperationCanceledException){return 0;}
+            catch(Exception e){Console.Error.WriteLine(e);return 1;}
+        }
+    }
+}

@@ -1,0 +1,76 @@
+using System;
+using System.Text.RegularExpressions;
+namespace StoryCoop {
+    internal sealed class Trial {
+        public readonly string Id,Env,Value,Tag;
+        public readonly string[] Title;
+        public readonly int Mask,Seconds;
+        Trial(string id,string[] title,string env,string value,string tag,int mask,int seconds){
+            Id=id;Title=title;Env=env;Value=value;Tag=tag;Mask=mask;Seconds=seconds;
+        }
+        public static readonly Trial[] List={
+            new Trial("put",new[]{"Ковёр • гость раскладывает из руки","Rug • guest places from hand","Килим • гість розкладає з руки"},"BUILDING_LAID_DRILL","put","building-laid",2,360),
+            new Trial("take",new[]{"Ковёр • гость сворачивает ковёр хоста","Rug • guest picks up host rug","Килим • гість згортає килим хоста"},"BUILDING_LAID_DRILL","take","building-laid",2,360),
+            new Trial("coastG",new[]{"Ящик • гость отпускает, сравнение позиций","Crate • guest release and position","Ящик • гість відпускає, звірка позицій"},"COAST_DRILL","unelected","coast-unelected",1,420),
+            new Trial("atv",new[]{"Квадроцикл • поездка и смена водителя","ATV • ride and swap drivers","Квадроцикл • поїздка та зміна водія"},"RUN_ATV_PASSENGER","1","atv-passenger",3,480),
+            new Trial("coastH",new[]{"Ящик • хост отпускает, сравнение позиций","Crate • host release and position","Ящик • хост відпускає, звірка позицій"},"COAST_DRILL","letgo","coast-letgo",1,420),
+            new Trial("fall",new[]{"Падение диска с высоты четырёх метров","Drive falling from four metres","Падіння диска з висоти чотирьох метрів"},"FALL_DRILL","run","fall",2,360),
+            new Trial("body",new[]{"Сдвиг предмета телом • шесть попыток","Push an item by walking into it six times","Зсув предмета тілом • шість спроб"},"BODY_PUSH_DRILL","1","body-push",1,600),
+            new Trial("acts",new[]{"Подбор и применение разных типов предметов","Pick up and use different item types","Підбір і застосування різних типів предметів"},"PROP_ACT_DRILL","honest","act-honest",1,1200),
+            new Trial("takeCI",new[]{"Контейнер • забрать одну запись","Container • take one entry","Контейнер • забрати один запис"},"CONTAINER_INTENT_DRILL","take","CI",3,420),
+            new Trial("race",new[]{"Контейнер • одновременное изъятие","Container • simultaneous withdrawal","Контейнер • одночасне вилучення"},"CONTAINER_INTENT_DRILL","race","CI",3,480),
+            new Trial("room",new[]{"Контейнер • нет места в инвентаре","Container • no inventory space","Контейнер • немає місця в інвентарі"},"CONTAINER_INTENT_DRILL","room","CI",3,420),
+            new Trial("pack",new[]{"Бросок рюкзака с двумя дисками","Throw a backpack containing two drives","Кидок рюкзака з двома дисками"},"THROW_DRILL","run","throw",1,420),
+            new Trial("fish",new[]{"Бросок ящика для рыбы • сверка содержимого","Throw a fish crate and compare contents","Кидок ящика для риби та звірка вмісту"},"THROW_DRILL","fish","throw",1,420),
+            new Trial("hostRug",new[]{"Ковёр • предмет хоста появляется у гостя","Rug • host object appears for guest","Килим • предмет хоста з’являється в гостя"},"BUILDING_LAID_DRILL","rug","building-laid",2,360),
+            new Trial("gone",new[]{"Ковёр • удаление копии у гостя","Rug • remove guest copy","Килим • видалення копії у гостя"},"BUILDING_LAID_DRILL","gone","building-laid",2,360),
+            new Trial("join",new[]{"Вход к уже разложенным предметам","Join a world with objects already placed","Вхід до вже розкладених предметів"},"BUILDING_LAID_DRILL","join","building-laid",2,360),
+            new Trial("candle",new[]{"Гость ставит свечу","Guest places a candle","Гість ставить свічку"},"BUILDING_LAID_DRILL","put_candle","building-laid",2,360),
+            new Trial("lights",new[]{"Гость прокладывает гирлянду","Guest lays string lights","Гість прокладає гірлянду"},"BUILDING_LAID_DRILL","put_lights","building-laid",2,360),
+            new Trial("sticker",new[]{"Наклейка хоста видна у гостя","Host sticker visible to guest","Наліпку хоста видно гостю"},"BUILDING_LAID_DRILL","sticker","building-laid",2,360),
+            new Trial("refused",new[]{"Проверка отказа • ковёр остаётся в руке","Refusal • rug stays in hand","Відмова • килим залишається в руці"},"BUILDING_LAID_DRILL","refused","building-laid",2,360),
+        };
+    }
+
+    // Only the engine's designated judge(s) may pass a trial. Silence is inconclusive.
+    internal sealed class Verdict {
+        public bool HostReady,Listening,GuestReady,WorldReady;
+        public string Key;
+        public int Passed;
+        public string Stop;
+        readonly Trial t;
+        public Verdict(Trial test){t=test;}
+        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask;}}
+        static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
+        public void Take(int side,string line){
+            var m=Head.Match(line);if(!m.Success)return;
+            string body=m.Groups[1].Value;
+            if(side==1){
+                var id=Regex.Match(body,@"^identity: .*?\bdial=(gen:[a-f0-9]{64})\b");
+                if(id.Success)Key=id.Groups[1].Value;
+                if(body.StartsWith("net: host listening on port "+Invitation.Port))Listening=true;
+                if(body.StartsWith("rig: READY hosting"))HostReady=true;
+                if(body.StartsWith("rig: READY peer-world-ready slot=1"))WorldReady=true;
+            }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
+            string who=side==1?"host":"client";
+            string prefix="rig: VERDICT "+t.Tag+" ";
+            if(t.Tag=="atv-passenger")prefix="atv-passenger: VERDICT "+who+" ";
+            if(t.Tag=="CI")prefix="[CI-DRILL] "+who+" "+t.Value+" ";
+            if(t.Tag=="throw"||t.Tag=="fall"){
+                prefix=t.Tag=="throw"?"[THROW-DRILL] ":"[FALL-DRILL] ";
+                if(!body.StartsWith(prefix,StringComparison.Ordinal))return;
+                if(body.Contains("ABANDONED"))Stop="INCOMPLETE";
+                if(body.Contains("FAIL"))Stop="FAIL";
+                if(body.StartsWith(prefix+who+" DONE in session ")&&
+                    (t.Tag=="throw"?body.EndsWith("digest equal"):body.EndsWith("-- PASS")))Passed|=side;
+                return;
+            }
+            if(t.Tag=="atv-passenger"&&body.StartsWith("atv-passenger: VERDICT ABORT"))Stop="INCOMPLETE";
+            if(!body.StartsWith(prefix,StringComparison.Ordinal))return;
+            string status=body.Substring(prefix.Length).Split(' ')[0].TrimEnd(':');
+            if(status=="PASS")Passed|=side;
+            else if(status=="FAIL")Stop="FAIL";
+            else if(status=="INVALID"||status=="ABORT")Stop="INCOMPLETE";
+        }
+    }
+}
