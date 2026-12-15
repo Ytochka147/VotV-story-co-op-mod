@@ -11,7 +11,7 @@ internal static class Pack {
     const string Name="StoryCoop-1.3.0-Win64";
     static readonly string Kit=AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Shared={"ItemCheck.cs","Language.cs","Translations.cs","Decor.cs"};
-    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
+    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaSync","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
     static string P(string a,string b){return Path.Combine(a,b);}
     static void Check(bool ok,string detail){Dependencies.Require(ok,detail);}
     static void Run(string cwd,string path,string arguments){
@@ -63,7 +63,7 @@ internal static class Pack {
         Compile(stage,"StoryCoop.exe",@"/target:winexe /define:STORYCOOP /main:StoryCoop.Program /resource:Source\base.txt,base.txt /resource:Source\mods.txt,mods.txt",files);
         Compile(stage,"CheckItems.exe","/target:exe",Shared);
         Compile(stage,"TestCoop.exe","/target:exe /define:STORYCOOP,TRIALS /main:StoryCoop.LocalTrials",
-            files.Concat(new[]{@"Tests\LocaleCheck.cs",@"Tests\Trial.cs",@"Tests\LocalTrials.cs",@"Tests\InstallCheck.cs"}));
+            files.Concat(new[]{@"Tests\LocaleCheck.cs",@"Tests\Trial.cs",@"Tests\LocalTrials.cs",@"Tests\InstallCheck.cs",@"Tests\MediaCheck.cs"}));
         var entries=Directory.GetFiles(stage,"*",SearchOption.AllDirectories);
         Verify(stage);
         Check(entries.Length==Directory.GetFiles(stage,"*",SearchOption.AllDirectories).Length,"Tests left extra files");

@@ -1,0 +1,136 @@
+// Genuine loopback TCP, independent folders, generated test models. No game installation required.
+using System;
+using System.IO;
+using System.Net;
+using System.Linq;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.Text;
+using System.Collections.Generic;
+
+namespace StoryCoop {
+    internal static class MediaCheck {
+        static void Assert(bool ok,string detail){if(!ok)throw new InvalidDataException("Media: "+detail);}
+        static void Seed(string dir,bool guest){
+            MediaFiles.Library(dir);
+            var model=MediaFiles.Folder(Path.Combine(dir,"meshes","printer","Box"));
+            var tex=Path.Combine(model,"diffuse_Box.png");
+            using(var t=new Bitmap(96,96)){
+                using(var g=Graphics.FromImage(t)){
+                    g.Clear(guest?Color.OrangeRed:Color.Teal);
+                    for(int i=0;i<6;i++)for(int j=0;j<6;j++)if((i+j)%2==0)
+                        g.FillRectangle(guest?Brushes.DarkOrange:Brushes.LightSeaGreen,i*16,j*16,16,16);
+                    g.FillEllipse(Brushes.MidnightBlue,13,13,70,70);
+                    g.DrawEllipse(Pens.White,14,14,68,68);
+                    using(var f=new Font("Arial",32,FontStyle.Bold))g.DrawString(guest?"G":"H",f,Brushes.White,24,24);
+                }
+                t.Save(tex,ImageFormat.Png);
+            }
+            File.WriteAllText(Path.Combine(model,"Box.mtl"),"newmtl paint\nKd 1 1 1\nmap_Kd diffuse_Box.png\n");
+            File.WriteAllText(Path.Combine(model,"Box.obj"),"mtllib Box.mtl\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 1 1 1\nv 0 1 1\n"+
+                "vt 0 1\nvt 1 1\nvt 1 0\nvt 0 0\nusemtl paint\nf 5/1 6/2 7/3 8/4\nf 4/1 3/2 2/3 1/4\nf 8/1 7/2 3/3 4/4\n"+
+                "f 1/1 2/2 6/3 5/4\nf 5/1 8/2 4/3 1/4\nf 2/1 3/2 7/3 6/4\n");
+            foreach(string d in MediaFiles.Dirs.Take(8))File.Copy(tex,Path.Combine(dir,d,"Sample.png"));
+            File.WriteAllText(Path.Combine(dir,"radio","online.txt"),"No remote URLs\n");
+            File.WriteAllText(Path.Combine(dir,"posters","private.sav"),"private");
+        }
+        // Orthographic reference renderer for the fixture's three visible UV-mapped quads.
+        static void Model(Graphics g,string folder,int x){
+            var obj=File.ReadAllLines(Directory.GetFiles(folder,"*.obj").Single());
+            string lib=obj.Single(v=>v.StartsWith("mtllib ")).Substring(7);
+            string tex=File.ReadAllLines(Path.Combine(folder,lib)).Single(v=>v.StartsWith("map_Kd ")).Substring(7);
+            var points=obj.Where(v=>v.StartsWith("v ")).Select(v=>{
+                var p=v.Substring(2).Split(' ').Select(q=>Int32.Parse(q)).ToArray();
+                return new Point(x+104*p[0]+54*p[1],112+24*p[0]-38*p[1]-94*p[2]+27);
+            }).ToArray();
+            Assert(points.Length==8&&obj.Count(v=>v.StartsWith("vt "))==4,"geometry or UVs");
+            var faces=obj.Where(v=>v.StartsWith("f ")).ToArray();Assert(faces.Length==6,"six faces");
+            using(var image=Image.FromFile(Path.Combine(folder,tex))){
+                int n=0;
+                foreach(int i in new[]{2,5,0}){
+                    var ids=faces[i].Substring(2).Split(' ').Select(v=>int.Parse(v.Split('/')[0])-1).ToArray();
+                    var poly=ids.Select(j=>points[j]).ToArray();
+                    g.DrawImage(image,new[]{poly[0],poly[1],poly[3]});
+                    using(var tint=new SolidBrush(Color.FromArgb(new[]{38,102,0}[n++],Color.Black)))g.FillPolygon(tint,poly);
+                    g.DrawPolygon(Pens.White,poly);
+                }
+            }
+        }
+        static Bitmap Render(string root){
+            var image=new Bitmap(416,200);
+            using(var g=Graphics.FromImage(image)){
+                g.Clear(Color.FromArgb(21,32,49));
+                var folders=Directory.GetDirectories(Path.Combine(root,"meshes","printer")).OrderBy(p=>p,StringComparer.Ordinal).ToArray();
+                Assert(folders.Length==2,"guest and host models");
+                Model(g,folders[0],30);Model(g,folders[1],228);
+            }
+            return image;
+        }
+        static int Compare(Bitmap a,Bitmap b){
+            int diff=0;for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)if(a.GetPixel(x,y)!=b.GetPixel(x,y))diff++;
+            return diff;
+        }
+        static void Evidence(Bitmap a,Bitmap b){
+            if(Environment.GetEnvironmentVariable("SC_COMPARE_FIXTURE")!="1")return;
+            using(var img=new Bitmap(900,342)){
+                using(var g=Graphics.FromImage(img))
+                using(var h=new Font("Arial",15,FontStyle.Bold))
+                using(var f=new Font("Arial",11)){
+                    g.Clear(Color.FromArgb(12,21,34));
+                    g.DrawString("STORYCOOP    /    MODEL TRANSFER",h,Brushes.White,24,16);
+                    g.DrawString("TCP loopback    /    OBJ + MTL + PNG    /    0 differing pixels",f,Brushes.Aquamarine,440,20);
+                    g.DrawString("HOST",f,Brushes.Aquamarine,26,58);g.DrawString("GUEST",f,Brushes.Aquamarine,460,58);
+                    g.DrawImageUnscaled(a,24,86);g.DrawImageUnscaled(b,460,86);
+                    g.DrawString("Reference render, outside VotV.   H = host model     G = guest model     Same source name, distinct textures.",f,Brushes.LightGray,24,302);
+                }
+                img.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ModelCheck.png"),ImageFormat.Png);
+            }
+        }
+        internal static void Run(string temp){
+            string root=MediaFiles.Folder(Path.Combine(temp,".incoming-"+Guid.NewGuid().ToString("N")));
+            try{
+                var a=Path.Combine(root,"host");var b=Path.Combine(root,"guest");
+                Seed(a,false);Seed(b,true);
+                var orig=MediaFiles.Digest(Path.Combine(a,"flags","Sample.png"));
+                foreach(string p in new[]{"../test.png","flags/CON.png","posters/name.png.exe","radio/online.txt","tv/../../x.mp4","meshes/printer/M/M.dll","paintings/h/n.png:1","tv/aux.mp4","tv\\test.mp4","tv/http://x.mp4"})
+                    Assert(!MediaFiles.Allowed(p),p);
+                string bad=Path.Combine(root,"test.mtl");
+                File.WriteAllText(bad,"map_Kd ../../outside.png\n");
+                bool blocked=false;
+                try{MediaFiles.Validate(bad,"meshes/printer/test/test.mtl");}catch(InvalidDataException){blocked=true;}
+                Assert(blocked,"external material reference");
+                var auth=Invitation.NewSecret();
+                using(var host=new MediaSync{Active=a,AllowGuest=true})
+                using(var guest=new MediaSync{Cache=Path.Combine(root,"remote")}){
+                    host.Start("127.0.0.1",auth,0);int port=host.BoundPort;
+                    bool failed=false;
+                    try{guest.Join("127.0.0.1",Invitation.NewSecret(),port,b,null);}catch(Exception){failed=true;}
+                    Assert(failed&&MediaFiles.Scan(a,null).Count==11,"wrong key");
+                    guest.Join("127.0.0.1",auth,port,b,null);
+                    string remote=guest.Active;
+                    Assert(guest.Count==22&&guest.CanPush&&MediaFiles.Digest(Path.Combine(a,"flags","Sample.png"))==orig,"two-way transfer");
+                    Assert(!File.Exists(Path.Combine(remote,"radio","online.txt"))&&!File.Exists(Path.Combine(remote,"posters","private.sav")),"private files");
+                    var one=MediaFiles.Scan(a,null);var two=MediaFiles.Scan(remote,null);
+                    Assert(MediaFiles.Manifest(one)==MediaFiles.Manifest(two),"file identities after merge");
+                    using(var h=Render(a))using(var g=Render(remote)){
+                        Assert(Compare(h,g)==0&&h.GetPixel(70,98)!=h.GetPixel(268,98),"visual comparison");
+                        Evidence(h,g);
+                        string texture=Directory.GetFiles(Path.Combine(remote,"meshes","printer","Box"),"*.png").Single();
+                        File.Copy(Path.Combine(b,"posters","Sample.png"),texture,true);
+                        using(var broken=Render(remote))Assert(Compare(h,broken)>2000,"negative visual control");
+                        File.Copy(Path.Combine(a,"posters","Sample.png"),texture,true);
+                    }
+                    Console.WriteLine("OK / host and guest OBJ + MTL + PNG / 83200 compared pixels, zero differences / wrong texture detected");
+                    // Transfer more than two full encrypted frames and refresh in the same game.
+                    byte[] video=new byte[600000];new Random(20).NextBytes(video);Encoding.ASCII.GetBytes("ftyp").CopyTo(video,4);
+                    File.WriteAllBytes(Path.Combine(a,"tv","test.mp4"),video);
+                    guest.Join("127.0.0.1",auth,port,b,null);
+                    Assert(guest.Active==remote&&guest.Count==23&&File.ReadAllBytes(Path.Combine(remote,"tv","test.mp4")).SequenceEqual(video),"live update");
+                    guest.Join("127.0.0.1",auth,port,b,null);Assert(guest.Count==23,"idempotence");
+                    Console.WriteLine("OK / authenticated TCP, independent folders, 22 matching assets, multi-frame transfer, cache, conflicting names and rejected paths");
+                }
+            }finally{MediaFiles.ClearStage(root);}
+        }
+    }
+}

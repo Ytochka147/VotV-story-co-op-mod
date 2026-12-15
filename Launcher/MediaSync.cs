@@ -1,0 +1,202 @@
+// An invitation authorizes just one closed catalog, never a remote path or command.
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Linq;
+using System.Threading;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace StoryCoop {
+    internal sealed class MediaWire {
+        readonly Stream stream;
+        readonly byte[] send,receive;
+        int tx,rx;
+        const int Chunk=262144;
+        static void Check(bool ok){MediaFiles.Require(ok);}
+        static byte[] Mac(byte[] key,byte[] b){using(var h=new HMACSHA256(key))return h.ComputeHash(b);}
+        static byte[] Key(byte[] key,string name){return Mac(key,Encoding.ASCII.GetBytes("StoryCoop/Assets/1/"+name));}
+        static bool Equal(byte[] a,byte[] b){
+            if(a.Length!=b.Length)return false;
+            int diff=0;for(int i=0;i<a.Length;i++)diff|=a[i]^b[i];return diff==0;
+        }
+        byte[] Read(int len){
+            var b=new byte[len];int i=0;
+            while(i<len){int n=stream.Read(b,i,len-i);if(n==0)throw new EndOfStreamException();i+=n;}
+            return b;
+        }
+        void Write(byte[] b){stream.Write(b,0,b.Length);}
+        internal MediaWire(Stream s,string secret,bool host){
+            stream=s;
+            Check(Regex.IsMatch(secret,@"\A[a-f0-9]{32}\z"));
+            byte[] nonce=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(nonce);
+            Write(nonce);var other=Read(32);
+            var pair=(host?nonce.Concat(other):other.Concat(nonce)).ToArray();
+            var seed=Mac(Key(Encoding.ASCII.GetBytes(secret),"key"),pair);
+            string a=host?"host":"guest",b=host?"guest":"host";
+            Write(Key(seed,a+"/proof"));Check(Equal(Read(32),Key(seed,b+"/proof")));
+            send=Key(seed,a);receive=Key(seed,b);
+        }
+        static byte[] Crypt(byte[] key,byte[] iv,byte[] b,int at,int len,bool write){
+            using(var aes=Aes.Create()){
+                aes.Key=Key(key,"enc");aes.IV=iv;aes.Mode=CipherMode.CBC;aes.Padding=PaddingMode.PKCS7;
+                using(var c=write?aes.CreateEncryptor():aes.CreateDecryptor())return c.TransformFinalBlock(b,at,len);
+            }
+        }
+        internal void Send(byte[] data,int len){
+            Check(len>=0&&len<=Chunk);byte[] iv=new byte[16];
+            using(var rng=RandomNumberGenerator.Create())rng.GetBytes(iv);
+            var ct=Crypt(send,iv,data,0,len,true);
+            var frame=new byte[20+ct.Length];Buffer.BlockCopy(BitConverter.GetBytes(tx++),0,frame,0,4);
+            Buffer.BlockCopy(iv,0,frame,4,16);Buffer.BlockCopy(ct,0,frame,20,ct.Length);
+            Write(BitConverter.GetBytes(frame.Length));Write(frame);Write(Mac(Key(send,"mac"),frame));
+        }
+        internal byte[] Get(int max){
+            int n=BitConverter.ToInt32(Read(4),0);
+            Check(n>=36&&n<=Math.Min(Chunk,max)+36&&(n-20)%16==0);
+            var frame=Read(n);Check(Equal(Read(32),Mac(Key(receive,"mac"),frame))&&BitConverter.ToInt32(frame,0)==rx++);
+            var data=Crypt(receive,frame.Skip(4).Take(16).ToArray(),frame,20,n-20,false);
+            Check(data.Length<=max);return data;
+        }
+        internal void Say(string s){var b=MediaFiles.Utf.GetBytes(s);Send(b,b.Length);}
+        internal string Text(){return MediaFiles.Utf.GetString(Get(1024));}
+        internal void Push(string dir,List<MediaFiles.Row> rows,Action<string> note){
+            Say(rows.Count.ToString(CultureInfo.InvariantCulture));
+            foreach(var r in rows)Say(r.Size.ToString(CultureInfo.InvariantCulture)+" "+r.Hash+" "+r.Name);
+            var needed=Get(MediaFiles.Limit);Check(needed.Length==rows.Count);
+            var buf=new byte[Chunk];int i=0;
+            foreach(var r in rows){
+                if(needed[i++]==0)continue;
+                if(note!=null)note(MediaFiles.T("Отправка ","Sending ","Надсилання ")+i+" / "+rows.Count);
+                using(var f=File.OpenRead(MediaFiles.At(dir,r.Name))){
+                    Check(f.Length==r.Size);int got;while((got=f.Read(buf,0,buf.Length))>0)Send(buf,got);
+                }
+            }
+            Check(Text()==MediaFiles.Manifest(rows));
+        }
+        internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count){
+            int number;Check(int.TryParse(Text(),NumberStyles.None,CultureInfo.InvariantCulture,out number)&&number>=0&&number<=MediaFiles.Limit&&(allow||number==0));
+            var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var rows=new List<MediaFiles.Row>();long total=0;
+            for(int i=0;i<number;i++){
+                string[] f=Text().Split(new[]{' '},3);long size=0;
+                Check(f.Length==3&&long.TryParse(f[0],NumberStyles.None,CultureInfo.InvariantCulture,out size)&&
+                    size>0&&size<=MediaFiles.Cap(f[2])&&Regex.IsMatch(f[1],@"\A[0-9a-f]{64}\z")&&MediaFiles.Allowed(f[2])&&names.Add(f[2]));
+                total+=size;Check(total<=MediaFiles.Max);
+                rows.Add(new MediaFiles.Row{Size=size,Hash=f[1],Name=f[2]});
+            }
+            foreach(var r in rows)if(r.Model!=null)Check(names.Contains("meshes/printer/"+r.Model+"/"+r.Model+".obj"));
+            string manifest=MediaFiles.Manifest(rows);
+            string dst=fromGuest?top:active??Path.Combine(top,manifest.Substring(0,20));
+            MediaFiles.Library(dst);
+            string stage=MediaFiles.Folder(Path.Combine(dst,".incoming-"+Guid.NewGuid().ToString("N")));
+            try{
+                var flags=new byte[number];
+                long needed=0;
+                for(int i=0;i<number;i++){
+                    var r=rows[i];string f=MediaFiles.At(dst,r.Name);
+                    if(File.Exists(f)&&MediaFiles.Digest(f)==r.Hash)continue;
+                    if(!fromGuest)Check(!File.Exists(f));
+                    flags[i]=1;needed+=r.Size;
+                }
+                Check(new DriveInfo(Path.GetPathRoot(dst)).AvailableFreeSpace>2*total+33554432L);
+                Send(flags,number);long done=0;
+                for(int i=0;i<number;i++){
+                    var r=rows[i];string p=MediaFiles.At(stage,r.Name);
+                    MediaFiles.Folder(Path.GetDirectoryName(p));
+                    if(flags[i]==0){
+                        if(fromGuest)MediaFiles.CopyNew(MediaFiles.At(dst,r.Name),p,r.Hash);
+                        continue;
+                    }
+                    using(var output=new FileStream(p,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                        while(output.Position<r.Size){
+                            var b=Get((int)Math.Min(Chunk,r.Size-output.Position));
+                            Check(b.Length>0);output.Write(b,0,b.Length);done+=b.Length;
+                            if(note!=null&&(done==needed||done%1048576<b.Length))
+                                note(MediaFiles.T("Контент ","Content ","Вміст ")+(100*done/needed)+"%   •   "+(i+1)+" / "+number);
+                        }
+                    }
+                    Check(MediaFiles.Digest(p)==r.Hash);MediaFiles.Validate(p,r.Name);
+                }
+                if(fromGuest){
+                    var old=MediaFiles.Scan(dst,null);
+                    Check(old.Count+rows.Count(r=>!old.Any(o=>o.Name==r.Name&&o.Hash==r.Hash))<=MediaFiles.Limit);
+                    Check(old.Sum(r=>r.Size)+needed<=MediaFiles.Max);
+                    count=MediaFiles.Merge(stage,dst,rows);
+                }else {
+                    for(int i=0;i<number;i++){
+                        if(flags[i]==0)continue;
+                        var r=rows[i];string f=MediaFiles.At(dst,r.Name);
+                        MediaFiles.Folder(Path.GetDirectoryName(f));File.Move(MediaFiles.At(stage,r.Name),f);
+                    }
+                    var result=MediaFiles.Scan(dst,null);
+                    Check(result.Count==number&&MediaFiles.Manifest(result)==manifest);
+                    count=rows.Count;
+                }
+                Say(manifest);return dst;
+            }finally{MediaFiles.ClearStage(stage);}
+        }
+    }
+
+    internal sealed class MediaSync:IDisposable {
+        internal const int Port=47622;
+        internal readonly object Gate=new object();
+        internal string Active,Cache;
+        internal bool AllowGuest,CanPush;
+        internal volatile string Status="";
+        internal int Count;
+        TcpListener server;
+        volatile bool closed;
+        volatile TcpClient peer;
+        internal void Start(string host,string secret,int port){
+            var listener=new TcpListener(IPAddress.Parse(host),port);
+            listener.Server.ExclusiveAddressUse=true;
+            listener.Start(3);server=listener;
+            var thread=new Thread(delegate(){
+                while(!closed){
+                    try{
+                        using(var c=listener.AcceptTcpClient()){
+                            if(closed)return;
+                            peer=c;c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
+                            var wire=new MediaWire(c.GetStream(),secret,true);
+                            c.ReceiveTimeout=180000;c.SendTimeout=180000;
+                            lock(Gate){
+                                wire.Say(AllowGuest?"both":"host");
+                                int received;wire.Pull(Active,true,AllowGuest,null,null,out received);
+                                var rows=MediaFiles.Scan(Active,null);wire.Push(Active,rows,null);
+                                Count=rows.Count;
+                                Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+Count:
+                                    MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
+                            }
+                        }
+                    }catch(Exception){if(!closed)Status=MediaFiles.T("Обмен прерван","Transfer interrupted","Обмін перервано");}
+                    finally{peer=null;}
+                }
+            });thread.IsBackground=true;thread.Start();
+        }
+        internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
+        internal void Join(string address,string secret,int port,string offer,Action<string> note){
+            using(var c=new TcpClient(AddressFamily.InterNetwork)){
+                peer=c;
+                try{
+                    var pending=c.BeginConnect(IPAddress.Parse(address),port,null,null);
+                    using(var wait=pending.AsyncWaitHandle)if(!wait.WaitOne(6500))throw new TimeoutException();
+                    c.EndConnect(pending);c.ReceiveTimeout=180000;c.SendTimeout=180000;c.NoDelay=true;
+                    var wire=new MediaWire(c.GetStream(),secret,false);
+                    var mode=wire.Text();MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
+                    var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
+                    wire.Push(offer,local,note);
+                    int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;
+                    Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+n;
+                }finally{peer=null;}
+            }
+        }
+        public void Dispose(){
+            closed=true;if(server!=null)server.Stop();var p=peer;if(p!=null)p.Close();
+        }
+    }
+}

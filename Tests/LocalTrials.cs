@@ -61,7 +61,7 @@ namespace StoryCoop {
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try{
-                LocaleCheck.Validate();GuestFix.TestPose();InstallCheck.Run(root);
+                MediaCheck.Run(root);LocaleCheck.Validate();GuestFix.TestPose();InstallCheck.Run(root);
                 Launcher.LanguageSmokeTest(root);
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
