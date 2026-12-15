@@ -17,7 +17,7 @@ namespace StoryCoop.Update {
         }
         static readonly Action<int,string> Quiet=delegate(int i,string message){};
         static readonly byte[] Legacy=Encoding.UTF8.GetBytes("fixture old engine"),
-            Sig=Encoding.UTF8.GetBytes("fixture old signature"),App=Encoding.UTF8.GetBytes("fixture old launcher");
+            Sig=Encoding.UTF8.GetBytes("fixture old signature"),App=File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TestLegacyLauncher.exe"));
         static readonly byte[] Profile=Encoding.UTF8.GetBytes("{\"magic\":\"VCPI\",\"ver\":1,\"nick\":\"fixture\",\"blob\":\"0302030405\"}\n");
         const string World=@"Profile\Saved\SaveGames\s_Pine.sav";
         const string Sub=@"Profile\Saved\SaveGames\s_Pine_SUB_2.sav";
@@ -44,6 +44,7 @@ namespace StoryCoop.Update {
             byte[] tiny=new byte[220];for(int i=0;i<20;i++)tiny[40+i]=Convert.ToByte(spec.Footer.Substring(i*2,2),16);
             Game(f,GameSpec.Pak,tiny);Game(f,GameSpec.Shipping,new byte[]{9,8});Game(f,"VotV.exe",new byte[]{7,6});
             f.Write(Package.Main,App);
+            if(atv)f.Write("StoryCoop_1.2.1.exe",App);
             f.Write(Package.StampFile,Check.Utf8.GetBytes(atv?Package.Stamp:"StoryCoop/0.9.0n/b359"));
             foreach(string prefix in new[]{"Payload\\",Package.Bin}){
                 f.Write(prefix+Package.Dll,atv?pkg.Content[Package.Bin+Package.Dll].Data:Legacy);
@@ -108,6 +109,7 @@ namespace StoryCoop.Update {
             Console.WriteLine("OK / rollback retains later saves, earlier snapshot and matching legacy signature");
             var guest=Get(child);Assert(guest.Preview.Worlds==0&&guest.Action==Mode.Install,"guest");
             guest.Run(Quiet);Assert(child.Hash(Key)==hashes[Key]&&Get(child).Action==Mode.Undo,"guest key");
+            Assert(child.Hash("StoryCoop_1.2.1.exe")==pkg.Content[Package.Main].Hash,"alias launcher");
             File.AppendAllText(child.At(@"Payload\Mods\mods.txt"),"custom");
             Expect(()=>Get(child).Run(Quiet),"modified file");
             Assert(child.Hash(Package.Main)==pkg.Content[Package.Main].Hash,"partial undo");

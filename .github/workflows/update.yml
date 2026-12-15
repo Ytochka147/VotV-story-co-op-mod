@@ -5,7 +5,7 @@ on:
     paths:
       - 'Update/**'
       - 'Build/Make-Update.ps1'
-      - 'Tests/Updater/UpgradeFixtures.cs'
+      - 'Tests/Updater/**'
       - '.github/workflows/update.yml'
   pull_request:
   workflow_dispatch:

@@ -22,13 +22,16 @@ try {
         'Update\Package.cs','Update\Storage.cs','Update\Upgrade.cs','Update\Words.cs','Update\Window.cs')
     $file = Join-Path $out $name
     if (Test-Path -LiteralPath $file) { throw 'Choose a clean build directory' }
-    & $compiler @shared /target:winexe /main:StoryCoop.Update.Entry "/out:$file"
+    & $compiler /target:winexe /main:StoryCoop.Update.Entry "/out:$file" @shared
     if ($LASTEXITCODE -ne 0) { throw 'Updater compilation failed' }
     $test = Start-Process -FilePath $file -ArgumentList '--verify' -WindowStyle Hidden -PassThru -Wait
     if ($test.ExitCode -ne 0) { throw 'Embedded release verification failed' }
     Write-Output 'OK / verified embedded v1.3.0 ZIP, 110 game entries and 14 mod components'
     $runner = Join-Path $out ('upgrade-test-' + [guid]::NewGuid().ToString('N') + '.exe')
-    & $compiler @shared /target:exe /main:StoryCoop.Update.Fixtures "/out:$runner" Tests\Updater\UpgradeFixtures.cs
+    $stub = Join-Path $out 'TestLegacyLauncher.exe'
+    & $compiler /nologo /target:winexe "/out:$stub" Tests\Updater\OldLauncher.cs
+    if ($LASTEXITCODE -ne 0) { throw 'Fixture launcher compilation failed' }
+    & $compiler /target:exe /main:StoryCoop.Update.Fixtures "/out:$runner" @shared Tests\Updater\UpgradeFixtures.cs
     if ($LASTEXITCODE -ne 0) { throw 'Fixture compilation failed' }
     & $runner
     if ($LASTEXITCODE -ne 0) { throw 'Upgrade checks failed' }
