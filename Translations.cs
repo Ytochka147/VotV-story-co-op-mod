@@ -18,7 +18,7 @@ internal static partial class L {
         {"Отсутствует мод bg447 в архиве.",new[]{"The archive does not contain bg447.","В архіві немає мода bg447."}},
         {"Копирую локальные сохранения и данные игроков...",new[]{"Copying local saves and player data…","Копіюю локальні збереження та дані гравців…"}},
         {"Не найден текущий пользователь Windows.",new[]{"Could not identify the Windows user.","Не вдалося визначити поточного користувача Windows."}},
-        {"Собираю StoryCoop ATV 1.4.0 и диагностику предметов...",new[]{"Building StoryCoop ATV 1.4.0 and item diagnostics…","Збираю StoryCoop ATV 1.4.0 і засоби перевірки предметів…"}},
+        {"Собираю StoryCoop ATV 1.4.1 и диагностику предметов...",new[]{"Building StoryCoop ATV 1.4.1 and item diagnostics…","Збираю StoryCoop ATV 1.4.1 і засоби перевірки предметів…"}},
         {"Не удалось собрать лаунчер. ",new[]{"Could not build the launcher. ","Не вдалося зібрати лаунчер. "}},
         {"Проверяю чтение журнала, коды и настройки запуска. Затем будет создана отдельная копия игры.",new[]{"Checking logs, invitations and launch settings before making a separate game copy.","Перевіряю журнали, коди та параметри запуску перед створенням окремої копії гри."}},
         {"Папка ATV уже создана. Проверь её.",new[]{"The ATV folder already exists. Check its contents.","Папка ATV вже існує. Перевір її вміст."}},

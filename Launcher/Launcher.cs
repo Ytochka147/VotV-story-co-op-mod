@@ -65,7 +65,7 @@ namespace StoryCoop {
             ClientSize=new Size(734,602);Font=Face(10,false);
             TextAt(this,"VOICES OF THE VOID    /    0.9.0n",26,13,390,21,9,Green,true);
             TextAt(this,L.T("Сюжет вдвоём  ·  ATV"),24,32,418,45,22,Chalk,true);
-            TextAt(this,"STORYCOOP ATV   1.4.0    /    bg447",386,12,322,25,9,Muted,true).TextAlign=ContentAlignment.MiddleRight;
+            TextAt(this,"STORYCOOP ATV   1.4.1    /    bg447",386,12,322,25,9,Muted,true).TextAlign=ContentAlignment.MiddleRight;
             Pick(this,language,531,44,177,"Язык / Language / Мова");
             language.Items.AddRange(L.Names);
             language.SelectedIndex=L.Index;

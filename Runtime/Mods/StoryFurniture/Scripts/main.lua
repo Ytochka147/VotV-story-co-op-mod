@@ -1,4 +1,4 @@
--- StoryCoop 1.4.0. Multivoid owns the seat index, the attachment and the exit.
+-- StoryCoop 1.4.1. Multivoid owns the seat index, the attachment and the exit.
 -- Only repair a remote body already attached to actual seating furniture.
 -- Never move a pawn, freeze furniture, or change the driver's or passenger's ATV.
 local function live(v) return v and v:IsValid() end

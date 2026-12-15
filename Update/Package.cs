@@ -38,7 +38,7 @@ namespace StoryCoop.Update {
         internal readonly Dictionary<string,Asset> Content=new Dictionary<string,Asset>(StringComparer.Ordinal);
         internal readonly Dictionary<string,string> Vanilla=new Dictionary<string,string>(StringComparer.Ordinal);
         internal static Package Load(){
-            using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("v140.zip"))return new Package(s);
+            using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("v141.zip"))return new Package(s);
         }
         internal Package(Stream s){
             string error=Words.PackageError;

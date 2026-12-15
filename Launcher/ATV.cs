@@ -1,4 +1,4 @@
-// StoryCoop ATV 1.4.0 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
+// StoryCoop ATV 1.4.1 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
 // The native host judges the seat. The launcher observes results only.
 using System;
 using System.IO;
@@ -99,7 +99,7 @@ namespace StoryCoop {
         readonly Button itemReport=new Button();
         static string RideTip { get {return L.T("Сначала водитель садится и останавливается. Второй игрок смотрит на квадроцикл и нажимает свою клавишу взаимодействия.");} }
         void AddAtvPanel(){
-            Text="StoryCoop ATV  1.4.0   /   VotV 0.9.0n   /   bg447";
+            Text="StoryCoop ATV  1.4.1   /   VotV 0.9.0n   /   bg447";
             ClientSize=new Size(734,674);
             var card=Put(this,new Panel{BackColor=Card},26,596,682,65);
             TextAt(card,"ATV   ×2",14,2,85,59,12,Green,true);

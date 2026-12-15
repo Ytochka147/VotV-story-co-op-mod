@@ -316,7 +316,7 @@ internal static class CheckItems {
         var file="ItemSync-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+side+".txt";
         using(var output=new FileStream(Path.Combine(folder,file),FileMode.CreateNew,FileAccess.Write,FileShare.None))
         using(var w=new StreamWriter(output,new UTF8Encoding(true))){
-            w.WriteLine("StoryCoop ATV 1.4.0 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+            w.WriteLine("StoryCoop ATV 1.4.1 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
             w.WriteLine(L.T("! — сбой или риск, ? — требует сверки, + — результат, · — наблюдение."));
             w.WriteLine(L.T("Отсутствие записей не доказывает синхронизацию. Сравнивай только одну партию."));
             w.WriteLine(L.T("Сдвиг при захвате — GRAB_BIG. Смещение после покоя — DRIFT или REST. Привязка модели — MISS и FOUND."));

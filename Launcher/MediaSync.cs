@@ -188,8 +188,17 @@ namespace StoryCoop {
             if(NoticeFile==null||closed)return;
             try{
                 var path=MediaFiles.Plain(NoticeFile);
-                File.WriteAllText(path,Guid.NewGuid().ToString("N"),Encoding.ASCII);
-            }catch(IOException){}catch(UnauthorizedAccessException){}
+                var bytes=Encoding.ASCII.GetBytes(Guid.NewGuid().ToString("N"));
+                bool exists=File.Exists(path);
+                using(var f=new FileStream(path,exists?FileMode.Open:FileMode.CreateNew,FileAccess.ReadWrite,FileShare.Read)){
+                    if(exists){
+                        var old=new byte[32];
+                        if(f.Length!=32||f.Read(old,0,32)!=32||!Regex.IsMatch(Encoding.ASCII.GetString(old),@"\A[0-9a-f]{32}\z"))return;
+                        f.Position=0;
+                    }
+                    f.Write(bytes,0,bytes.Length);
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
         }
         internal void Follow(Invitation inv){
             if(started||!Follows||closed)return;

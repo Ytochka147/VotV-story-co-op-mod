@@ -295,7 +295,7 @@ namespace StoryCoop {
                         return passed&&!cancel?0:2;
                     }
                 }
-                string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.4.0.exe");
+                string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.4.1.exe");
                 string folder=TrialStage.Original=Path.GetDirectoryName(exe);Plain(folder);
                 Check(File.ReadAllText(Path.Combine(folder,@"Game\StoryCoop.install"))=="StoryCoop/0.9.0n/bg447/ATV1","StoryCoop ATV bg447");
                 Check(folder.All(c=>c<128)&&folder.Length<105,T("Нужен короткий путь латиницей.","Use a short ASCII path.","Потрібен короткий шлях латинкою."));

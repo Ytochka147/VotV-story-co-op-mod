@@ -116,11 +116,15 @@ namespace StoryCoop {
                 LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
                 Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");
                 Console.WriteLine("OK / printer test data from guest in separate runtime folders");
-                using(var blank=new Bitmap(96,96))
-                using(var test=new Bitmap(Path.Combine(rendered,"meshes","printer","mvtest","diffuse_mvtest.png")))
-                using(var pair=LiveCheck.Pair(blank,test)){
-                    Assert(!LiveCheck.VisibleImage(blank)&&LiveCheck.VisibleImage(test),"black frame rejected");
-                    Assert(pair.Width==198&&pair.Height==138&&pair.GetPixel(112,52)==test.GetPixel(10,10),"frame layout");
+                using(var blank=new Bitmap(960,540))
+                using(var test=new Bitmap(960,540)){
+                    using(var g=Graphics.FromImage(test))
+                    using(var brush=new System.Drawing.Drawing2D.LinearGradientBrush(new Point(0,0),new Point(960,540),Color.Coral,Color.Teal))
+                        g.FillRectangle(brush,0,0,960,540);
+                    Assert(!LiveCheck.VisibleImage(blank),"black frame rejected");
+                    Assert(LiveCheck.VisibleImage(test),"visible frame");
+                    using(var pair=LiveCheck.Pair(blank,test))
+                        Assert(pair.Width==1926&&pair.Height==582&&pair.GetPixel(976,52).ToArgb()==test.GetPixel(10,10).ToArgb(),"frame layout");
                     Console.WriteLine("OK / screenshot layout and blank rejection / synthetic frames only");
                 }
                 var invite=new Invitation{Address="127.0.0.1",HostKey="gen:"+new string('a',64),HostRest=true,Content=true,Secret=Invitation.NewSecret()};
@@ -179,6 +183,10 @@ namespace StoryCoop {
                     File.Copy(Path.Combine(a,"flags","Sample.png"),Path.Combine(a,"posters","Late.png"));
                     host.Changed();guest.CheckChanges("127.0.0.1",auth,port);
                     Assert(guest.Count==24&&guest.Revision==host.Revision&&File.ReadAllText(notice).Length==32,"automatic host addition");
+                    string firstNotice=File.ReadAllText(notice);
+                    guest.Signal();Assert(firstNotice!=File.ReadAllText(notice),"refresh notice");
+                    File.WriteAllText(notice,new string('X',32));guest.Signal();
+                    Assert(File.ReadAllText(notice)==new string('X',32),"unrecognized marker untouched");
                     var testImage=Path.Combine(remote,"posters","Late.png");
                     File.WriteAllBytes(testImage,new byte[]{1,2,3});
                     guest.Join("127.0.0.1",auth,port,null,null);
