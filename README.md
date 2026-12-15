@@ -1,24 +1,20 @@
-# StoryCoop ATV
+# StoryCoop 1.3.0 · Voices of the Void 0.9.0n
 
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
-[![Windows checks](https://github.com/Ytochka147/VotV-story-co-op-mod/actions/workflows/windows.yml/badge.svg)](https://github.com/Ytochka147/VotV-story-co-op-mod/actions/workflows/windows.yml)
+[**StoryCoop-1.3.0-Win64.zip**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip.sha256) · [Windows checks](https://github.com/Ytochka147/VotV-story-co-op-mod/actions/workflows/windows.yml)
 
-**1.2.1 · Windows x64 · Voices of the Void 0.9.0n · [Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev)**
-
-| Guide | Installation | Item checks |
+| Guide | Windows x64 · .NET Framework 4.8 | Diagnostics |
 | --- | --- | --- |
-| [Русский](README_RU.md) | Обновление для StoryCoop 1.1 или ATV 1.2. Распакуйте ZIP и откройте Install.cmd на обоих ПК. | [Синхронизация](StoryCoop_ItemSync_RU.md) |
-| [English](README_EN.md) | Update for StoryCoop 1.1 or ATV 1.2. Extract the ZIP and open Install.cmd on both PCs. | [Synchronisation](StoryCoop_ItemSync_EN.md) |
-| [Українська](README_UK.md) | Оновлення для StoryCoop 1.1 або ATV 1.2. Розпакуйте ZIP і відкрийте Install.cmd на обох ПК. | [Синхронізація](StoryCoop_ItemSync_UK.md) |
+| [Русский](README_RU.md) | Распакуйте ZIP в новую папку. Запустите StoryCoop.exe и укажите VotV.exe из оригинальной игры. Прошлые версии мода не нужны. | [Предметы и мебель](StoryCoop_ItemSync_RU.md) |
+| [English](README_EN.md) | Extract the ZIP into a new folder. Open StoryCoop.exe and select the original VotV.exe. No earlier mod is required. | [Items and furniture](StoryCoop_ItemSync_EN.md) |
+| [Українська](README_UK.md) | Розпакуйте ZIP у нову папку. Запустіть StoryCoop.exe та вкажіть оригінальний VotV.exe. Попередні версії мода не потрібні. | [Предмети та меблі](StoryCoop_ItemSync_UK.md) |
 
-[Скачать ZIP · Download ZIP · Завантажити ZIP](https://github.com/Ytochka147/VotV-story-co-op-mod/archive/refs/heads/main.zip)
+## For developers
 
-Two players share a story world over LAN or VPN. The launcher creates private invitations, tracks backups and guest positions, and lets each player choose a language. Multivoid handles networking, placed items and the passenger seat. This is a test build using an unsigned community dependency. Keep the original game and saves. No game assets, player data or third-party executables are distributed here.
+The compiled download includes [Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev), UE4SS, the StoryIcons, StoryPosition and StoryFurniture scripts, and three launcher languages. Each player supplies their own game. Multiplayer and the additional seat checks are experimental. Offline tests cover fixtures and simulated actors. Real sessions require VotV.
 
-## Development
-
-- `Verify.cmd` builds the Windows tools with .NET Framework 4.8 and runs offline checks. The workflow never launches the game.
-- `CheckItems.cmd` builds a local report from one or two logs. Share only redacted summaries. Never post invite codes, raw logs, keys or saves.
-- `TestCoop.cmd` runs selected engine tests on two isolated copies of a saved world after local confirmation. It requires an installed ATV build.
-- The [translation template](https://github.com/Ghezra/Multivoid/blob/fc6fc47b370f1988a3d7e1c873cb037d824e0ca0/src/votv-coop/locale/multivoid.pot) is from Multivoid. See its [MIT notice](Locales/LICENSE-Multivoid.txt). English is built into the mod. Russian and Ukrainian use gettext catalogues.
+- `Verify.cmd` compiles the tools, checks the manifests and runs offline tests. `lua5.4 Tests/Furniture.lua` exercises the Lua script.
+- `Build.cmd` builds the portable folder, ZIP and SHA-256 file in Dist from a fresh source checkout. `Install.cmd` builds when needed and opens the launcher. Download dependencies are checked before use. To build offline, place `Multivoid-0.9.0n-bg447-dev.zip` and `Thunderstore-unreal_shimloader-1.1.7.zip` at the source root.
+- [Builder](Installer.cs) · [Dependency sources and hashes](Build/Dependencies.cs) · [Component checksums](Runtime/components.txt) · [UE4SS license](Runtime/LICENSE) · [Multivoid license](Locales/LICENSE-Multivoid.txt)
+- Keep local player data, keys, saves, game binaries and logs private. Publish only a ZIP made from a clean staging folder.

@@ -1,20 +1,21 @@
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
-# StoryCoop ATV 1.2.1 for Voices of the Void 0.9.0n
+# StoryCoop 1.3.0 for Voices of the Void 0.9.0n
 
-A two-player story update for Windows x64 with .NET Framework 4.8. Both players need an extracted StoryCoop 1.1 b359 or an existing ATV 1.2 installation. [Ghezra/Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev) is an unsigned community build. It handles networking, physics and the passenger seat. The tools have offline Windows checks. Test the game on a copy of your world first.
+[**Download the Windows x64 build**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip.sha256)
 
-## Install on both PCs
+Two-player story co-op. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
 
-1. Save, exit the game and close the launcher. Keep your original folder. Share only the update ZIP. Keep your installed copy, player key and Profile private.
-2. Extract the complete ZIP to a short writable path. Run **Install.cmd**, choose your language and select your existing **StoryCoop.exe** if prompted. Check the destination.
-3. **From ATV 1.2** select its launcher. The installer adds **StoryCoop_1.2.1.exe** alongside it and installs missing translations. Open that new file. Both ATV launchers use the same saves.
-4. **From StoryCoop 1.1** allow about 9 GB plus space for saves. Select the original 0.9.0n **VotV.exe** if your game has not been copied yet. The installer downloads about 20 MB from GitHub after confirmation, checks the archive, builds and tests the launcher, and makes separate local copies of the game and saves. For offline installation put [Multivoid-0.9.0n-bg447-dev.zip](https://github.com/Ghezra/Multivoid/releases/download/bg447-dev/Multivoid-0.9.0n-bg447-dev.zip) next to Install.cmd. Installation stops on an SHA-256 mismatch.
-5. For a first installation open **StoryCoop-ATV\StoryCoop.exe** inside the 1.1 folder. Check for ATV **1.2.1** and **bg447** in the title. The unofficial label is expected. Progress in 1.1 and ATV is separate after the copy. Open the original launcher to return to 1.1.
+## First launch on each PC
+
+1. Extract the entire archive into a new writable folder with a short path such as `D:\StoryCoop130`. Keep your old installation and saves.
+2. Run **StoryCoop.exe** and select a language. Click **VotV.exe…** and choose the original **VotV.exe**. On the first game launch StoryCoop checks and copies files into Game. Your original installation stays intact.
+3. The host can select **Import world** and choose the main story file `s_name.sav` to copy the world and its sublevels. A new installation creates a separate profile. Importing an old world leaves the personal identity and earlier guest inventory in the old installation. Keep it until you have checked your progress.
+4. Send your friend the ZIP download link. Keep your installed folder, keys and saves private.
 
 ## Language
 
-Choose **Русский**, **English** or **Українська** at the top right before starting the game. The launcher updates immediately and stores your preference in `language.txt`. The Multivoid interface uses it at the next game launch. Each player may use a different language. Base game text, story content and player-made assets stay as configured in VotV. Existing custom ru_RU.po and uk_UA.po files are preserved.
+Choose **Русский**, **English** or **Українська** at the top right before starting the game. The launcher updates immediately and stores your preference in `language.txt`. The Multivoid interface uses it at the next game launch. Each player may use a different language. Base game text, story content and player-made assets stay as configured in VotV.
 
 ## Host and join
 
@@ -30,16 +31,18 @@ The first player mounts the ATV as driver and stops on level ground. The second 
 
 Before an important save, both players should get off, stand still and wait for the host to save with F5. When seating is detected, the launcher skips its extra guest position adjustment. Saving in motion still needs testing.
 
-## Diagnostics
+## Furniture and decor
 
-- **Items** creates a local summary in Reports. Exiting a network session also produces one. **CheckItems.cmd** can read older logs without installation. See [item checks](StoryCoop_ItemSync_EN.md).
-- **TestCoop.cmd** uses two separate local game copies under LabData. Allow about 18 GB extra plus saves and use a short ASCII path. Close VotV and the launcher. Pick the installed ATV launcher, then a main story save in its Profile. Enter test numbers such as `1,2,4` for two rug tests and the ATV. Select the item mode and type `START`. Option `0` runs all 20 tests sequentially and can take hours. See `LabData\Runs\…\Results.txt`. PASS applies to one test only, FAIL indicates a failed check, INCOMPLETE means there was insufficient evidence.
-- **Verify.cmd** compiles the tools and runs offline checks without starting VotV.
+When a guest sits, the host attaches the remote model to its seat. StoryFurniture checks the pose and disables collision on that model while attached. Sit near a wall, try another cushion, then stand. Check that the host sees the guest sitting and the couch stays in place. This still needs in-game verification.
 
-## Dependencies
+To check poster placement and other decor, both players press **Ctrl+F8** after placing the objects. Open **CheckItems.exe** and select both `Reports\Decor-…-host.txt` and `Decor-…-guest.txt` from the same session. See [item and furniture checks](StoryCoop_ItemSync_EN.md).
 
-The update includes launcher sources, Installer.cs, ItemCheck.cs and language files. Game files, profiles and third-party DLLs are excluded. The initial upgrade uses UE4SS and StoryIcons from the local 1.1 package and extracts the main Multivoid DLL. Optional model packs are omitted. [Passenger documentation](https://github.com/Ghezra/Multivoid/blob/bg447-dev/docs/vehicles.md#the-passenger).
+## Testing on one PC
 
-Expected SHA-256 of the bg447-dev archive
+Close the game and launcher. Run **TestCoop.exe**, select **StoryCoop.exe** and a story world from Profile. Enter test numbers separated by commas, choose the item mode and type `START`. The two copies under LabData require about 18 GB extra and a short ASCII path. See `LabData\Runs\…\Results.txt`. Test 30 needs a couch and 31 a chair in the selected world. Option 0 runs all 31 scenarios and may take several hours.
 
-`58e8ce7183891f4b85cd818d187bec3ec981332cd12f89df1aa3bea949a809ec`
+**Items** writes a summary to Reports. Closing a network session also generates a summary. Keep raw logs and LabData private.
+
+## Contents
+
+The ZIP includes the unsigned third-party [Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev), UE4SS, StoryIcons, StoryPosition and StoryFurniture. It excludes VotV and optional Multivoid models. Automated tests cover Windows installation fixtures, the interface, log interpretation and simulated game objects. A complete story playthrough still needs verification in game. See Licenses for third-party notices.

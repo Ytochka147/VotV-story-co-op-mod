@@ -34,3 +34,34 @@ jobs:
             sudo apt-get install -y lua5.4
           fi
           lua5.4 Tests/Furniture.lua
+  release:
+    needs: [verify, furniture]
+    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release StoryCoop 1.3.0 standalone'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: StoryCoop-Win64
+      - name: Verify the build and publish only the portable ZIP and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check StoryCoop-1.3.0-Win64.zip.sha256
+          unzip -tq StoryCoop-1.3.0-Win64.zip
+          cat > notes.md <<'END'
+          **[StoryCoop-1.3.0-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · bg447-dev
+
+          - [Русский](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.3.0/README_RU.md) — распакуйте ZIP в новую папку, запустите StoryCoop.exe и укажите оригинальный VotV.exe. Ранние версии не нужны.
+          - [English](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.3.0/README_EN.md) — extract the ZIP into a new folder, run StoryCoop.exe and select your original VotV.exe. No prior mod is required.
+          - [Українська](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.3.0/README_UK.md) — розпакуйте ZIP у нову папку, запустіть StoryCoop.exe та виберіть оригінальний VotV.exe. Попередні версії не потрібні.
+
+          The build includes UE4SS, Multivoid bg447-dev, a remote seating guard, Ctrl+F8 decor snapshots, CheckItems.exe and TestCoop.exe. Keep earlier saves and profiles. A fresh installation uses a new profile.
+
+          Experimental two-player build. Automated installation and simulation checks passed. Live seating, decor placement and full story progression still need in-game verification.
+          END
+          gh release create v1.3.0 StoryCoop-1.3.0-Win64.zip StoryCoop-1.3.0-Win64.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StoryCoop 1.3.0 · Standalone" --notes-file notes.md

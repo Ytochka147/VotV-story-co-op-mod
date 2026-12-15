@@ -2,9 +2,32 @@
 
 # Item synchronisation
 
-StoryCoop 1.2.1 · VotV 0.9.0n · b359 compared with bg447-dev · 15 December 2026
+StoryCoop 1.3.0 · VotV 0.9.0n · b359 compared with bg447-dev · 15 December 2026
 
 bg447 handles guest placement requests and reports the final positions of resting items. These paths are missing in b359. Confirm the outcome on two screens. Windows build checks cover the tools and synthetic messages. They cannot establish that both players saw a rug.
+
+## Remote sitting · SC-010
+
+In b359 the guest could see themselves sitting while the host saw a standing character on the couch. In bg447 the host assigns a cushion and attaches the remote model with collision disabled. StoryFurniture rechecks both animation layers and collision on the attached model. It never moves the furniture or player. Multivoid handles release and standing.
+
+Run **TestCoop.exe** with 30 for a couch or 31 for a chair. The selected world must contain the furniture. PASS requires a guest sit confirmation, matching host attachment, repeated host seat-pose samples, collision disabled, at most 5 cm of furniture movement during observation, and a return to standing. FAIL indicates an observed fault. Missing evidence gives INCOMPLETE. Also check near a wall, try different cushions and rejoin. Look for CHAIR_HOST, CHAIR_ATTACH, CHAIR_STAND, CHAIR_MISSING and SEAT_POSE.
+
+## Poster and decor placement · SC-011
+
+1. Place a stock poster, then another beside it at a different angle. Repeat with rugs, stickers, frames or flags. Wait until everything settles. With the launcher still open, both players press **Ctrl+F8** in the game. Keep objects still between snapshots.
+2. Share only the two **Reports/Decor-…txt** files. They include a session fingerprint, role and in-game object coordinates. Names, addresses, invites and images are excluded. Ctrl-select the pair in **CheckItems.exe**. Repeat after removal and rejoining, with a new pair each time.
+3. The report counts host objects, guest objects and unique matches. It checks type, position within 3 cm, rotation within 3°, scale within 0.02 per axis and the hidden flag. Each item matches at most once. Nearest unmatched candidates show estimated differences. The limit is 400 loaded objects. Different map areas in memory may affect the counts.
+4. POSTER_PUT and POSTER_TAKE indicate requests, POSTER_UP and POSTER_DOWN host actions, POSTER_REJECT and POSTER_KEEP refusals. Check appearance separately. For blank art, check custom content settings and matching files on both PCs under Assets/paintings, posters, rugs and stickers.
+
+| Test | Two-window check |
+| --- | --- |
+| 21 | Host wall poster and its placement on the guest |
+| 22–25 | Guest changes the image on a poster, rug, frame and flag |
+| 26 | Images across objects, including placed posters and rugs |
+| 27–29 | Lights, a faucet and picking up a candle |
+| 30–31 | Guest and host observations of the couch and chair |
+
+Tests 22–26 need a world with custom content enabled. They generate their own test images in an isolated folder and accept them only in these local test processes. Transform matching cannot show whether a texture loaded or a wall occluded an item.
 
 ## SC-006 · Picking up an invisible item
 
@@ -63,11 +86,11 @@ Swap actor and observer on each row. Count items on the floor, in hands, in stor
 | ATV | Swap driver, board, exit and reconnect. Passenger seat becomes free. |
 | Disconnect with an item, F5 and restart both games | No ghost grabs or duplicates. Check position and inventory. |
 
-**TestCoop.cmd** uses isolated local copies. Tests 1–2 cover rugs, 3 and 5 crates, 4 ATV, 6–7 falling and pushing, 8 item actions, 9–13 containers and throws, 14–20 placement. Keep LabData private. Missing or timed-out verdicts are inconclusive.
+**TestCoop.exe** uses isolated local copies. Tests 1–2 cover rugs, 3 and 5 crates, 4 ATV, 6–7 falling and pushing, 8 item actions, 9–13 containers and throws, 14–20 placement. Keep LabData private. Missing or timed-out verdicts are inconclusive.
 
 ## Reports and limits
 
-**Items** writes Reports while playing. Exiting a network session also saves a summary with up to 500 recent events. **CheckItems.cmd** reads one or two files from Game\VotV\Binaries\Win64, including multivoid.log.previous. Each player should generate their summary before starting again. Compare within the same session and account for clock differences. Identifiers can be reused. ! indicates risk, ? needs review, + marks a result, · an observation. No warning does not prove a match. The reader works locally and leaves saves intact. Never post raw logs, keys, invitation codes or Profile.
+**Items** writes Reports while playing. Exiting a network session also saves a summary with up to 500 recent events. **CheckItems.exe** reads one or two files from Game\VotV\Binaries\Win64, including multivoid.log.previous. Each player should generate their summary before starting again. Compare within the same session and account for clock differences. Identifiers can be reused. ! indicates risk, ? needs review, + marks a result, · an observation. No warning does not prove a match. The reader works locally and leaves saves intact. Never post raw logs, keys, invitation codes or Profile.
 
 Check the upstream reports for [basket #86](https://github.com/Ghezra/Multivoid/issues/86), [drive #53](https://github.com/Ghezra/Multivoid/issues/53) and [workbench #87](https://github.com/Ghezra/Multivoid/issues/87). The [release notes](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev) mention fish crates, lift cargo and nailed objects. Recheck all three. Large profiles, containers and images have size limits.
 
@@ -80,6 +103,6 @@ Check the upstream reports for [basket #86](https://github.com/Ghezra/Multivoid/
 | building | 15 | 4 | 7 | 4 |
 | **Σ** | **248** | **164** | **48** | **36** |
 
-[ItemSources.tsv](ItemSources.tsv) lists 248 verified source blobs. The review matched 3,912 local includes and 122 ReliableKind names. The checker uses 104 rules with positive examples and chat lookalikes, plus checks of displacement, container actions and zero refusals. Source inspection cannot confirm delivery in a live session.
+[ItemSources.tsv](ItemSources.tsv) lists 248 verified source blobs. The review matched 3,912 local includes and 122 ReliableKind names. The checker uses 115 rules with positive examples and chat lookalikes, plus checks of displacement, container actions and zero refusals. Source inspection cannot confirm delivery in a live session.
 
 [b359](https://github.com/VOTV-MP/Multivoid/tree/a759234c339f3b5cb815f11da4e7e6a13f93e912) · [bg447](https://github.com/Ghezra/Multivoid/tree/fc6fc47b370f1988a3d7e1c873cb037d824e0ca0) · [prop_rest_sync.cpp](https://github.com/Ghezra/Multivoid/blob/bg447-dev/src/votv-coop/src/coop/props/prop_rest_sync.cpp) · [building_laid_ask.cpp](https://github.com/Ghezra/Multivoid/blob/bg447-dev/src/votv-coop/src/coop/building/building_laid_ask.cpp) · [building_laid_judge.cpp](https://github.com/Ghezra/Multivoid/blob/bg447-dev/src/votv-coop/src/coop/building/building_laid_judge.cpp) · [ATV](https://github.com/Ghezra/Multivoid/blob/bg447-dev/docs/vehicles.md#the-passenger)
