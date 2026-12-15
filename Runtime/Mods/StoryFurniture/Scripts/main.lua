@@ -1,4 +1,4 @@
--- StoryCoop 1.3.0. Multivoid owns the seat index, the attachment and the exit.
+-- StoryCoop 1.4.0. Multivoid owns the seat index, the attachment and the exit.
 -- Only repair a remote body already attached to actual seating furniture.
 -- Never move a pawn, freeze furniture, or change the driver's or passenger's ATV.
 local function live(v) return v and v:IsValid() end
@@ -121,15 +121,50 @@ local function round(x)
     assert(x==x and math.abs(x)<100000000)
     return x>=0 and math.floor(x+.5) or math.ceil(x-.5)
 end
-local function describe(a,kind)
+-- Read the active material and compare against this client's actual gamemode catalog.
+-- 0 other/stock, 1 no texture, 2 not in catalog, 3 local slot, 4 remote slot, 5 unreadable, 6 wrong local slot.
+local fields={
+    poster={"posters","filenames_posters"},rug={"rugs","filenames_rugs"},flag={"flags","filenames_flags"},
+    prop_picture_h_c={"pics_H","filenames_picsH"},prop_picture_v_c={"pics_v","filenames_picsV"},
+    prop_picture_s_c={"pics_S","filenames_picsS"},prop_picture_t_c={"pics_t","filenames_picsT"}
+}
+local function picture(a,kind,cache)
+    local pair=fields[kind=="frame" and class(a) or kind]
+    if not pair then return 0 end
+    if kind=="poster" and a.Custom==false or kind=="rug" and a.custom==false then return 0 end
+    if not live(a.dynmat) then return 1 end
+    local actual=a.dynmat:K2_GetTextureParameterValue(FName("tex"))
+    if not live(actual) then return 1 end
+    local list=cache[pair[1]]
+    if not list then
+        local gm=FindFirstOf("mainGamemode_C")
+        if not live(gm) then return 5 end
+        local names={}
+        gm[pair[2]]:ForEach(function(i,p) names[i]=p:get():ToString():lower() end)
+        list={}
+        gm[pair[1]]:ForEach(function(i,p)
+            local tex=p:get()
+            if live(tex) then list[tex:GetAddress()]=names[i] end
+        end)
+        cache[pair[1]]=list
+    end
+    local name=list[actual:GetAddress()]
+    if not name then return 2 end
+    if #name==19 and name:match("^mv_%x+$") then return 4 end
+    local want=a.filename:ToString():lower()
+    if name==want then return 3 end
+    return 6
+end
+local function describe(a,kind,cache)
     local p=a:K2_GetActorLocation()
     local r=a:K2_GetActorRotation()
     local s=a:GetActorScale3D()
     -- Integer millimetres, hundredths of degrees and thousandths of unit scale.
-    return string.format("%s %d %d %d %d %d %d %d %d %d %d",kind,
+    local ok,t=pcall(picture,a,kind,cache)
+    return string.format("%s %d %d %d %d %d %d %d %d %d %d %d",kind,
         round(p.X*10),round(p.Y*10),round(p.Z*10),
         round(r.Pitch*100),round(r.Yaw*100),round(r.Roll*100),
-        round(s.X*1000),round(s.Y*1000),round(s.Z*1000),a.bHidden and 1 or 0)
+        round(s.X*1000),round(s.Y*1000),round(s.Z*1000),a.bHidden and 1 or 0,ok and t or 5)
 end
 local function snapshot()
     local me=nil
@@ -137,7 +172,7 @@ local function snapshot()
         if live(p) and p:IsLocallyControlled() then me=p;break end
     end
     if not me then return end
-    local seen,rows,skipped={},{},0
+    local seen,rows,skipped,cache={},{},0,{}
     for _,g in ipairs(groups) do
         local found,items=pcall(FindAllOf,g[1])
         if not found then skipped=skipped+1;items={} end
@@ -145,7 +180,7 @@ local function snapshot()
             if live(a) and not seen[a:GetAddress()] then
                 seen[a:GetAddress()]=true
                 if #rows<400 then
-                    local ok,line=pcall(describe,a,g[2])
+                    local ok,line=pcall(describe,a,g[2],cache)
                     if ok then rows[#rows+1]=line else skipped=skipped+1 end
                 else skipped=skipped+1 end
             end
@@ -161,3 +196,26 @@ RegisterKeyBind(Key.F8,{ModifierKey.CONTROL},function()
     end)
 end)
 emit("Seat","active")
+
+-- Device-specific request only. No URLs, asset paths or clipboard contents go to UE4SS.log.
+local function request(browser)
+    for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
+        if live(p) and p:IsLocallyControlled() then
+            if browser then emit("Media","library");return end
+            local w=p.activeInterface
+            if not live(w) then return end
+            local c=class(w)
+            if (c=="ui_tvinterface_c" or c=="ui_radiointerface_c") and live(w.radio) then
+                emit("Media",c=="ui_tvinterface_c" and "tv" or "radio")
+            end
+            return
+        end
+    end
+end
+local function hot(key,browser)
+    RegisterKeyBind(key,{ModifierKey.CONTROL},function()
+        ExecuteInGameThread(function() pcall(request,browser) end)
+    end)
+end
+hot(Key.Y,false)
+hot(Key.F9,true)

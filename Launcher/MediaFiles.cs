@@ -21,7 +21,8 @@ namespace StoryCoop {
         internal static string Digest(string f){using(var s=File.OpenRead(f))using(var h=SHA256.Create())return Hex(h.ComputeHash(s));}
         internal static string Plain(string path){
             var file=Path.GetFullPath(path);
-            Require(Regex.IsMatch(file,@"^[A-Za-z]:\\")&&file.Length<248);
+            if(file.Length>=248)throw new PathTooLongException(T("Выбери более короткий путь.","Choose a shorter path.","Вибери коротший шлях."));
+            Require(Regex.IsMatch(file,@"^[A-Za-z]:\\"));
             for(string dir=file;dir!=null;dir=Path.GetDirectoryName(dir)){
                 if(Directory.Exists(dir)||File.Exists(dir))Require((File.GetAttributes(dir)&FileAttributes.ReparsePoint)==0);
             }

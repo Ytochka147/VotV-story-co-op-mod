@@ -88,7 +88,7 @@ namespace StoryCoop {
             }
         }
         internal static void Run(string temp){
-            string root=MediaFiles.Folder(Path.Combine(temp,".incoming-"+Guid.NewGuid().ToString("N")));
+            string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
                 var a=Path.Combine(root,"host");var b=Path.Combine(root,"guest");
                 Seed(a,false);Seed(b,true);

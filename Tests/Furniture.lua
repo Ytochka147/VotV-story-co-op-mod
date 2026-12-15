@@ -3,8 +3,9 @@ local map,hot,queue,lines=nil,nil,{},{}
 local function log(s) lines[#lines+1]=s end
 local echo=print
 print=log
-Key={F8=8};ModifierKey={CONTROL=2}
-function RegisterKeyBind(key,mods,fn) assert(key==8 and mods[1]==2);hot=fn end
+local media={}
+Key={F8=8,Y=89,F9=9};ModifierKey={CONTROL=2}
+function RegisterKeyBind(key,mods,fn) assert(mods[1]==2);if key==8 then hot=fn else media[key]=fn end end
 function ExecuteInGameThread(fn) fn() end
 function ExecuteWithDelay(delay,fn) assert(delay>=200);queue[#queue+1]=fn end
 function RegisterLoadMapPostHook(fn) map=fn end
@@ -76,3 +77,33 @@ assert(lines[n+8]:find("END",1,true))
 actors.poster_C={}; for i=1,401 do actors.poster_C[i]=object("poster_C") end
 n=#lines;hot();assert(lines[n+1]:find("BEGIN 400 6",1,true))
 echo("OK / two animation layers, collision reset, furniture drift, stand, ATV, map change, snapshot classes and capacity")
+
+local before=#lines
+guest.activeInterface=object("ui_tvInterface_C")
+guest.activeInterface.radio=object("prop_tv2_C")
+media[89]();assert(#lines==before)
+me.activeInterface=guest.activeInterface
+media[89]();assert(lines[#lines]:find("[StoryMedia] tv",1,true))
+me.activeInterface=object("ui_radioInterface_C");me.activeInterface.radio=object("prop_radio_internet_C")
+media[89]();assert(lines[#lines]:find("[StoryMedia] radio",1,true))
+me.activeInterface.radio.dead=true
+media[89]();assert(#lines==before+2)
+media[9]();assert(lines[#lines]:find("[StoryMedia] library",1,true))
+function FName(s) return s end
+local function rows(v)
+    return {ForEach=function(self,fn) fn(1,{get=function() return v end}) end}
+end
+local tex=object("texture")
+a.dynmat=object("material");a.filename=object("mine.png")
+local gm=object("mainGamemode_C");gm.posters=rows(tex);gm.filenames_posters=rows(a.filename)
+function FindFirstOf(s) if s=="mainGamemode_C" then return gm end end
+function a.dynmat:K2_GetTextureParameterValue(n) assert(n=="tex");return self.texture end
+actors.poster_C={a};actors.poster_c_C={a}
+local function probe(want)
+    local n=#lines;hot();assert(lines[n+2]:match(" "..want.."%s*$"),lines[n+2])
+end
+probe(1);a.dynmat.texture=tex;probe(3)
+gm.filenames_posters=rows(object("mv_1234567812345678"));probe(4)
+gm.filenames_posters=rows(object("other.png"));probe(6)
+a.dynmat.texture=object("default");probe(2)
+echo("OK / active TV, radio, local user, closed widget, actual texture vs missing, remote, wrong and fallback material")

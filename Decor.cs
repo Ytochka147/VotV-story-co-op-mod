@@ -29,13 +29,14 @@ internal sealed class Decor {
         readonly double[] q;
         public Item(string line){
             Check(line.Length<=130);
-            var f=line.Split(' ');Check(f.Length==11&&Kinds.Contains(f[0]));Kind=f[0];V=f.Skip(1).Select(Int).ToArray();
-            Check(V[9]==0||V[9]==1);
+            var f=line.Split(' ');Check((f.Length==11||f.Length==12)&&Kinds.Contains(f[0]));Kind=f[0];V=f.Skip(1).Select(Int).ToArray();
+            Check(V[9]==0||V[9]==1);Check(V.Length==10||V[10]>=0&&V[10]<=6);
             // Unreal rotator. Compare orientation in 3D, including wrap at 360 and vertical walls.
             double p=V[3]*Math.PI/36000, y=V[4]*Math.PI/36000, r=V[5]*Math.PI/36000;
             double cp=Math.Cos(p),cy=Math.Cos(y),cr=Math.Cos(r),sp=Math.Sin(p),sy=Math.Sin(y),sr=Math.Sin(r);
             q=new[]{cr*cp*cy+sr*sp*sy,cr*sp*sy-sr*cp*cy,-cr*sp*cy-sr*cp*sy,cr*cp*sy-sr*sp*cy};
         }
+        public int Texture {get{return V.Length<11?0:V[10];}}
         public double Mm(Item b){
             double x=V[0]-b.V[0],y=V[1]-b.V[1],z=V[2]-b.V[2];
             return Math.Sqrt(x*x+y*y+z*z);
@@ -119,9 +120,9 @@ internal sealed class Decor {
         if(!a.Host)return Report(b,a);
         var report=new StringBuilder();
         report.AppendLine(T("Декор • хост / гость / совпало","Decor • host / guest / matched","Декор • хост / гість / збіглося"));
-        report.AppendLine(T("Допуск 30 мм, 3°, масштаб 0,02. Учитывается скрытие. Изображения не проверяются.",
-            "Tolerance 30 mm, 3°, scale 0.02. Hidden flags must match. Images are not compared.",
-            "Допуск 30 мм, 3°, масштаб 0,02. Враховано приховування. Зображення не порівнюються."));
+        report.AppendLine(T("Допуск 30 мм, 3°, масштаб 0,02. Учитывается скрытие. Проверяется привязка текстуры, без чтения пикселей.",
+            "Tolerance 30 mm, 3°, scale 0.02. Hidden flags must match. Texture bindings checked. Pixels are not sampled.",
+            "Допуск 30 мм, 3°, масштаб 0,02. Враховано приховування. Перевіряється прив’язка текстури без читання пікселів."));
         if(a.Skipped+b.Skipped>0||a.Items.Length+b.Items.Length==0)
             report.AppendLine(T("? Нет данных или проверены не все объекты. Пропущено ","? Empty or partial observation. Skipped ","? Даних немає або перевірено не всі об’єкти. Пропущено ")+(a.Skipped+b.Skipped));
         var labels=T("Плакаты|Ковры|Наклейки|Картины|Флаги|Гирлянды|Свечи|Краны|Стены",
@@ -132,6 +133,17 @@ internal sealed class Decor {
             if(h.Length+g.Length==0)continue;
             var owners=Match(h,g);int count=owners.Count(i=>i>=0);
             report.AppendFormat("{0} {1}  {2} / {3} / {4}\r\n",count==h.Length&&count==g.Length?"+":"!",labels[k],h.Length,g.Length,count);
+            int inspected=0,local=0,remote=0,missing=0;
+            for(int j=0;j<owners.Length;j++)if(owners[j]>=0){
+                int first=h[owners[j]].Texture,second=g[j].Texture;
+                if(first==0&&second==0)continue;
+                inspected++;
+                if(first==3||first==4)local++;
+                if(second==3||second==4)remote++;
+                if((first!=3&&first!=4)||(second!=3&&second!=4))missing++;
+            }
+            if(inspected>0)report.AppendLine((missing==0?"  + ":"  ! ")+
+                T("Текстуры • хост / гость / пар с проблемами ","Textures • host / guest / uncertain pairs ","Текстури • хост / гість / пар із проблемами ")+local+" / "+remote+" / "+missing);
             var left=g.Where((item,i)=>owners[i]<0).ToList();
             foreach(var x in h.Where((item,i)=>!owners.Contains(i))){
                 if(left.Count==0)break;
@@ -166,6 +178,8 @@ internal sealed class Decor {
         var h=new Sample(new[]{head+"host 1 0",s});
         Check(Report(new Sample(new[]{head+"guest 1 0",s}),h).Contains("1 / 1 / 1"));
         Check(Report(h,new Sample(new[]{head+"guest 0 0"})).Contains("1 / 0 / 0"));
+        Check(Report(new Sample(new[]{head+"host 1 0",s+" 3"}),new Sample(new[]{head+"guest 1 0",s+" 4"})).Contains("1 / 1 / 0"));
+        Check(Report(new Sample(new[]{head+"host 1 0",s+" 3"}),new Sample(new[]{head+"guest 1 0",s+" 1"})).Contains("1 / 0 / 1"));
         bool reject=false;
         try{Report(h,new Sample(new[]{head.Replace('1','2')+"guest 1 0",s}));}catch(InvalidDataException){reject=true;}
         Check(reject);
