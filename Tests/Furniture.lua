@@ -62,6 +62,9 @@ actors.mainPlayer_C={guest};tick();assert(guest.collides)
 actors.mainPlayer_C={me,guest};guest.bHidden=true;tick();assert(guest.collides)
 guest.bHidden=false;guest.parent=object("prop_sitChair_C");me.bHidden=true
 map();tick();assert(guest.collides);tick();assert(not guest.collides and guest.Mesh.anim.isOnAtv)
+guest.collides=true;guest.GetActorEnableCollision=nil
+guest.RootComponent={IsCollisionEnabled=function() return guest.collides end}
+tick();assert(not guest.collides)
 local a,b=object("poster_C"),object("poster_C")
 actors.poster_C={a,b};actors.poster_c_C={a};actors.rug_C={object("rug_C")}
 actors.sticker_C={object("sticker_C")};actors.prop_picture_v_C={object("prop_picture_v_C")}

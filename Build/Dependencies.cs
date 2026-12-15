@@ -125,6 +125,17 @@ internal static class Dependencies {
                 Write(P(target,@"Licenses\Multivoid\"+f),Member(z,f,4000000));
         }
         Console.WriteLine("Multivoid bg447 / SHA-256 "+Hash(files[ModDll]));
+        // Fail closed on a release missing the actual furniture or placement runtime.
+        string native=Encoding.ASCII.GetString(files[ModDll]);
+        foreach(string label in new[]{"chair_seat: HOST slot","puppet_seat: slot","VOTVCOOP_SOFA_SEAT_OFF",
+            "VOTVCOOP_SIT_PROBE_SEAT","[SIT] host t=","building_ask: HOST did slot",
+            "VOTVCOOP_BUILDING_STATE_DRILL","VOTVCOOP_BUILDING_LAID_DRILL",
+            "VOTVCOOP_PICTURE_DRILL","picture-cross","VOTVCOOP_RIG_ASSET_FOLDER"}){
+            bool present=native.IndexOf(label,StringComparison.Ordinal)>=0;
+            Console.WriteLine("Component / "+label+" / "+present);
+            Require(present,"Native module missing "+label);
+        }
+        Console.WriteLine("OK / packaged Multivoid seat, furniture and picture hooks present");
         Write(P(target,@"Licenses\UE4SS-LICENSE.txt"),files["LICENSE"]);
         Write(P(target,@"Licenses\SOURCES.txt"),Utf8.GetBytes(LoaderUrl+"\r\n"+ModUrl+"\r\n"+
             "https://github.com/Ghezra/Multivoid/tree/fc6fc47b370f1988a3d7e1c873cb037d824e0ca0\r\n"+

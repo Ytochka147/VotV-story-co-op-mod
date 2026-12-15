@@ -31,11 +31,18 @@ local function keepSeated(body,seat,state)
     end
     local distance=math.sqrt((p.X-state.x)^2+(p.Y-state.y)^2+(p.Z-state.z)^2)
     state.max=math.max(distance,state.max)
-    local ok,collision=pcall(function() return body:GetActorEnableCollision() end)
-    if ok and collision==true then
-        body:SetActorEnableCollision(false)
-        collision=body:GetActorEnableCollision()
-        emit("Seat","collision repaired")
+    local function collisionState()
+        local ok,value=pcall(function() return body:GetActorEnableCollision() end)
+        if ok and type(value)=="boolean" then return value end
+        local good,enabled=pcall(function() return body.RootComponent:IsCollisionEnabled() end)
+        if good and type(enabled)=="boolean" then return enabled end
+        return nil
+    end
+    local collision=collisionState()
+    if collision==true or (state.n==0 and collision==nil) then
+        local success=pcall(function() body:SetActorEnableCollision(false) end)
+        collision=collisionState()
+        if success and collision==false then emit("Seat","collision repaired") end
     end
     local pose=false
     for _,field in ipairs({"mesh_playerVisible","Mesh"}) do
@@ -48,7 +55,7 @@ local function keepSeated(body,seat,state)
     state.n=state.n+1
     if state.n==1 or state.n%8==0 then
         emit("Seat",string.format("check %s samples=%d pose=%d collision=%d drift_mm=%d",
-            class(seat),state.n,pose and 1 or 0,ok and (collision==false and 0 or 1) or 2,
+            class(seat),state.n,pose and 1 or 0,collision==nil and 2 or (collision and 1 or 0),
             math.floor(state.max*10+.5)))
     end
 end
@@ -57,7 +64,7 @@ local function observe(state)
     local own,peer=nil,nil
     -- Do not retain UE objects across frames, travel, disconnects or garbage collection.
     for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
-        if live(p) and p.bHidden==false then
+        if live(p) and not p.bHidden then
             if p:IsLocallyControlled() then
                 if own then return end
                 own=p
