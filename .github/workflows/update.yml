@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'Tests/MediaTools.ps1'
+      - 'Tests/MediaRelease.cs'
       - '.github/workflows/update.yml'
       - 'Launcher/MediaFetch.cs'
   pull_request:

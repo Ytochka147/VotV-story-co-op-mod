@@ -39,4 +39,11 @@ try {
         if (($test -eq 'tv.mp4' -and $codec -ne 'h264,aac') -or ($test -eq 'radio.mp3' -and $codec -ne 'mp3')) { throw "Wrong codecs $codec" }
         Write-Output "OK / $test / $codec"
     }
+    Test-ReleaseFile 'https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.0/StoryCoop-1.4.0-Win64.zip' '1290eaeb7aa27ba54786ad8b2bb3103edfb60e950b801bc11381c063fef55075' 'release.zip'
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $root 'release.zip'),(Join-Path $root 'package'))
+    $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    & $compiler /nologo /target:exe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MediaRelease.exe (Join-Path $PSScriptRoot 'MediaRelease.cs')
+    if ($LASTEXITCODE) { throw 'Fixture compile' }
+    .\MediaRelease.exe .\package\StoryCoop.exe
+    if ($LASTEXITCODE) { throw 'Released build media test failed' }
 } finally { Pop-Location }
