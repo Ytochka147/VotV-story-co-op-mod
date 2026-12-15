@@ -3,3 +3,8 @@
 *.cs text eol=lf
 *.po text eol=lf
 *.tsv text eol=lf
+Runtime/** text eol=lf
+Runtime/Mods/mods.json text eol=crlf
+Runtime/Mods/mods.txt text eol=crlf
+Runtime/UE4SS-settings.ini text eol=crlf
+Runtime/LICENSE text eol=crlf

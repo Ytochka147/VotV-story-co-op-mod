@@ -25,3 +25,6 @@ language.txt
 bin/
 obj/
 .vs/
+!Runtime/UE4SS-settings.ini
+Dist/
+storycoop-build-*/

@@ -13,3 +13,10 @@ jobs:
       - name: Compile tools and run offline checks
         shell: cmd
         run: call Verify.cmd
+      - name: Verify native dependencies for the standalone package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: cmd
+        run: |
+          "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /define:INPUT_CHECK /codepage:65001 /r:System.IO.Compression.dll /out:DependencyCheck.exe Build\Dependencies.cs
+          if errorlevel 1 exit /b 1
+          DependencyCheck.exe
