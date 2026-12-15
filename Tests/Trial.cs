@@ -46,7 +46,7 @@ namespace StoryCoop {
             var m=Head.Match(line);if(!m.Success)return;
             string body=m.Groups[1].Value;
             if(side==1){
-                var id=Regex.Match(body,@"^identity: .*?\bdial=(gen:[a-f0-9]{64})\b");
+                var id=Regex.Match(body,@"^(?:peer_)?identity: .*?\bdial=(gen:[a-f0-9]{64})\b");
                 if(id.Success)Key=id.Groups[1].Value;
                 if(body.StartsWith("net: host listening on port "+Invitation.Port))Listening=true;
                 if(body.StartsWith("rig: READY hosting"))HostReady=true;

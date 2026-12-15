@@ -1,0 +1,2960 @@
+# StoryCoop ATV / Multivoid bg447-dev. See LICENSE-Multivoid.txt.
+msgid ""
+msgstr ""
+"Project-Id-Version: Multivoid bg447-dev\n"
+"Language: ru_RU\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "  (+%llu bkp)"
+msgstr "  (+%llu коп.)"
+
+msgid "  ... (%1$d/%2$d)"
+msgstr "  ... (%1$d/%2$d)"
+
+msgid "  [locked]"
+msgstr "  [закрыто]"
+
+msgid "%.0f cm"
+msgstr "%.0f см"
+
+msgid "%1$.1f / %2$.1f MB"
+msgstr "%1$.1f / %2$.1f МБ"
+
+msgid "%1$d of %2$d items"
+msgstr "%1$d из %2$d предметов"
+
+msgid "%1$s  (day %2$d, %3$d pts)"
+msgstr "%1$s  (день %2$d, %3$d очк.)"
+
+msgid "%1$s  |  %2$s"
+msgstr "%1$s  |  %2$s"
+
+msgid "%1$s  |  %2$s\nCan wreck a save: Ctrl+click to trigger."
+msgstr "%1$s  |  %2$s\nМожет повредить сохранение. Запуск — Ctrl+щелчок."
+
+msgid "%1$s  |  Day %2$d\n%3$d pts  |  HP %4$.0f/%5$.0f"
+msgstr "%1$s  |  День %2$d\n%3$d очк.  |  Здоровье %4$.0f/%5$.0f"
+
+msgid "%1$s %2$llu/%3$llu (%4$s of %5$s)"
+msgstr "%1$s %2$llu/%3$llu (%4$s из %5$s)"
+
+msgid "%1$s %2$llu/%3$llu (%4$s of %5$s), %6$llu failed"
+msgstr "%1$s %2$llu/%3$llu (%4$s из %5$s), ошибок %6$llu"
+
+msgid "%1$s (%2$d hidden)"
+msgstr "%1$s (скрыто %2$d)"
+
+msgid "%1$s (%2$llu KB)"
+msgstr "%1$s (%2$llu КБ)"
+
+msgid "%1$s (last %2$llu KB of %3$llu KB)"
+msgstr "%1$s (последние %2$llu КБ из %3$llu КБ)"
+
+msgid "%1$s -- %2$llu file, %3$s"
+msgid_plural "%1$s -- %2$llu files, %3$s"
+msgstr[0] "%1$s — %2$llu файл, %3$s"
+msgstr[1] "%1$s — %2$llu файла, %3$s"
+msgstr[2] "%1$s — %2$llu файлов, %3$s"
+
+msgid "%1$s -- UPDATE AVAILABLE: %2$s"
+msgstr "%1$s — ДОСТУПНО ОБНОВЛЕНИЕ %2$s"
+
+msgid "%1$s -- a build for your game: %2$s"
+msgstr "%1$s — сборка для твоей игры %2$s"
+
+msgid "%1$s -- left out: %2$s"
+msgstr "%1$s — пропущено %2$s"
+
+msgid "%1$s -- newest: %2$s, for VOTV %3$s"
+msgstr "%1$s — последняя версия %2$s для VOTV %3$s"
+
+msgid "%1$s = '%2$s' (%3$s) -- %4$s; not in use, %5$s overrides it."
+msgstr "%1$s = «%2$s» (%3$s) — %4$s. Вместо этого действует %5$s."
+
+msgid "%1$s = '%2$s' (%3$s) -- %4$s; nothing it governs starts until it is fixed."
+msgstr "%1$s = «%2$s» (%3$s) — %4$s. Связанные функции не запустятся до исправления."
+
+msgid "%1$s = '%2$s' (%3$s) -- %4$s; the built-in default is used."
+msgstr "%1$s = «%2$s» (%3$s) — %4$s. Применено значение по умолчанию."
+
+msgid "%1$s = '%2$s' -- not a known setting (typo, or a retired key)."
+msgstr "%1$s = «%2$s» — неизвестный параметр. Проверь написание или устаревший ключ."
+
+msgid "%1$s > %2$s: %3$s"
+msgstr "%1$s > %2$s: %3$s"
+
+msgid "%1$s [MAIN]  (day %2$d, %3$d pts)"
+msgstr "%1$s [ОСНОВНОЕ]  (день %2$d, %3$d очк.)"
+
+msgid "%1$s added %2$d points"
+msgstr "%1$s добавляет %2$d очк."
+
+msgid "%1$s appears %2$llu time with different values; the FIRST line (line %3$d) wins. Pick which one to keep:"
+msgid_plural "%1$s appears %2$llu times with different values; the FIRST line (line %3$d) wins. Pick which one to keep:"
+msgstr[0] "%1$s встречается с разными значениями (%2$llu раз). Действует ПЕРВАЯ строка №%3$d. Выбери, что оставить."
+msgstr[1] "%1$s встречается с разными значениями (%2$llu раза). Действует ПЕРВАЯ строка №%3$d. Выбери, что оставить."
+msgstr[2] "%1$s встречается с разными значениями (%2$llu раз). Действует ПЕРВАЯ строка №%3$d. Выбери, что оставить."
+
+msgid "%1$s caught signal '%2$s'"
+msgstr "%1$s ловит сигнал «%2$s»"
+
+msgid "%1$s changed skin to %2$s"
+msgstr "%1$s меняет облик на %2$s"
+
+msgid "%1$s could not order: an item was not in the host's store"
+msgstr "%1$s не может заказать — товара нет в магазине хоста"
+
+msgid "%1$s could not order: the delivery could not be placed"
+msgstr "%1$s не может заказать — не удалось оформить доставку"
+
+msgid "%1$s could not order: the host could not read its store"
+msgstr "%1$s не может заказать — хост не прочитал данные магазина"
+
+msgid "%1$s could not order: the host refused it"
+msgstr "%1$s не может заказать — хост отказал"
+
+msgid "%1$s could not order: there were not enough credits"
+msgstr "%1$s не может заказать — не хватает средств"
+
+msgid "%1$s could not order: too many items in one order"
+msgstr "%1$s не может заказать — слишком много товаров за раз"
+
+msgid "%1$s could not sell that"
+msgstr "%1$s не может это продать"
+
+msgid "%1$s could not sell that: it was already sold"
+msgstr "%1$s не может это продать — уже продано"
+
+msgid "%1$s could not sell that: no coin gun exists in the host's world"
+msgstr "%1$s не может это продать — в мире хоста нет монетной пушки"
+
+msgid "%1$s could not sell that: the host does not have it"
+msgstr "%1$s не может это продать — у хоста нет предмета"
+
+msgid "%1$s could not sell that: the host does not see you next to it"
+msgstr "%1$s не может это продать — хост не видит тебя рядом"
+
+msgid "%1$s could not sell that: the host hit an internal error"
+msgstr "%1$s не может это продать — внутренняя ошибка хоста"
+
+msgid "%1$s could not sell that: the host's store will not take it"
+msgstr "%1$s не может это продать — магазин хоста не принимает товар"
+
+msgid "%1$s deleted an email: %2$s"
+msgstr "%1$s удаляет письмо «%2$s»"
+
+msgid "%1$s does not have the 3D printer model '%2$s'"
+msgstr "У %1$s нет модели «%2$s» для 3D-принтера"
+
+msgid "%1$s has a different copy of the 3D printer model '%2$s'"
+msgstr "У %1$s другая копия модели «%2$s» для 3D-принтера"
+
+msgid "%1$s is Multivoid's own key for %2$s."
+msgstr "%1$s — клавиша Multivoid для действия «%2$s»."
+
+msgid "%1$s is asleep -- sleeping does not speed the world up"
+msgstr "%1$s спит. Время не ускоряется"
+
+msgid "%1$s is asleep -- the world runs faster"
+msgstr "%1$s спит. Время идёт быстрее"
+
+msgid "%1$s is asleep -- the world speeds up once everyone sleeps"
+msgstr "%1$s спит. Время ускорится, когда уснут все"
+
+msgid "%1$s is connecting to the game..."
+msgstr "%1$s подключается к игре…"
+
+msgid "%1$s is the game's key for \"%2$s\"."
+msgstr "%1$s — клавиша игры для действия «%2$s»."
+
+msgid "%1$s is using %2$s"
+msgstr "%1$s использует %2$s"
+
+msgid "%1$s joined the game"
+msgstr "%1$s в игре"
+
+msgid "%1$s left the game"
+msgstr "%1$s покидает игру"
+
+msgid "%1$s removed %2$d points"
+msgstr "%1$s убирает %2$d очк."
+
+msgid "%1$s saved the game"
+msgstr "%1$s сохраняет игру"
+
+msgid "%1$s saved the game, but the save may not have taken"
+msgstr "%1$s сохраняет игру, но запись могла не пройти"
+
+msgid "%1$s sold it for %2$lld point (the host's price)"
+msgid_plural "%1$s sold it for %2$lld points (the host's price)"
+msgstr[0] "%1$s продаёт за %2$lld очко по цене хоста"
+msgstr[1] "%1$s продаёт за %2$lld очка по цене хоста"
+msgstr[2] "%1$s продаёт за %2$lld очков по цене хоста"
+
+msgid "%1$s spawned %2$d x %3$s"
+msgstr "%1$s создаёт %2$d × %3$s"
+
+msgid "%1$s tried to save the game, but it cannot be saved during an event"
+msgstr "%1$s пытается сохранить игру. Во время события это невозможно"
+
+msgid "%1$s triggered the event %2$s"
+msgstr "%1$s запускает событие «%2$s»"
+
+msgid "%1$s was turned away: Game version mismatch: server plays VOTV %2$s, client has VOTV %3$s. [%4$s]"
+msgstr "%1$s не допущен. На сервере VOTV %2$s, у клиента VOTV %3$s. [%4$s]"
+
+msgid "%1$s was turned away: malformed join (version field missing) [%2$s]"
+msgstr "%1$s не допущен. В запросе нет версии [%2$s]"
+
+msgid "%1$s was turned away: official build %2$s [%3$s]"
+msgstr "%1$s не допущен. Официальная сборка %2$s [%3$s]"
+
+msgid "%1$s was turned away: unofficial build %2$s [%3$s]"
+msgstr "%1$s не допущен. Неофициальная сборка %2$s [%3$s]"
+
+msgid "%1$s would take the game's key %2$s (\"%3$s\") whenever you hold %4$s (\"%5$s\")."
+msgstr "%1$s перехватит клавишу игры %2$s («%3$s»), пока зажата %4$s («%5$s»)."
+
+msgid "%1$u / %2$u objects"
+msgstr "%1$u / %2$u объектов"
+
+msgid "%d LAN"
+msgstr "%d LAN"
+
+msgid "%d direct"
+msgstr "%d прямых"
+
+msgid "%d hidden"
+msgstr "%d скрыто"
+
+msgid "%d items"
+msgstr "%d предм."
+
+msgid "%d online"
+msgstr "%d онлайн"
+
+msgid "%d pts"
+msgstr "%d очк."
+
+msgid "%d relayed"
+msgstr "%d через ретранслятор"
+
+msgid "%llu backup for this save"
+msgid_plural "%llu backups for this save"
+msgstr[0] "%llu копия этого сохранения"
+msgstr[1] "%llu копии этого сохранения"
+msgstr[2] "%llu копий этого сохранения"
+
+msgid "%llu rule in force differs from the rules saved with this world."
+msgid_plural "%llu rules in force differ from the rules saved with this world."
+msgstr[0] "%llu правило отличается от сохранённых в мире."
+msgstr[1] "%llu правила отличаются от сохранённых в мире."
+msgstr[2] "%llu правил отличаются от сохранённых в мире."
+
+msgid "%llu s in this step"
+msgstr "%llu с на этом этапе"
+
+msgid "%llu server"
+msgid_plural "%llu servers"
+msgstr[0] "%llu сервер"
+msgstr[1] "%llu сервера"
+msgstr[2] "%llu серверов"
+
+msgid "%s (without passwords)"
+msgstr "%s (без паролей)"
+
+msgid "%s (you)"
+msgstr "%s (ты)"
+
+msgid "%s can't be used now."
+msgstr "%s сейчас недоступно."
+
+msgid "(Q closes it too)"
+msgstr "(Q тоже закрывает)"
+
+msgid "(Unstuck puts you on the nearest safe floor)"
+msgstr "(«Выбраться» переносит на ближайшую безопасную поверхность)"
+
+msgid "(food, sleep and health)"
+msgstr "(еда, сон и здоровье)"
+
+msgid "(hidden -- friends join by invite/IP)"
+msgstr "(скрыто — вход по приглашению или IP)"
+
+msgid "(it goes for that player, not for you)"
+msgstr "(преследует того игрока вместо тебя)"
+
+msgid "(it stalks you; the other players see a harmless copy)"
+msgstr "(преследует тебя, остальные видят безобидную копию)"
+
+msgid "(its beam and blast run on the host)"
+msgstr "(луч и взрыв обрабатывает хост)"
+
+msgid "(locked)"
+msgstr "(закрыто)"
+
+msgid "(no description)"
+msgstr "(без описания)"
+
+msgid "(no nick)"
+msgstr "(без ника)"
+
+msgid "(no preview)"
+msgstr "(без просмотра)"
+
+msgid "(off while voices play through the game)"
+msgstr "(отключено при выводе голосов через игру)"
+
+msgid "(others can find your game)"
+msgstr "(другие могут найти твою игру)"
+
+msgid "(system default)"
+msgstr "(системный)"
+
+msgid "(the clients follow)"
+msgstr "(клиенты следуют)"
+
+msgid "(unnamed)"
+msgstr "(без названия)"
+
+msgid "(you)"
+msgstr "(ты)"
+
+msgid "(your server)"
+msgstr "(твой сервер)"
+
+msgid "+  New game"
+msgstr "+  Новая игра"
+
+msgid "2nd Victor server break"
+msgstr "Вторая поломка сервера Victor"
+
+msgid "A compact live panel in the top-right corner: receive/send rate right now (wire-level, includes protocol overhead), total downloaded/uploaded this session, packets/s, peers + ping, and a 60 s rate graph. Works for host and clients."
+msgstr "Панель справа вверху показывает скорость приёма и отправки с учётом служебного трафика, объём данных за сеанс, пакеты в секунду, игроков, пинг и график за 60 с. Для хоста и клиентов."
+
+msgid "A locked rule looks the same as an open one here. Press Refresh to try again."
+msgstr "Закрытое правило здесь выглядит как открытое. Нажми «Обновить»."
+
+msgid "A name can be claimed by anyone. This server's key starts with %1$s, and no other server can present it."
+msgstr "Название может взять любой. Только у этого сервера ключ начинается с %1$s."
+
+msgid "A new game can take a moment to load"
+msgstr "Загрузка новой игры может занять время"
+
+msgid "A newer connection with your identity replaced this one."
+msgstr "Это соединение заменено новым с твоим идентификатором."
+
+msgid "A pak that carries no skin (another mod's) is dropped from this list once the game has been asked -- it is not a skin."
+msgstr "После проверки игрой пакеты других модов без обликов исчезнут из списка."
+
+msgid "A plant cannot be buried in a hole."
+msgstr "Растение нельзя закопать в яму."
+
+msgid "A player"
+msgstr "Игрок"
+
+msgid "A proof arrived before a hello."
+msgstr "Подтверждение пришло до приветствия."
+
+msgid "A second hello arrived on one connection."
+msgstr "Повторное приветствие в одном соединении."
+
+msgid "ATV boobytrap (car.trap = true)"
+msgstr "Ловушка на квадроцикле (car.trap = true)"
+
+msgid "ATV teleport"
+msgstr "Телепортация квадроцикла"
+
+msgid "AUTOMATIC  (recommended)"
+msgstr "АВТО  (рекомендуется)"
+
+msgid "AUTOMATIC (recommended)"
+msgstr "АВТО (рекомендуется)"
+
+msgid "Actions"
+msgstr "Действия"
+
+msgid "Activation"
+msgstr "Активация"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Add points"
+msgstr "Добавить очки"
+
+msgid "Administration"
+msgstr "Управление"
+
+msgid "Allow other builds"
+msgstr "Разрешить другие сборки"
+
+msgid "Allow the backrooms"
+msgstr "Разрешить Закулисье"
+
+msgid "Already at its default."
+msgstr "Уже по умолчанию."
+
+msgid "Also refuse their address"
+msgstr "Также запретить адрес"
+
+msgid "Also refuses anyone connecting from the same address -- people who share their router or their provider's address are refused too. It only works on a direct connection: a player who comes through a relay is refused by their identity alone."
+msgstr "Блокирует всех с этим адресом, включая тех, кто делит роутер или адрес провайдера. Действует только для прямого соединения. Через ретранслятор блокируется лишь идентификатор игрока."
+
+msgid "Alt+F4 closes the game window, so it cannot be an event key."
+msgstr "Alt+F4 закрывает игру. Эту комбинацию нельзя назначить событию."
+
+msgid "Amount"
+msgstr "Количество"
+
+msgid "An event with a level volume only arms it: walk in, or press Complete now. Events marked Dangerous can wreck a save: Ctrl+click."
+msgstr "Событие с зоной только подготавливается. Войди в зону или нажми «Завершить сейчас». Опасные события могут повредить сохранение. Запуск — Ctrl+щелчок."
+
+msgid "Another player is using that item."
+msgstr "Этот предмет использует другой игрок."
+
+msgid "Any player's gaze stops a walking mannequin"
+msgstr "Взгляд любого игрока останавливает идущий манекен"
+
+msgid "Appearance"
+msgstr "Внешний вид"
+
+msgid "Ariral"
+msgstr "Арирал"
+
+msgid "Armed: walk in"
+msgstr "Готово. Войди в зону"
+
+msgid "As a client you see only what the host allows you."
+msgstr "Клиент видит лишь то, что разрешил хост."
+
+msgid "Ask me when I join a server"
+msgstr "Спрашивать при входе на сервер"
+
+msgid "Asked the host..."
+msgstr "Ждём ответа хоста…"
+
+msgid "Available while you are in someone else's game and the setting is \"Ask me\"."
+msgstr "Доступно в чужой игре при выборе «Спрашивать»."
+
+msgid "BACKUPS"
+msgstr "РЕЗЕРВНЫЕ КОПИИ"
+
+msgid "BACKUPS (%llu)"
+msgstr "РЕЗЕРВНЫЕ КОПИИ (%llu)"
+
+msgid "BLACK fog + eyer_C ghosts (mainGamemode)"
+msgstr "ЧЁРНЫЙ туман и призраки eyer_C (mainGamemode)"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Backups"
+msgstr "Резервные копии"
+
+msgid "Ban (permanent)"
+msgstr "Заблокировать навсегда"
+
+msgid "Ban player"
+msgstr "Заблокировать игрока"
+
+msgid "Banned"
+msgstr "Заблокированные"
+
+msgid "Bind"
+msgstr "Назначить"
+
+msgid "Bind puts an event on a key of your keyboard."
+msgstr "Назначает клавишу для запуска события."
+
+msgid "Body skin not saved"
+msgstr "Облик тела не сохранён"
+
+msgid "Bound to %s. Click to rebind, right-click to clear."
+msgstr "Назначено %s. Щелчок меняет, правый щелчок сбрасывает."
+
+msgid "Building is done by the host for now."
+msgstr "Пока строить может только хост."
+
+msgid "CONNECTION"
+msgstr "СОЕДИНЕНИЕ"
+
+msgid "COULD NOT CONNECT"
+msgstr "НЕ УДАЛОСЬ ПОДКЛЮЧИТЬСЯ"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Cannot reach the %s server list. Check your connection."
+msgstr "Список серверов %s недоступен. Проверь соединение."
+
+msgid "Cannot reach the %s server list. Try another list above, or check your connection."
+msgstr "Список серверов %s недоступен. Выбери другой выше или проверь соединение."
+
+msgid "Careful"
+msgstr "Осторожно"
+
+msgid "Change name"
+msgstr "Изменить имя"
+
+msgid "Chat"
+msgstr "Чат"
+
+msgid "Cheats"
+msgstr "Читы"
+
+msgid "Check for an update"
+msgstr "Проверить обновления"
+
+msgid "Checking your saved keybinds against the game's keys..."
+msgstr "Сверяем сохранённые назначения с клавишами игры…"
+
+msgid "Clear keybind"
+msgstr "Сбросить клавишу"
+
+msgid "Click Bind, then press the key (or Ctrl, Shift or Alt with a key). A key the game already uses, such as E, or one of Multivoid's own keys, such as T for chat, is refused, so a bound key never takes one of your controls away; Ctrl, Shift or Alt with a key is allowed only when the game does not use that combination, and an event that can wreck a save takes only a Ctrl combination. Right-click a bound key to clear it."
+msgstr "Нажми «Назначить», затем клавишу, при желании с Ctrl, Shift или Alt. Клавиши игры и Multivoid, например E и T для чата, недоступны. Подходят лишь свободные комбинации. Для событий, способных повредить сохранение, нужен Ctrl. Правый щелчок сбрасывает назначение."
+
+msgid "Click on the name of the rule to see its description."
+msgstr "Нажми на название правила, чтобы прочитать описание."
+
+msgid "Click to assign a keybind to this event."
+msgstr "Нажми, чтобы назначить клавишу события."
+
+msgid "Click to mute your mic"
+msgstr "Нажми, чтобы выключить микрофон"
+
+msgid "Clock"
+msgstr "Часы"
+
+msgid "Close it"
+msgstr "Закрыть"
+
+msgid "Code %s -- include it in a bug report"
+msgstr "Код %s — добавь в отчёт об ошибке"
+
+msgid "Colors your nickname wherever it shows (nameplate, chat, player list) for every other player, including players who join later. Remembered for next time."
+msgstr "Остальные игроки, даже вошедшие позже, увидят цвет твоего ника над персонажем, в чате и списке игроков. Цвет сохранится."
+
+msgid "Complete now"
+msgstr "Завершить сейчас"
+
+msgid "Confirm ban"
+msgstr "Подтвердить блокировку"
+
+msgid "Conflict version!"
+msgstr "Конфликт версий!"
+
+msgid "Conflict version! %1$s, game %2$s. Next again to launch."
+msgstr "Конфликт версий! %1$s, игра %2$s. Для запуска снова нажми «Далее»."
+
+msgid "Connecting to %1$s's game..."
+msgstr "Подключение к игре %1$s…"
+
+msgid "Connecting to %s"
+msgstr "Подключение к %s"
+
+msgid "Connection:"
+msgstr "Соединение"
+
+msgid "Connection: %s"
+msgstr "Соединение — %s"
+
+msgid "Connects directly when your network allows it, relays automatically"
+msgstr "Прямое соединение при возможности, иначе автоматический ретранслятор"
+
+msgid "Console"
+msgstr "Консоль"
+
+msgid "Contact (optional, e.g. a Discord name)"
+msgstr "Контакт (необязательно, например ник в Discord)"
+
+msgid "Continue anyway"
+msgstr "Всё равно продолжить"
+
+msgid "Coop settings (player limit, sleep speed-up, cheats) are under Administration > Server settings."
+msgstr "Лимит игроков, ускорение сна и читы доступны в «Управление» → «Настройки сервера»."
+
+msgid "Cosmetic"
+msgstr "Косметическое"
+
+msgid "Could not compute the password proof on this machine."
+msgstr "Не удалось вычислить подтверждение пароля на этом ПК."
+
+msgid "Could not connect to that address -- check it, or another action is already in flight."
+msgstr "Нет соединения. Проверь адрес или дождись завершения другого действия."
+
+msgid "Could not find the log."
+msgstr "Журнал не найден."
+
+msgid "Could not reach the server list."
+msgstr "Список серверов недоступен."
+
+msgid "Could not read the log."
+msgstr "Не удалось прочитать журнал."
+
+msgid "Could not rewrite multivoid.ini (it is missing, or the write failed) -- nothing was changed."
+msgstr "Файл multivoid.ini отсутствует или запись не удалась. Изменений нет."
+
+msgid "Could not rewrite multivoid.ini (locked or failing) -- nothing was changed. Close whatever holds the file and press Tidy up again."
+msgstr "Не удалось записать multivoid.ini. Изменений нет. Закрой программу, которая держит файл, и снова нажми «Упорядочить»."
+
+msgid "Could not rewrite multivoid.ini: it holds a zero byte or a UTF-16 byte-order mark -- nothing was changed. Save it again as UTF-8 and press Tidy up again."
+msgstr "В multivoid.ini нулевой байт или метка UTF-16. Изменений нет. Сохрани в UTF-8 и снова нажми «Упорядочить»."
+
+msgid "Could not send the command."
+msgstr "Не удалось отправить команду."
+
+msgid "Could not send the identity proof to the host."
+msgstr "Не удалось отправить хосту подтверждение личности."
+
+msgid "Could not start that connection -- another action is already in flight."
+msgstr "Выполняется другое действие. Подключение не начато."
+
+msgid "Could not start the connection."
+msgstr "Не удалось начать подключение."
+
+msgid "Could not start the identity exchange with this host."
+msgstr "Не удалось начать обмен идентификаторами с хостом."
+
+msgid "Could not start the report."
+msgstr "Не удалось создать отчёт."
+
+msgid "Could not write the report file."
+msgstr "Не удалось записать файл отчёта."
+
+msgid "Count"
+msgstr "Количество"
+
+msgid "Create fresh world"
+msgstr "Создать новый мир"
+
+msgid "Creature"
+msgstr "Существо"
+
+msgid "Current"
+msgstr "Текущее"
+
+msgid "Custom amount"
+msgstr "Своё количество"
+
+msgid "Custom content"
+msgstr "Пользовательские материалы"
+
+msgid "Custom content from this server..."
+msgstr "Материалы с этого сервера…"
+
+msgid "Custom nickname color"
+msgstr "Свой цвет ника"
+
+msgid "DIRECT"
+msgstr "НАПРЯМУЮ"
+
+msgid "DIRECT  (you forward a port)"
+msgstr "ПРЯМОЕ  (нужен проброс порта)"
+
+msgid "DIRECT (you forward a port)"
+msgstr "ПРЯМОЕ (нужен проброс порта)"
+
+msgid "DISCONNECTED"
+msgstr "ОТКЛЮЧЕНО"
+
+msgid "Dangerous"
+msgstr "Опасно"
+
+msgid "Day"
+msgstr "День"
+
+msgid "Developer tools are hidden. They are meant for people working on the mod."
+msgstr "Инструменты разработки скрыты. Они предназначены для разработчиков мода."
+
+msgid "Device changes apply immediately (the voice engine\nreopens on the game's next tick)."
+msgstr "Смена устройств действует сразу. Голосовой движок\nперезапустится на следующем такте игры."
+
+msgid "Devices"
+msgstr "Устройства"
+
+msgid "Direct"
+msgstr "Прямое"
+
+msgid "Direct connect"
+msgstr "Прямое подключение"
+
+msgid "Disabled"
+msgstr "Отключено"
+
+msgid "Disconnected now and refused whenever they rejoin."
+msgstr "Игрок отключён, повторный вход запрещён."
+
+msgid "Don't show custom content"
+msgstr "Не показывать пользовательские материалы"
+
+msgid "Done."
+msgstr "Готово."
+
+msgid "Down:  %1$s now,  %2$s total,  %3$llu packet"
+msgid_plural "Down:  %1$s now,  %2$s total,  %3$llu packets"
+msgstr[0] "Приём — %1$s сейчас, %2$s всего, %3$llu пакет"
+msgstr[1] "Приём — %1$s сейчас, %2$s всего, %3$llu пакета"
+msgstr[2] "Приём — %1$s сейчас, %2$s всего, %3$llu пакетов"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "Download and show"
+msgstr "Скачать и показать"
+
+msgid "Downloading custom content:"
+msgstr "Загрузка материалов"
+
+msgid "Downloading the host's world"
+msgstr "Загрузка мира хоста"
+
+msgid "Dr. Kel\n(default)"
+msgstr "Д-р Кел\n(по умолчанию)"
+
+msgid "Dream"
+msgstr "Сон"
+
+msgid "Drop the camera or put it away to close this view."
+msgstr "Брось или убери камеру, чтобы закрыть этот вид."
+
+msgid "Duplicate settings with different values"
+msgstr "Повторяющиеся параметры с разными значениями"
+
+msgid "Each part of the menu picks its own font; the change shows at once."
+msgstr "У каждой части меню свой шрифт. Изменения видны сразу."
+
+msgid "Each player gets hungry slower the more players are in the game (about three quarters of the normal rate for two players, just over half for four), so a larger group does not need a matching mountain of food. Stamina and sleep are unchanged. Off by default."
+msgstr "Чем больше игроков, тем медленнее каждый голодает. Для двоих скорость около ¾ обычной, для четверых — чуть больше половины. Выносливость и сон без изменений. По умолчанию отключено."
+
+msgid "Economy"
+msgstr "Экономика"
+
+msgid "Emoji are not available in this game."
+msgstr "Эмодзи недоступны в этой игре."
+
+msgid "Emoji are still loading..."
+msgstr "Эмодзи ещё загружаются…"
+
+msgid "Emoji: click one to add it, or type : and a name"
+msgstr "Нажми на эмодзи или введи двоеточие и название"
+
+msgid "Empty it before putting it in a shared container."
+msgstr "Опустоши перед тем, как положить в общий контейнер."
+
+msgid "Enter = send, Esc = close, Up/Down = history"
+msgstr "Enter — отправить, Esc — закрыть, ↑/↓ — история"
+
+msgid "Entities"
+msgstr "Сущности"
+
+msgid "Events"
+msgstr "События"
+
+msgid "Everyone in the registry is online."
+msgstr "Все из реестра в сети."
+
+msgid "Everything scales with the screen automatically; this is your extra zoom."
+msgstr "Меню подстраивается под экран. Это дополнительный масштаб."
+
+msgid "Exchanging identities with the host"
+msgstr "Обмен идентификаторами с хостом"
+
+msgid "Fallen players fall as the plush Kel"
+msgstr "Игроки падают в виде плюшевого Кела"
+
+msgid "Files that will be included"
+msgstr "Файлы в отчёте"
+
+msgid "Filter by name"
+msgstr "Фильтр по названию"
+
+msgid "Finding a route to %s"
+msgstr "Поиск маршрута к %s"
+
+msgid "Finish saving your other board first."
+msgstr "Сначала заверши сохранение другой доски."
+
+msgid "Fired"
+msgstr "Сработало"
+
+msgid "Fixedsys (VOTV) is the game's terminal pixel font; JetBrains and Cascadia are monospace; Roboto is proportional."
+msgstr "Fixedsys (VOTV) — пиксельный шрифт терминала игры. JetBrains и Cascadia — моноширинные, Roboto — пропорциональный."
+
+msgid "Forget every server you answered for? You will be asked again on each."
+msgstr "Забыть ответы для всех серверов? На каждом вопрос появится снова."
+
+msgid "Forget remembered servers"
+msgstr "Забыть сохранённые серверы"
+
+msgid "Free camera"
+msgstr "Свободная камера"
+
+msgid "Free camera: the host has not allowed this."
+msgstr "Хост не разрешил свободную камеру."
+
+msgid "Friends on your own network can join with no forwarding at all."
+msgstr "Друзья в твоей сети могут войти без проброса портов."
+
+msgid "Friends reach your PC. No server involved."
+msgstr "Друзья подключаются прямо к твоему ПК без сервера."
+
+msgid "From servers"
+msgstr "С серверов"
+
+msgid "Game: %s"
+msgstr "Игра — %s"
+
+msgid "Gamemode:"
+msgstr "Режим игры"
+
+msgid "Graphics API: %s"
+msgstr "Графический API — %s"
+
+msgid "HOME also toggles it. WASD move, Space and Ctrl up and down, Shift fast, wheel changes the speed."
+msgstr "HOME тоже переключает камеру. WASD — движение, пробел и Ctrl — вверх и вниз, Shift — ускорение, колесо — смена скорости."
+
+msgid "HOST"
+msgstr "ХОСТ"
+
+msgid "Health"
+msgstr "Здоровье"
+
+msgid "Hidden: nothing is sent to the master server at any point."
+msgstr "Скрыто. На главный сервер ничего не отправляется."
+
+msgid "Hide from server browser (friends Direct Connect by IP)"
+msgstr "Скрыть из списка серверов (друзья входят по IP)"
+
+msgid "Hold the key to talk to every player at once, at any distance, over static.\nWhile an event is happening the radio is jammed: nothing is sent, and you\nhear only static. Click the key to change it."
+msgstr "Удерживай клавишу, чтобы говорить со всеми на любом расстоянии сквозь помехи.\nВо время события радио глушится, передача прекращается.\nСлышны только помехи. Нажми клавишу для смены."
+
+msgid "Hold the key to talk. Change the key via %s\nin multivoid.ini (single letter or a virtual-key number)."
+msgstr "Удерживай клавишу для разговора. Измени %s\nв multivoid.ini (буква или номер виртуальной клавиши)."
+
+msgid "Host Game  -  choose a world"
+msgstr "Создать игру — выбор мира"
+
+msgid "Host administration. Bans follow the player and survive restarts; the registry remembers every player who ever joined this host."
+msgstr "Управление хостом. Блокировки привязаны к игрокам и сохраняются после перезапуска. Реестр помнит всех, кто подключался."
+
+msgid "Host game"
+msgstr "Создать игру"
+
+msgid "Host selected save"
+msgstr "Открыть выбранное сохранение"
+
+msgid "Host tools"
+msgstr "Инструменты хоста"
+
+msgid "How many players this server seats, you included. Applies to the next joins; players already in stay, and a lower number never removes anyone."
+msgstr "Число мест вместе с тобой. Изменение действует для новых подключений. Уменьшение не отключает игроков."
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Interface"
+msgstr "Интерфейс"
+
+msgid "Items"
+msgstr "Предметы"
+
+msgid "Joined %1$s's game"
+msgstr "Вход в игру %1$s"
+
+msgid "Joining %s"
+msgstr "Вход к %s"
+
+msgid "Keep line %1$d: %2$s"
+msgstr "Оставить строку %1$d — %2$s"
+
+msgid "Keep them"
+msgstr "Оставить"
+
+msgid "Kept in content_servers.txt in the game folder, under this server's key. Change it any time in F1 > Custom content > From servers."
+msgstr "Решение записано в content_servers.txt в папке игры под ключом сервера. Изменить можно в F1 → Пользовательские материалы → С серверов."
+
+msgid "Kerfur commands are not available right now."
+msgstr "Команды Керфура сейчас недоступны."
+
+msgid "Kick %s?"
+msgstr "Выгнать %s?"
+
+msgid "LAN"
+msgstr "LAN"
+
+msgid "Last seen"
+msgstr "Последний вход"
+
+msgid "Last seen: %ds ago"
+msgstr "В сети %d с назад"
+
+msgid "Launch anyways"
+msgstr "Всё равно запустить"
+
+msgid "Leaves out servers that ask for a password."
+msgstr "Скрывает серверы с паролем."
+
+msgid "Leaves out servers that run a different game version or mod build than yours, which the Join button would refuse."
+msgstr "Скрывает серверы с несовместимой версией игры или сборкой мода, куда нельзя войти."
+
+msgid "Left the session."
+msgstr "Выход из сеанса."
+
+msgid "Let a player's clip through the world take them to the backrooms and the game's two secret maps, each player alone. Off, the clip does nothing for anyone in the session, and a player already there stays until their visit ends."
+msgstr "Провал сквозь мир переносит игрока в Закулисье и на две секретные карты поодиночке. При отключении новых переходов не будет. Кто уже там, завершит посещение."
+
+msgid "Let players use cheats"
+msgstr "Разрешить игрокам читы"
+
+msgid "Let players whose Multivoid build differs from this server's join -- an unofficial build when this server runs the official one, the official build when this server runs a modified one. Applies to the next joins; players already in stay."
+msgstr "Разрешает вход с другой сборкой Multivoid, в том числе неофициальной на официальный сервер и наоборот. Не влияет на подключённых игроков."
+
+msgid "Let the players in this game use the host's cheat tools: spawn items, add or remove points and trigger events. Their requests are sent to the host, which checks and runs each one; the host's own tools are always its own. While it is on, players see Items, Economy and Events under Player tools, each use is logged on the host's machine and shown in its chat, players are offered only the safe events and no explosives, and story events and anything that moves players stay the host's alone. Off by default."
+msgstr "Позволяет игрокам создавать предметы, менять очки и запускать события. Хост проверяет и выполняет каждый запрос, видит его в чате и журнале. В инструментах игрока появляются «Предметы», «Экономика» и «События». Доступны только безопасные события, без взрывчатки. Сюжетные события и перемещение игроков доступны только хосту. По умолчанию отключено."
+
+msgid "Levels"
+msgstr "Уровни"
+
+msgid "Link"
+msgstr "Связь"
+
+msgid "Loading the world"
+msgstr "Загрузка мира"
+
+msgid "Lobby: %1$s%2$s  (max %3$d)"
+msgstr "Лобби — %1$s%2$s  (макс. %3$d)"
+
+msgid "Lock unknown"
+msgstr "Статус блокировки неизвестен"
+
+msgid "Locked"
+msgstr "Заблокировано"
+
+msgid "Looking up %s"
+msgstr "Поиск %s"
+
+msgid "MULTIPLAYER"
+msgstr "СЕТЕВАЯ ИГРА"
+
+msgid "MULTIVOID SETTINGS CHECK"
+msgstr "ПРОВЕРКА НАСТРОЕК MULTIVOID"
+
+msgid "Mainly for the in-game video camera: with this on, the camera records\nother players' voices, and voices come from where each player stands.\nTurn it off to send voices to a separate output device instead."
+msgstr "Для игровой видеокамеры. Она будет записывать голоса игроков,\nзвучащие оттуда, где стоит каждый.\nОтключи, чтобы вывести голоса на отдельное устройство."
+
+msgid "Maximum voice audibility distance in centimeters (4800 = 48 m); 0 = unlimited (a whisper stays local); the host's setting in a session. A value of 1..99 is a near-mute range, the host's to choose."
+msgstr "Дальность голоса в см (4800 = 48 м). 0 — без ограничений, шёпот остаётся локальным. В игре задаёт хост. 1–99 — почти не слышно."
+
+msgid "Menu / panels"
+msgstr "Меню / панели"
+
+msgid "Mic"
+msgstr "Микр."
+
+msgid "Mic gain"
+msgstr "Усиление микрофона"
+
+msgid "Mic muted"
+msgstr "Микрофон выключен"
+
+msgid "Microphone"
+msgstr "Микрофон"
+
+msgid "Mode"
+msgstr "Режим"
+
+msgid "Mode: %1$s  |  Day %2$d"
+msgstr "Режим — %1$s  |  День %2$d"
+
+msgid "More custom content is offered -- F1 > Custom content > From servers"
+msgstr "Есть ещё материалы — F1 → Пользовательские материалы → С серверов"
+
+msgid "Move"
+msgstr "Переместить"
+
+msgid "Multiplayer may not work: you may not see other players, and some features may be off. Check for a Multivoid update made for your game version."
+msgstr "Сетевая игра может работать частично. Другие игроки могут быть невидимы, отдельные функции недоступны. Проверь обновления Multivoid для своей игры."
+
+msgid "Multiplayer may not work: you may not see other players, and some features may be off. Look for a Multivoid build made for VOTV %1$s."
+msgstr "Возможно, другие игроки будут невидимы, а часть функций недоступна. Нужна сборка Multivoid для VOTV %1$s."
+
+msgid "Multivoid  -  Change name"
+msgstr "Multivoid — Изменить имя"
+
+msgid "Multivoid  -  Direct connect"
+msgstr "Multivoid — Прямое подключение"
+
+msgid "Multivoid  -  Host Game"
+msgstr "Multivoid — Создать игру"
+
+msgid "Multivoid  -  Password"
+msgstr "Multivoid — Пароль"
+
+msgid "Multivoid  -  Server Browser"
+msgstr "Multivoid — Список серверов"
+
+msgid "Multivoid could not hook this game version where its scripts run, so it cannot match objects between players and no session can start. Check for a Multivoid update made for your game version."
+msgstr "Multivoid не удалось подключиться к сценариям этой версии игры. Сопоставить объекты игроков и начать сеанс невозможно. Проверь обновления для своей версии."
+
+msgid "Mute for me"
+msgstr "Отключить для меня"
+
+msgid "Mute my microphone"
+msgstr "Выключить мой микрофон"
+
+msgid "Muted for you (click for volume)"
+msgstr "Звук отключён для тебя (нажми для громкости)"
+
+msgid "Myself"
+msgstr "Я"
+
+msgid "NET  %1$llu peer  %2$d ms"
+msgid_plural "NET  %1$llu peers  %2$d ms"
+msgstr[0] "СЕТЬ  %1$llu игрок  %2$d мс"
+msgstr[1] "СЕТЬ  %1$llu игрока  %2$d мс"
+msgstr[2] "СЕТЬ  %1$llu игроков  %2$d мс"
+
+msgid "NET  %llu peer"
+msgid_plural "NET  %llu peers"
+msgstr[0] "СЕТЬ  %llu игрок"
+msgstr[1] "СЕТЬ  %llu игрока"
+msgstr[2] "СЕТЬ  %llu игроков"
+
+msgid "NET  offline"
+msgstr "СЕТЬ  офлайн"
+
+msgid "NEW WORLD"
+msgstr "НОВЫЙ МИР"
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "Nameplate"
+msgstr "Табличка имени"
+
+msgid "Nameplate: hidden from other players"
+msgstr "Имя скрыто от других"
+
+msgid "Nameplate: shown to other players"
+msgstr "Имя видно другим"
+
+msgid "Nameplates"
+msgstr "Таблички имён"
+
+msgid "Network"
+msgstr "Сеть"
+
+msgid "Network stats"
+msgstr "Статистика сети"
+
+msgid "New Game & Host"
+msgstr "Создать и открыть игру"
+
+msgid "New Game (Story):"
+msgstr "Новая игра (сюжет)"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "Nickname color"
+msgstr "Цвет ника"
+
+msgid "Nickname color applied: other players see it"
+msgstr "Другие игроки видят новый цвет ника"
+
+msgid "Nickname color: reset to default"
+msgstr "Цвет ника сброшен"
+
+msgid "No active session."
+msgstr "Нет активного сеанса."
+
+msgid "No answer from the host."
+msgstr "Хост не отвечает."
+
+msgid "No banned players."
+msgstr "Нет заблокированных игроков."
+
+msgid "No microphone -- voice is receive-only."
+msgstr "Нет микрофона. Доступно только прослушивание."
+
+msgid "No other players"
+msgstr "Нет других игроков"
+
+msgid "No output device -- you can't hear voice."
+msgstr "Нет устройства вывода. Голос не слышен."
+
+msgid "No players."
+msgstr "Нет игроков."
+
+msgid "No preview"
+msgstr "Нет просмотра"
+
+msgid "No remote players connected."
+msgstr "Другие игроки не подключены."
+
+msgid "No route to the host through its firewall or router."
+msgstr "Нет маршрута к хосту через его брандмауэр или роутер."
+
+msgid "No safe place to land there."
+msgstr "Там нет безопасного места для приземления."
+
+msgid "Nobody in the registry yet (players are recorded when they join)."
+msgstr "Реестр пуст. Игроки добавляются при входе."
+
+msgid "Not active: this key has not been checked against the game's keys."
+msgstr "Неактивно. Конфликт с клавишами игры ещё не проверен."
+
+msgid "Not available right now: the host is not ready for another request."
+msgstr "Хост ещё не готов к следующему запросу."
+
+msgid "Not bound to %1$s: %2$s Pick another key."
+msgstr "Не назначено на %1$s — %2$s Выбери другую клавишу."
+
+msgid "Not changeable right now"
+msgstr "Сейчас изменить нельзя"
+
+msgid "Not connected to the host."
+msgstr "Нет соединения с хостом."
+
+msgid "Not enough space."
+msgstr "Не хватает места."
+
+msgid "Not now"
+msgstr "Не сейчас"
+
+msgid "Not ready to place this yet."
+msgstr "Пока нельзя разместить."
+
+msgid "Not ready yet -- try again in a moment."
+msgstr "Ещё не готово. Попробуй чуть позже."
+
+msgid "Not ready yet, try again in a moment."
+msgstr "Пока не готово, попробуй позже."
+
+msgid "Not removable right now"
+msgstr "Сейчас снять нельзя"
+
+msgid "Nothing is downloaded until you choose. These are the server's own files."
+msgstr "Это файлы сервера. Загрузка начнётся только после твоего выбора."
+
+msgid "Nothing matches that."
+msgstr "Совпадений нет."
+
+msgid "Now: day %1$d, %2$02d:%3$02d"
+msgstr "Сейчас день %1$d, %2$02d:%3$02d"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "OFF"
+msgstr "ВЫКЛ."
+
+msgid "ON"
+msgstr "ВКЛ."
+
+msgid "Off = other players no longer see the floating name and health bar over your head, including players who join later. Remembered for next time."
+msgstr "Если выключить, никто не увидит имя и здоровье над твоим персонажем, включая вошедших позже. Выбор сохранится."
+
+msgid "Off by default; persists across sessions."
+msgstr "По умолчанию отключено. Сохраняется между сеансами."
+
+msgid "Off: a fallen player falls in their own body. On: as the plush Kel, the single-player look. Applies from the next fall."
+msgstr "Выключено — игрок падает в своём теле. Включено — как плюшевый Кел из одиночной игры. Действует со следующего падения."
+
+msgid "Offline (seen before)"
+msgstr "Офлайн (были в игре)"
+
+msgid "On the radio"
+msgstr "По рации"
+
+msgid "On: a walking mannequin stops while any player is looking at it. Off: only the player it is hunting can stop it, as in single player. Applies at once."
+msgstr "Включено — манекен останавливается под взглядом любого игрока. Выключено — только под взглядом своей цели, как в одиночной игре. Действует сразу."
+
+msgid "Online"
+msgstr "В сети"
+
+msgid "Only the host can do this."
+msgstr "Это может сделать только хост."
+
+msgid "Only the sun's angle; the clock above is what events and the save follow."
+msgstr "Только угол солнца. События и сохранения зависят от часов выше."
+
+msgid "Open it now"
+msgstr "Открыть сейчас"
+
+msgid "Open or join a world, then press Refresh."
+msgstr "Открой мир или подключись и нажми «Обновить»."
+
+msgid "Other"
+msgstr "Другое"
+
+msgid "Output"
+msgstr "Вывод"
+
+msgid "Overlay fonts (per surface):"
+msgstr "Шрифты элементов интерфейса"
+
+msgid "Overview"
+msgstr "Обзор"
+
+msgid "PLAYERS"
+msgstr "ИГРОКИ"
+
+msgid "Password  (leave empty if the server has none)"
+msgstr "Пароль (оставь пустым, если его нет)"
+
+msgid "Peer action notifications"
+msgstr "Уведомления о действиях игроков"
+
+msgid "Peers: %1$d,  worst ping %2$d ms"
+msgstr "Игроков %1$d, наибольший пинг %2$d мс"
+
+msgid "Peers: %d"
+msgstr "Игроков %d"
+
+msgid "Permanently ban %s?"
+msgstr "Заблокировать %s навсегда?"
+
+msgid "Physics"
+msgstr "Физика"
+
+msgid "Pick a save to host, or start a New Game:"
+msgstr "Выбери сохранение или начни новую игру"
+
+msgid "Pick a server from the list first."
+msgstr "Сначала выбери сервер из списка."
+
+msgid "Pick an item from the list; a double-click spawns it in front of you."
+msgstr "Выбери предмет в списке. Двойной щелчок создаёт его перед тобой."
+
+msgid "Pictures (posters, rugs, flags, paintings)"
+msgstr "Изображения (плакаты, ковры, флаги, картины)"
+
+msgid "Pictures and printed models a server's host made. Ask: a window on joining lists what the server offers, by kind; nothing downloads before you choose. The host sees its own content whatever this says."
+msgstr "Изображения и печатные модели хоста. В режиме «Спрашивать» при входе появится список по типам. До выбора ничего не скачивается. Хост всегда видит свои материалы."
+
+msgid "Ping"
+msgstr "Пинг"
+
+msgid "Play voices through the game's sound"
+msgstr "Воспроизводить голоса через звук игры"
+
+msgid "Player"
+msgstr "Игрок"
+
+msgid "Player id %1$s\nAddress %2$s"
+msgstr "ID игрока %1$s\nАдрес %2$s"
+
+msgid "Player id %s"
+msgstr "ID игрока %s"
+
+msgid "Player limit"
+msgstr "Лимит игроков"
+
+msgid "Player tools"
+msgstr "Инструменты игрока"
+
+msgid "Players"
+msgstr "Игроки"
+
+msgid "Players without that pak see the default kel body instead."
+msgstr "Игроки без этого pak увидят обычный облик Кела."
+
+msgid "Players: %1$d/%2$d"
+msgstr "Игроки %1$d/%2$d"
+
+msgid "Please describe what happened (at least 20 characters)."
+msgstr "Опиши, что случилось (не менее 20 символов)."
+
+msgid "Points: %1$d  |  HP: %2$.0f/%3$.0f"
+msgstr "Очки %1$d  |  Здоровье %2$.0f/%3$.0f"
+
+msgid "Points: %d"
+msgstr "Очки %d"
+
+msgid "Points: not available yet"
+msgstr "Очки пока недоступны"
+
+msgid "Position and camera readout"
+msgstr "Данные позиции и камеры"
+
+msgid "Position readout: the host has not allowed this."
+msgstr "Хост не разрешил показ координат."
+
+msgid "Press Refresh to try again."
+msgstr "Нажми «Обновить», чтобы повторить."
+
+msgid "Press a key (Esc cancels)"
+msgstr "Нажми клавишу (Esc — отмена)"
+
+msgid "Press any key (or Ctrl/Shift/Alt + key). Esc to cancel."
+msgstr "Нажми клавишу, можно с Ctrl/Shift/Alt. Esc — отмена."
+
+msgid "Press key..."
+msgstr "Нажми клавишу…"
+
+msgid "Preview tile = <skin name>.png/.bmp beside the pak."
+msgstr "Для просмотра положи <название облика>.png/.bmp рядом с pak."
+
+msgid "Prop"
+msgstr "Предмет"
+
+msgid "Push-to-talk (key: %s)"
+msgstr "Голос по клавише %s"
+
+msgid "RANDOM rep-tiered ariral prank (summonArirPrank)"
+msgstr "СЛУЧАЙНАЯ шутка ариралов по репутации (summonArirPrank)"
+
+msgid "RELAY"
+msgstr "РЕТРАНСЛЯТОР"
+
+msgid "Radio"
+msgstr "Рация"
+
+msgid "Radio Interference"
+msgstr "Радиопомехи"
+
+msgid "Radio push-to-talk"
+msgstr "Рация по клавише"
+
+msgid "Rain, fog and the rest of the weather are under Events > Weather."
+msgstr "Дождь, туман и другая погода — в «События» → «Погода»."
+
+msgid "Read-only. The host's save sets the rules for everyone."
+msgstr "Только просмотр. Правила для всех задаёт сохранение хоста."
+
+msgid "Reading rules..."
+msgstr "Чтение правил…"
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Receiving world from the host"
+msgstr "Получение мира от хоста"
+
+msgid "Recording: the camera keeps recording when dropped."
+msgstr "Запись продолжается, даже если бросить камеру."
+
+msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Refresh list"
+msgstr "Обновить список"
+
+msgid "Refreshing the server list..."
+msgstr "Обновление списка серверов…"
+
+msgid "Refused whenever they rejoin."
+msgstr "Повторный вход запрещён."
+
+msgid "Relay"
+msgstr "Ретранслятор"
+
+msgid "Remember for this server"
+msgstr "Запомнить для этого сервера"
+
+msgid "Remote player"
+msgstr "Другой игрок"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Remove points"
+msgstr "Снять очки"
+
+msgid "Report"
+msgstr "Отчёт"
+
+msgid "Report a bug"
+msgstr "Сообщить об ошибке"
+
+msgid "Requires UDP port %ld forwarded to this PC. Friends join from"
+msgstr "Перенаправь порт UDP %ld на этот ПК. Друзья входят из "
+
+msgid "Rescan devices"
+msgstr "Обновить устройства"
+
+msgid "Reset defaults"
+msgstr "Сбросить настройки"
+
+msgid "Resets to %s."
+msgstr "Возвращает %s."
+
+msgid "Restore everyone's vitals"
+msgstr "Восстановить состояние всех"
+
+msgid "Restore my vitals"
+msgstr "Восстановить моё состояние"
+
+msgid "Return"
+msgstr "Вернуться"
+
+msgid "Rewrites multivoid.ini in the standard layout: [net] first, [dev]\nlast, each setting under its section, exact-duplicate lines merged.\nUnknown settings and invalid values are commented out (kept in the\nfile, just disabled) -- that resolves their warnings above. An\ninvalid value of a setting that refuses instead (%s) is kept as\nit is: disabling it would switch that setting to its default.\nConflicting duplicates are NEVER auto-resolved -- use the keep-line\nbuttons above. Your comments travel with their settings."
+msgstr "Упорядочивает multivoid.ini. Сначала [net], в конце [dev],\nпараметры в своих разделах, точные дубликаты объединены.\nНеизвестные параметры и неверные значения станут комментариями.\nОни останутся в файле отключёнными, предупреждения исчезнут.\nЗначения с отказом (%s) не меняются, иначе вступили бы\nв силу значения по умолчанию. Конфликты дубликатов\nникогда не решаются автоматически. Выбери строки выше.\nКомментарии перемещаются вместе с параметрами."
+
+msgid "Rule"
+msgstr "Правило"
+
+msgid "Rules"
+msgstr "Правила"
+
+msgid "SAVE DETAILS"
+msgstr "ДАННЫЕ СОХРАНЕНИЯ"
+
+msgid "Save report"
+msgstr "Сохранить отчёт"
+
+msgid "Save: %s"
+msgstr "Сохранение — %s"
+
+msgid "Saved keybind for %1$s removed: %2$s"
+msgstr "Назначение для %1$s удалено — %2$s"
+
+msgid "Saved: %1$s (%2$llu KB)"
+msgstr "Сохранено %1$s (%2$llu КБ)"
+
+msgid "Saves a report file on this PC. Nothing is sent."
+msgstr "Сохраняет отчёт на этом ПК. Ничего не отправляется."
+
+msgid "Saving the report..."
+msgstr "Сохранение отчёта…"
+
+msgid "Scales the whole overlay (menus, chat, nameplates) on top of the automatic resolution scale. Applies when you release the slider."
+msgstr "Дополнительный масштаб меню, чата и табличек имён. Применяется при отпускании ползунка."
+
+msgid "Scare"
+msgstr "Испуг"
+
+msgid "Search events..."
+msgstr "Поиск событий…"
+
+msgid "Search items..."
+msgstr "Поиск предметов…"
+
+msgid "Search settings..."
+msgstr "Поиск настроек…"
+
+msgid "Select a category on the left."
+msgstr "Выбери категорию слева."
+
+msgid "Select a save to see its backups."
+msgstr "Выбери сохранение для просмотра его копий."
+
+msgid "Select a server"
+msgstr "Выбери сервер"
+
+msgid "Selected: %s"
+msgstr "Выбрано %s"
+
+msgid "Send %s to the crematorium?"
+msgstr "Отправить %s в крематорий?"
+
+msgid "Server address"
+msgstr "Адрес сервера"
+
+msgid "Server info:"
+msgstr "О сервере"
+
+msgid "Server password"
+msgstr "Пароль сервера"
+
+msgid "Server setting changed: %1$s is now %2$s."
+msgstr "Параметр сервера %1$s теперь имеет значение %2$s."
+
+msgid "Server settings"
+msgstr "Настройки сервера"
+
+msgid "Server:"
+msgstr "Сервер"
+
+msgid "Session"
+msgstr "Сеанс"
+
+msgid "Set clock"
+msgstr "Установить время"
+
+msgid "Sets the game's own clock. Jumping the day forward runs every event scheduled in between at once."
+msgstr "Меняет игровое время. При переходе на следующие дни сразу запускаются все события за пропущенное время."
+
+msgid "Show a chat line when another player changes their skin. Local preference; the host can also turn these off for everyone."
+msgstr "Показывать в чате смену облика других игроков. Личная настройка. Хост может отключить для всех."
+
+msgid "Show a chat line when another player does a shared action (e.g. deletes an email). Local preference; persists across sessions."
+msgstr "Показывать в чате общие действия других игроков, например удаление письма. Выбор сохраняется между сеансами."
+
+msgid "Show every player a chat line when someone changes their skin. Off, nobody in this session sees them, whatever their own setting."
+msgstr "Сообщать всем в чате о смене облика. При отключении никто не увидит уведомлений независимо от личных настроек."
+
+msgid "Show in folder"
+msgstr "Показать в папке"
+
+msgid "Show in server browser"
+msgstr "Показывать в списке серверов"
+
+msgid "Show my nameplate to other players"
+msgstr "Показывать моё имя другим"
+
+msgid "Show network stats overlay"
+msgstr "Показывать статистику сети"
+
+msgid "Show only what I already have"
+msgstr "Только то, что уже есть"
+
+msgid "Showing the %s server list."
+msgstr "Список серверов %s."
+
+msgid "Signal"
+msgstr "Сигнал"
+
+msgid "Skin '%s' is not installed here -- keeping your current one"
+msgstr "Облик «%s» не установлен. Оставлен текущий"
+
+msgid "Skin change messages"
+msgstr "Уведомления о смене облика"
+
+msgid "Skin: %s"
+msgstr "Облик — %s"
+
+msgid "Skins"
+msgstr "Облики"
+
+msgid "Skins come from .pak files under Content/Paks/LogicMods (any subfolder). One pak may carry several skins -- the four scientists ship together in scientists.pak."
+msgstr "Облики берутся из файлов .pak в Content/Paks/LogicMods и подпапках. В одном pak может быть несколько обликов, например четверо учёных в scientists.pak."
+
+msgid "Slower hunger in larger groups"
+msgstr "Медленнее голодать в больших группах"
+
+msgid "Snow"
+msgstr "Снег"
+
+msgid "Someone else has that item."
+msgstr "Этот предмет уже у другого игрока."
+
+msgid "Someone else is drawing on this board."
+msgstr "На доске уже кто-то рисует."
+
+msgid "Something was sent before the identity was proved."
+msgstr "Данные пришли до подтверждения личности."
+
+msgid "Sound"
+msgstr "Звук"
+
+msgid "Spawn %s in front of me"
+msgstr "Создать %s передо мной"
+
+msgid "Spawn at %s"
+msgstr "Создать у %s"
+
+msgid "Spawn in front of me"
+msgstr "Создать передо мной"
+
+msgid "Spawn killerWisp on a client"
+msgstr "Создать killerWisp у клиента"
+
+msgid "Spawned %d."
+msgstr "Создано %d."
+
+msgid "Speech louder than this transmits. Watch the mic\nmeter: set the slider just above your room's noise."
+msgstr "Передаётся звук выше этого уровня. По индикатору микрофона\nустанови порог чуть выше шума в комнате."
+
+msgid "Started."
+msgstr "Запущено."
+
+msgid "Starting your server"
+msgstr "Запуск твоего сервера"
+
+msgid "Starting your server -- loading %s"
+msgstr "Запуск сервера — загрузка %s"
+
+msgid "Stats"
+msgstr "Статистика"
+
+msgid "Story"
+msgstr "Сюжет"
+
+msgid "Sun position"
+msgstr "Положение солнца"
+
+msgid "Tab = complete, Up/Down = choose, click = pick"
+msgstr "Tab — дополнить, ↑/↓ — выбрать, щелчок — подтвердить"
+
+msgid "Takes effect at the next session."
+msgstr "Вступит в силу со следующего сеанса."
+
+msgid "Talking"
+msgstr "Говорит"
+
+msgid "Teleport"
+msgstr "Телепорт"
+
+msgid "Teleport everyone to me"
+msgstr "Перенести всех ко мне"
+
+msgid "Teleport to me"
+msgstr "Перенести ко мне"
+
+msgid "Teleport to the host"
+msgstr "Перенести к хосту"
+
+msgid "Text and size"
+msgstr "Текст и размер"
+
+msgid "That can't be done right now."
+msgstr "Сейчас это невозможно."
+
+msgid "That can't go in there."
+msgstr "Сюда это не положить."
+
+msgid "That cannot take kerfur commands."
+msgstr "Этот объект не принимает команды Керфура."
+
+msgid "That container is locked."
+msgstr "Контейнер заперт."
+
+msgid "That container is too far away."
+msgstr "Контейнер слишком далеко."
+
+msgid "That hole is already gone."
+msgstr "Ямы уже нет."
+
+msgid "That is being held"
+msgstr "Это уже держат"
+
+msgid "That is busy right now."
+msgstr "Сейчас занято."
+
+msgid "That is not a model the host can print."
+msgstr "Хост не может напечатать эту модель."
+
+msgid "That is not available right now."
+msgstr "Сейчас недоступно."
+
+msgid "That item is gone."
+msgstr "Предмета уже нет."
+
+msgid "That item is too far away."
+msgstr "Предмет слишком далеко."
+
+msgid "That kerfur is busy with a task."
+msgstr "Керфур выполняет задание."
+
+msgid "That kerfur is no longer there."
+msgstr "Этого Керфура уже нет."
+
+msgid "That kerfur will not take orders."
+msgstr "Керфур не принимает команды."
+
+msgid "That key is push-to-talk or whisper."
+msgstr "Клавиша занята голосом или шёпотом."
+
+msgid "That key is the mod's own (F1, ~, T, V)."
+msgstr "Клавиша занята модом (F1, ~, T, V)."
+
+msgid "That line is too long."
+msgstr "Слишком длинная строка."
+
+msgid "That player is not here."
+msgstr "Этого игрока здесь нет."
+
+msgid "That plush cannot be buried."
+msgstr "Эту мягкую игрушку нельзя закопать."
+
+msgid "That seat is taken."
+msgstr "Это место занято."
+
+msgid "That spot is too far from you."
+msgstr "Это место слишком далеко от тебя."
+
+msgid "That text is too long."
+msgstr "Текст слишком длинный."
+
+msgid "That way is closed while playing together."
+msgstr "Этот путь закрыт в совместной игре."
+
+msgid "That's your own server -- you're already hosting it."
+msgstr "Это твой сервер, ты уже его хост."
+
+msgid "The ban file has entries this version cannot read, so bans made now last until the server stops. See the log."
+msgstr "Часть записей блокировок несовместима с этой версией. Новые блокировки действуют до остановки сервера. Смотри журнал."
+
+msgid "The connection fell too far behind and was closed."
+msgstr "Соединение закрыто из-за чрезмерной задержки."
+
+msgid "The connection was lost."
+msgstr "Соединение потеряно."
+
+msgid "The creatures are the game's own; every player sees them."
+msgstr "Существа из оригинальной игры видны всем."
+
+msgid "The download of the host's world stopped part way through."
+msgstr "Загрузка мира хоста прервалась."
+
+msgid "The game is closing."
+msgstr "Игра закрывается."
+
+msgid "The game is shutting down."
+msgstr "Игра завершает работу."
+
+msgid "The game refused it."
+msgstr "Игра отклонила действие."
+
+msgid "The game's description of this rule could not be read."
+msgstr "Не удалось прочитать описание правила из игры."
+
+msgid "The game's item list is still loading -- it fills a little after the world is up."
+msgstr "Список предметов ещё загружается. Он появится вскоре после загрузки мира."
+
+msgid "The game's own key list could not be read."
+msgstr "Не удалось прочитать клавиши игры."
+
+msgid "The game's own rules layout could not be read, so the rules are listed flat and no rule shows its lock or its description."
+msgstr "Не удалось прочитать структуру правил игры. Правила показаны одним списком без описаний и отметок блокировки."
+
+msgid "The game's spawn menu (Q) in story mode"
+msgstr "Меню создания предметов (Q) в сюжете"
+
+msgid "The ground there cannot be dug."
+msgstr "Здесь нельзя копать."
+
+msgid "The host allows %d players."
+msgstr "Хост разрешает %d игроков."
+
+msgid "The host banned you."
+msgstr "Хост заблокировал тебя."
+
+msgid "The host cannot run that right now."
+msgstr "Хост сейчас не может это выполнить."
+
+msgid "The host closed the connection."
+msgstr "Хост закрыл соединение."
+
+msgid "The host closed the connection: it fell too far behind."
+msgstr "Хост закрыл соединение из-за чрезмерной задержки."
+
+msgid "The host could not accept the connection."
+msgstr "Хост не смог принять соединение."
+
+msgid "The host could not be asked; try again."
+msgstr "Не удалось отправить запрос хосту. Повтори попытку."
+
+msgid "The host could not check the password."
+msgstr "Хост не смог проверить пароль."
+
+msgid "The host could not place this."
+msgstr "Хост не смог это разместить."
+
+msgid "The host could not prove its identity."
+msgstr "Хост не смог подтвердить свою личность."
+
+msgid "The host could not read your hello."
+msgstr "Хост не смог прочитать приветствие."
+
+msgid "The host could not read your proof."
+msgstr "Хост не смог прочитать подтверждение."
+
+msgid "The host could not send its challenge."
+msgstr "Хост не смог отправить запрос подтверждения."
+
+msgid "The host could not send its world to this machine."
+msgstr "Хост не смог отправить мир на этот ПК."
+
+msgid "The host did not answer through the signaling server. It may be offline, or reconnecting -- try again in a minute."
+msgstr "Хост не ответил через сигнальный сервер. Возможно, он офлайн или переподключается. Повтори через минуту."
+
+msgid "The host does not allow the properties tool"
+msgstr "Хост запретил инструмент свойств"
+
+msgid "The host does not allow the remover"
+msgstr "Хост запретил инструмент удаления"
+
+msgid "The host does not have that model."
+msgstr "У хоста нет этой модели."
+
+msgid "The host does not know that printer."
+msgstr "Хост не распознаёт этот принтер."
+
+msgid "The host does not offer that to players."
+msgstr "Хост не предоставляет это игрокам."
+
+msgid "The host does not see dirt on your shovel."
+msgstr "Хост не видит земли на твоей лопате."
+
+msgid "The host does not see that item in your hand."
+msgstr "Хост не видит предмета в твоей руке."
+
+msgid "The host ended the session."
+msgstr "Хост завершил сеанс."
+
+msgid "The host ended your use of %s."
+msgstr "Хост прекратил использование %s."
+
+msgid "The host has no randomness to challenge with."
+msgstr "Хосту не хватает случайных данных для проверки."
+
+msgid "The host has not allowed cheats."
+msgstr "Хост не разрешил читы."
+
+msgid "The host has not allowed you to use the printer"
+msgstr "Хост не разрешил пользоваться принтером"
+
+msgid "The host has not given you the cheat tools."
+msgstr "Хост не дал тебе инструменты читов."
+
+msgid "The host is printing your model."
+msgstr "Хост печатает твою модель."
+
+msgid "The host is settling its world"
+msgstr "Хост подготавливает мир"
+
+msgid "The host is still busy with your last use."
+msgstr "Хост ещё обрабатывает твоё предыдущее действие."
+
+msgid "The host kicked you."
+msgstr "Хост выгнал тебя."
+
+msgid "The host lets players use cheats: Items, Economy and Events are on the left. Each use is a request the host checks and runs."
+msgstr "Хост разрешил читы. Слева доступны «Предметы», «Экономика» и «События». Хост проверяет и выполняет каждый запрос."
+
+msgid "The host never finished preparing its world for you."
+msgstr "Хост не завершил подготовку мира."
+
+msgid "The host never sent your inventory."
+msgstr "Хост не отправил твой инвентарь."
+
+msgid "The host plays a different version of the game."
+msgstr "У хоста другая версия игры."
+
+msgid "The host received a malformed packet."
+msgstr "Хост получил некорректный пакет."
+
+msgid "The host refused that request."
+msgstr "Хост отклонил запрос."
+
+msgid "The host runs a newer build of the mod. Update to join."
+msgstr "У хоста более новая сборка мода. Обнови мод для входа."
+
+msgid "The host runs an older build of the mod. They need to update."
+msgstr "У хоста более старая сборка мода. Ему нужно обновиться."
+
+msgid "The host sent an identity challenge this build cannot read."
+msgstr "Эта сборка не читает запрос подтверждения личности от хоста."
+
+msgid "The host stopped sending the world it owed, or the connection stopped delivering it."
+msgstr "Хост прекратил передачу мира или соединение прервалось."
+
+msgid "The host was busy, and this connection was the slowest to prove itself."
+msgstr "Хост был занят, а это соединение дольше всех проходило проверку."
+
+msgid "The host will run that kerfur command in a moment."
+msgstr "Хост скоро выполнит команду Керфура."
+
+msgid "The host's game cannot spawn that item."
+msgstr "Игра хоста не может создать этот предмет."
+
+msgid "The host's game has no such event."
+msgstr "В игре хоста нет такого события."
+
+msgid "The host's world arrived damaged and could not be used."
+msgstr "Мир хоста получен повреждённым. Его нельзя использовать."
+
+msgid "The host's world is too large to download."
+msgstr "Мир хоста слишком большой для загрузки."
+
+msgid "The host's world would not load on this machine."
+msgstr "Мир хоста не загрузился на этом ПК."
+
+msgid "The identity proof did not arrive in time."
+msgstr "Подтверждение личности не пришло вовремя."
+
+msgid "The join failed before it started. The log has the error."
+msgstr "Сбой перед началом подключения. Ошибка записана в журнале."
+
+msgid "The printer is already printing."
+msgstr "Принтер уже печатает."
+
+msgid "The properties tool cannot change that in multiplayer"
+msgstr "В сетевой игре эти свойства нельзя изменить"
+
+msgid "The remover cannot remove that in multiplayer"
+msgstr "В сетевой игре это нельзя удалить"
+
+msgid "The report could not be made."
+msgstr "Не удалось составить отчёт."
+
+msgid "The rules belong to a world, and none is open."
+msgstr "Правила относятся к миру. Ни один мир не открыт."
+
+msgid "The rules could not be read from the game."
+msgstr "Не удалось прочитать правила игры."
+
+msgid "The saved value cannot be read -- pick one"
+msgstr "Сохранённое значение не читается. Выбери другое"
+
+msgid "The server is full."
+msgstr "Сервер заполнен."
+
+msgid "The server list gave a bad address for this host."
+msgstr "Список серверов выдал неверный адрес хоста."
+
+msgid "The signaling server could not reach the host."
+msgstr "Сигнальный сервер не смог связаться с хостом."
+
+msgid "The transport handshake with the host failed."
+msgstr "Начальный обмен с хостом не удался."
+
+msgid "The world clock is not available yet -- enter a world."
+msgstr "Часы пока недоступны. Войди в мир."
+
+msgid "Their identity is not proved yet."
+msgstr "Личность игрока ещё не подтверждена."
+
+msgid "These are the host's own files. At most %1$llu pictures are taken, each of at most %2$s; more that arrive later follow your choice."
+msgstr "Это файлы хоста. До %1$llu изображений, каждое до %2$s. Твой выбор действует и для новых файлов."
+
+msgid "They are disconnected from this session."
+msgstr "Игрок отключён от сеанса."
+
+msgid "They are sent to the crematorium and kicked after the burn."
+msgstr "Игрока отправят в крематорий и отключат после сожжения."
+
+msgid "This Multivoid (b%1$s) is made for VOTV %2$s. Your game is VOTV %3$s, a newer version."
+msgstr "Multivoid (b%1$s) создан для VOTV %2$s. Твоя VOTV %3$s новее."
+
+msgid "This Multivoid (b%1$s) is made for VOTV %2$s. Your game is VOTV %3$s, an older version."
+msgstr "Multivoid (b%1$s) создан для VOTV %2$s. Твоя VOTV %3$s старее."
+
+msgid "This Multivoid (b%1$s) is made for VOTV %2$s. Your game is a version it has not been tested on."
+msgstr "Multivoid (b%1$s) создан для VOTV %2$s. Твою версию игры ещё не проверяли."
+
+msgid "This board is still being saved."
+msgstr "Доска ещё сохраняется."
+
+msgid "This event can wreck a save, so only a Ctrl combination can be bound to it."
+msgstr "Событие может испортить сохранение. Назначь только комбинацию с Ctrl."
+
+msgid "This key holds your body skin -- if the winning value is not the one you expect, keep the other line."
+msgstr "Этот ключ задаёт облик тела. Если действует другой облик, оставь другую строку."
+
+msgid "This launch runs on environment overrides and built-in defaults; the settings that refuse instead of falling back (%s) refuse what they govern until the file can be read."
+msgstr "Используются переменные окружения и значения по умолчанию. Функции без запасного значения (%s) не заработают, пока файл не станет доступен."
+
+msgid "This machine asked the host for its world a second time in one visit, which this game never does."
+msgstr "Этот ПК второй раз за посещение запросил мир хоста. Игра так не делает."
+
+msgid "This machine has no working connection to the signaling server, so the host could not be dialled."
+msgstr "Нет связи с сигнальным сервером. Связаться с хостом невозможно."
+
+msgid "This machine sent the host a malformed transfer."
+msgstr "Этот ПК отправил хосту некорректные данные."
+
+msgid "This machine sent the host more than a player can. Wait ten minutes before joining again."
+msgstr "Этот ПК отправил больше данных, чем может игрок. Подожди десять минут до повторного входа."
+
+msgid "This machine sent the host pictures an honest sender never makes."
+msgstr "Этот ПК отправил хосту нетипичные для игры изображения."
+
+msgid "This machine told the host its world was ready far more often than a join does."
+msgstr "Этот ПК слишком часто сообщал хосту о готовности мира."
+
+msgid "This page has no controls yet."
+msgstr "На этой странице пока нет настроек."
+
+msgid "This paper is still being saved."
+msgstr "Лист ещё сохраняется."
+
+msgid "This rule is achievement-locked!\nUnlock this rule by getting following achievements:"
+msgstr "Нужны достижения!\nОткрой правило, получив следующие достижения"
+
+msgid "This rule is day-locked!\nUnlock this rule by playing past day %d"
+msgstr "Правило ограничено по дню!\nЧтобы открыть, пройди день %d"
+
+msgid "This save was made in another version of the game."
+msgstr "Сохранение создано в другой версии игры."
+
+msgid "This server admits only the official Multivoid build. Install the official release (the whole zip)."
+msgstr "Сервер принимает только официальную сборку Multivoid. Установи официальный релиз (весь ZIP)."
+
+msgid "This server has custom content"
+msgstr "На сервере есть пользовательские материалы"
+
+msgid "This server has no settings to change here."
+msgstr "Для этого сервера здесь нет изменяемых настроек."
+
+msgid "This server is full."
+msgstr "На этом сервере нет мест."
+
+msgid "This server needs a password, and nothing told this machine which host it was dialling."
+msgstr "Сервер требует пароль, но неизвестно, к какому хосту идёт подключение."
+
+msgid "This server needs a password."
+msgstr "Сервер требует пароль."
+
+msgid "This server runs a modified (unofficial) Multivoid build and admits only modified builds."
+msgstr "Сервер использует изменённую неофициальную сборку Multivoid и принимает только изменённые сборки."
+
+msgid "This server's identity is not known, so an answer cannot be remembered."
+msgstr "Идентификатор сервера неизвестен. Ответ нельзя запомнить."
+
+msgid "Threshold"
+msgstr "Порог"
+
+msgid "Threshold near 0 dB -- the mic will almost never trigger. Try -50 dB."
+msgstr "Порог около 0 дБ. Микрофон почти не будет включаться. Попробуй −50 дБ."
+
+msgid "Tidied: %1$d duplicate line(s) merged, %2$d setting(s) placed under their sections, %3$d unknown/invalid line(s) commented out. Anything still listed above needs a choice or can't be fixed from the file."
+msgstr "Объединено дубликатов — %1$d, распределено параметров — %2$d, отключено неверных строк — %3$d. Остальные требуют выбора или не исправляются в файле."
+
+msgid "Tidy up multivoid.ini"
+msgstr "Упорядочить multivoid.ini"
+
+msgid "Time and weather"
+msgstr "Время и погода"
+
+msgid "Time speeds up while sleeping"
+msgstr "Ускорение времени во сне"
+
+msgid "To stop, look at the camera and press Alt+E. A click or E alone only pauses it."
+msgstr "Для остановки посмотри на камеру и нажми Alt+E. Щелчок или E только ставит на паузу."
+
+msgid "Too far away to place this."
+msgstr "Слишком далеко для размещения."
+
+msgid "Too fast -- wait a moment."
+msgstr "Слишком быстро. Подожди немного."
+
+msgid "Too many actions at once, try again."
+msgstr "Слишком много одновременных действий. Повтори попытку."
+
+msgid "Too many connections from you in a short time. Try again shortly."
+msgstr "Слишком много подключений за короткое время. Повтори позже."
+
+msgid "Too many kerfur commands at once, try again."
+msgstr "Слишком много команд Керфура сразу. Повтори попытку."
+
+msgid "Too many password attempts. Try again in ten minutes."
+msgstr "Слишком много попыток ввода пароля. Повтори через десять минут."
+
+msgid "Too many requests, try again in a moment."
+msgstr "Слишком много запросов. Повтори чуть позже."
+
+msgid "Tools the host grants"
+msgstr "Разрешённые хостом инструменты"
+
+msgid "Trigger a game event. 'day N' is the day it unlocks; the blue time is when the game schedules it."
+msgstr "Запуск события игры. «День N» — день открытия, синим показано назначенное время."
+
+msgid "Try again in a moment."
+msgstr "Повтори чуть позже."
+
+msgid "Try fewer or shorter words."
+msgstr "Попробуй меньше слов или более короткие слова."
+
+msgid "Type /help for the commands."
+msgstr "Введи /help для списка команд."
+
+msgid "Type a name first."
+msgstr "Сначала введи имя."
+
+msgid "Type an address first -- host or host:port."
+msgstr "Сначала введи адрес — хост или хост:порт."
+
+msgid "Type the password this server was locked with."
+msgstr "Введи пароль этого сервера."
+
+msgid "UFO drops a body (ufoDropper_body_C)"
+msgstr "НЛО сбрасывает тело (ufoDropper_body_C)"
+
+msgid "UFO drops a body (window variant)"
+msgstr "НЛО сбрасывает тело (у окна)"
+
+msgid "UFO drops a car (ufoDropper_car_C)"
+msgstr "НЛО сбрасывает автомобиль (ufoDropper_car_C)"
+
+msgid "UFO drops a tank + pig"
+msgstr "НЛО сбрасывает танк и свинью"
+
+msgid "UI size"
+msgstr "Масштаб интерфейса"
+
+msgid "UNTESTED GAME VERSION"
+msgstr "НЕПРОВЕРЕННАЯ ВЕРСИЯ ИГРЫ"
+
+msgid "Unknown"
+msgstr "Неизвестно"
+
+msgid "Unknown settings (nothing reads these)"
+msgstr "Неизвестные параметры (не используются)"
+
+msgid "Unstuck"
+msgstr "Выбраться"
+
+msgid "Up:    %1$s now,  %2$s total,  %3$llu packet"
+msgid_plural "Up:    %1$s now,  %2$s total,  %3$llu packets"
+msgstr[0] "Отправка — %1$s сейчас, %2$s всего, %3$llu пакет"
+msgstr[1] "Отправка — %1$s сейчас, %2$s всего, %3$llu пакета"
+msgstr[2] "Отправка — %1$s сейчас, %2$s всего, %3$llu пакетов"
+
+msgid "Update list"
+msgstr "Обновить перечень"
+
+msgid "Update notice"
+msgstr "Уведомление об обновлении"
+
+msgid "Update the game to VOTV %1$s."
+msgstr "Обнови игру до VOTV %1$s."
+
+msgid "Update the game, or use Multivoid b%1$s, the last build for VOTV %2$s."
+msgstr "Обнови игру или используй Multivoid b%1$s, последнюю сборку для VOTV %2$s."
+
+msgid "V: voice settings"
+msgstr "V — настройки голоса"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "Values that could not be used"
+msgstr "Неподходящие значения"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Version mismatch:\nsave %1$s != game %2$s"
+msgstr "Версии различаются\nСохранение %1$s ≠ игра %2$s"
+
+msgid "Version: %1$s%2$s"
+msgstr "Версия %1$s%2$s"
+
+msgid "Version: %1$s%2$s  -- another build line, which no update joins"
+msgstr "Версия %1$s%2$s — другая ветка сборок, обновление не поможет"
+
+msgid "Version: %1$s%2$s  -- built for a different game version"
+msgstr "Версия %1$s%2$s — для другой версии игры"
+
+msgid "Version: %1$s%2$s  -- the host must update"
+msgstr "Версия %1$s%2$s — хосту нужно обновиться"
+
+msgid "Version: %1$s%2$s  -- the host's game is VOTV %3$s"
+msgstr "Версия %1$s%2$s — у хоста VOTV %3$s"
+
+msgid "Version: %1$s%2$s  -- you must update"
+msgstr "Версия %1$s%2$s — тебе нужно обновиться"
+
+msgid "Version: %s"
+msgstr "Версия %s"
+
+msgid "Version: %s (ok)"
+msgstr "Версия %s (совместима)"
+
+msgid "Voice activation"
+msgstr "Активация голосом"
+
+msgid "Voice chat"
+msgstr "Голосовой чат"
+
+msgid "Voice chat is turned off (%s=0 in multivoid.ini). Set it to 1 and restart the game to use voice."
+msgstr "Голосовой чат отключён (%s=0 в multivoid.ini). Измени значение на 1 и перезапусти игру."
+
+msgid "Voice connected (click for volume)"
+msgstr "Голос подключён (нажми для громкости)"
+
+msgid "Voice disconnected"
+msgstr "Голос отключён"
+
+msgid "Voice off"
+msgstr "Голос выключен"
+
+msgid "Voice range"
+msgstr "Дальность голоса"
+
+msgid "Voice range: %s"
+msgstr "Дальность голоса %s"
+
+msgid "Voice range: %s (set by the host)"
+msgstr "Дальность голоса %s (задаёт хост)"
+
+msgid "Voice range: %s (your server's; multivoid.ini until the settings page)"
+msgstr "Дальность голоса %s (твой сервер, пока в multivoid.ini)"
+
+msgid "Voice volume"
+msgstr "Громкость голоса"
+
+msgid "Volume unknown"
+msgstr "Громкость неизвестна"
+
+msgid "WORLD"
+msgstr "МИР"
+
+msgid "WORLD RULES"
+msgstr "ПРАВИЛА МИРА"
+
+msgid "WORLD RULES (NEW)"
+msgstr "ПРАВИЛА МИРА (НОВЫЕ)"
+
+msgid "WORLD RULES: could not be read"
+msgstr "ПРАВИЛА МИРА — ошибка чтения"
+
+msgid "Wait a moment before drawing on this board again."
+msgstr "Немного подожди перед рисованием на этой доске."
+
+msgid "Wait a moment before placing another."
+msgstr "Подожди перед следующим размещением."
+
+msgid "Waiting for the %s list..."
+msgstr "Ожидание списка %s…"
+
+msgid "Waiting for the host to capture its world"
+msgstr "Ожидание снимка мира от хоста"
+
+msgid "Waiting for the host's world"
+msgstr "Ожидание мира хоста"
+
+msgid "Waits for a volume"
+msgstr "Ждёт входа в зону"
+
+msgid "We introduce you. Nothing to set up."
+msgstr "Соединим автоматически. Настройка не нужна."
+
+msgid "Weather"
+msgstr "Погода"
+
+msgid "What happened"
+msgstr "Что случилось"
+
+msgid "What you expected"
+msgstr "Ожидаемый результат"
+
+msgid "When"
+msgstr "Когда"
+
+msgid "Whispering"
+msgstr "Шёпот"
+
+msgid "Whose sleep speeds the world up. host: only the host's sleep does, as in single player, whatever the others are doing. everyone: the world speeds up only while every player is asleep, and drops back to normal speed the moment anyone is awake or joins. never: no one's sleep speeds the world up; every sleeper rests at normal speed."
+msgstr "Чей сон ускоряет время. host — только сон хоста, как в одиночной игре. everyone — все должны спать. Пробуждение или вход игрока возвращает обычную скорость времени. never — все отдыхают без ускорения."
+
+msgid "World"
+msgstr "Мир"
+
+msgid "World rules"
+msgstr "Правила мира"
+
+msgid "World: %s"
+msgstr "Мир %s"
+
+msgid "Wrong password."
+msgstr "Неверный пароль."
+
+msgid "Yes, forget them"
+msgstr "Да, забыть"
+
+msgid "You are banned from this server."
+msgstr "Ты заблокирован на этом сервере."
+
+msgid "You are digging too fast."
+msgstr "Ты копаешь слишком быстро."
+
+msgid "You are not holding a toolgun"
+msgstr "В руке нет инструмента Toolgun"
+
+msgid "You are not holding that plate."
+msgstr "У тебя в руке нет этой тарелки."
+
+msgid "You are too far from that kerfur."
+msgstr "Ты слишком далеко от Керфура."
+
+msgid "You are too far from that."
+msgstr "Ты слишком далеко."
+
+msgid "You are too far from the printer."
+msgstr "Ты слишком далеко от принтера."
+
+msgid "You can play anyway. This message will not show again for this game version."
+msgstr "Можно играть дальше. Для этой версии сообщение больше не появится."
+
+msgid "You can't do that while you are down."
+msgstr "Пока ты лежишь, это невозможно."
+
+msgid "You can't do that with this item."
+msgstr "С этим предметом так нельзя."
+
+msgid "You can't see that from there"
+msgstr "Оттуда этого не видно"
+
+msgid "You cannot draw on this board from here."
+msgstr "Отсюда нельзя рисовать на этой доске."
+
+msgid "You have dug too many holes already."
+msgstr "Уже выкопано слишком много ям."
+
+msgid "You were sent to the crematorium."
+msgstr "Тебя отправили в крематорий."
+
+msgid "Your body skin (%s) could not be saved to multivoid.ini this launch -- it is temporary for this session. Fix whatever keeps the file from being read or saved (a lock from an editor or antivirus, permissions, or a file saved as UTF-16); nothing is lost once a launch can save again."
+msgstr "Облик тела (%s) не записан в multivoid.ini. Он действует только в этом сеансе. Проверь доступ, блокировку редактором или антивирусом и кодировку UTF-16. Когда запись восстановится, выбор снова будет сохраняться."
+
+msgid "Your body skin -- what you see looking down and what others see. Your choice is saved and restored when you rejoin."
+msgstr "Твой облик виден другим и тебе, если посмотреть вниз. Выбор сохраняется до следующего входа."
+
+msgid "Your connection presented no key identity."
+msgstr "Соединение не предоставило ключ идентификации."
+
+msgid "Your drawing on this paper was not saved."
+msgstr "Рисунок на этом листе не сохранён."
+
+msgid "Your game could not leave this world for the main menu."
+msgstr "Игра не смогла выйти из мира в главное меню."
+
+msgid "Your game loaded the world but never finished settling into it."
+msgstr "Мир загрузился, но подготовка не завершилась."
+
+msgid "Your identity changed during the exchange."
+msgstr "Твой идентификатор изменился во время обмена."
+
+msgid "Your identity proof did not verify."
+msgstr "Подтверждение личности не прошло проверку."
+
+msgid "Your last print is still running."
+msgstr "Предыдущая печать ещё идёт."
+
+msgid "Your mic is muted -- click to unmute"
+msgstr "Микрофон выключен. Нажми для включения"
+
+msgid "Your mod build differs from the host's."
+msgstr "Твоя сборка мода отличается от сборки хоста."
+
+msgid "Your name"
+msgstr "Твоё имя"
+
+msgid "Your name: %s"
+msgstr "Твоё имя — %s"
+
+msgid "Your net.ice setting could not be read as all or relay. Set it to one of them in multivoid.ini, or make the file readable."
+msgstr "Не удалось прочитать net.ice. В multivoid.ini выбери all или relay и проверь доступ к файлу."
+
+msgid "Your net.ice=relay allows only a relayed connection, and this session has no relay server."
+msgstr "net.ice=relay требует ретранслятор, но в этом сеансе его нет."
+
+msgid "Your net.ice=relay keeps your address from other players, and a direct connection would show it to the host. Join a lobby that is not direct, or remove net.ice from multivoid.ini."
+msgstr "net.ice=relay скрывает адрес от других. Прямое соединение откроет его хосту. Выбери непрямое лобби или удали net.ice из multivoid.ini."
+
+msgid "Your own pictures are not shared: pick one from the host's."
+msgstr "Твои изображения не передаются. Выбери изображение хоста."
+
+msgid "Your own volume for each player's voice; only you hear the change."
+msgstr "Личная громкость голоса каждого игрока. Изменения слышишь только ты."
+
+msgid "Your player id %s"
+msgstr "Твой ID игрока %s"
+
+msgid "Your saved keybinds are off: the game's own key list could not be read."
+msgstr "Назначения отключены. Не удалось прочитать список клавиш игры."
+
+msgid "Your turn on this board has ended."
+msgstr "Твоя очередь на этой доске завершилась."
+
+msgid "Your world's save is too large for a friend to download (%1$u MB; the limit is 128 MB). Players can't join this world. Remove some placed objects or start a new world to host."
+msgstr "Сохранение слишком велико для загрузки другом (%1$u МБ, лимит 128 МБ). Войти нельзя. Убери часть размещённых объектов или создай другой мир."
+
+msgid "[Main] Current save"
+msgstr "[Основное] Текущее сохранение"
+
+msgid "all players"
+msgstr "все игроки"
+
+msgid "ambient"
+msgstr "фоновое"
+
+msgid "anomalous flowers (mainGamemode.flowerSpawner)"
+msgstr "аномальные цветы (mainGamemode.flowerSpawner)"
+
+msgid "anti-gravity (gated isPhysicalEvents)"
+msgstr "антигравитация (условие isPhysicalEvents)"
+
+msgid "ariral 'sus' interaction (per-player)"
+msgstr "подозрительное взаимодействие арирала (личное)"
+
+msgid "ariral ATV repair (toolbox)"
+msgstr "арирал чинит квадроцикл (инструменты)"
+
+msgid "ariral refuels the ATV"
+msgstr "арирал заправляет квадроцикл"
+
+msgid "ariral satellite signal"
+msgstr "спутниковый сигнал ариралов"
+
+msgid "ariral signal (forceObjects)"
+msgstr "сигнал ариралов (forceObjects)"
+
+msgid "ariral speak message (forceObjects)"
+msgstr "сообщение арирала (forceObjects)"
+
+msgid "ariral throws SPIKED food (bad tier)"
+msgstr "арирал бросает подозрительную еду (плохая репутация)"
+
+msgid "ariral throws a drive prop (good tier)"
+msgstr "арирал бросает диск (хорошая репутация)"
+
+msgid "ariral throws a food prop (good tier)"
+msgstr "арирал бросает еду (хорошая репутация)"
+
+msgid "ariral throws an EXPLOSIVE drive (bad tier)"
+msgstr "арирал бросает взрывной диск (плохая репутация)"
+
+msgid "ariral treehouse build stage 0"
+msgstr "домик ариралов на дереве, этап 0"
+
+msgid "arms a paper-gray prop scare"
+msgstr "подготовка появления бумажного серого"
+
+msgid "arms a wisp_C swarm"
+msgstr "подготовка роя wisp_C"
+
+msgid "arms arirShip_C (radio-tower ariral ship)"
+msgstr "подготовка arirShip_C (корабль ариралов у вышки)"
+
+msgid "arms prop_arirEgg_C"
+msgstr "подготовка prop_arirEgg_C"
+
+msgid "arms prop_cookiebox_C"
+msgstr "подготовка prop_cookiebox_C"
+
+msgid "arms the piramid structure"
+msgstr "подготовка пирамиды"
+
+msgid "arms the warning obelisk + alarms"
+msgstr "подготовка предупреждающего обелиска и сирен"
+
+msgid "bad sun (mainGamemode.'Spawn Bad Sun')"
+msgstr "плохое солнце (mainGamemode.'Spawn Bad Sun')"
+
+msgid "banned"
+msgstr "заблокировано"
+
+msgid "boar invasion (90 min)"
+msgstr "нашествие кабанов (90 мин)"
+
+msgid "bottom-hole controller"
+msgstr "контроллер нижнего отверстия"
+
+msgid "breaks the Romeo/Sierra servers"
+msgstr "поломка серверов Romeo/Sierra"
+
+msgid "breaks the Victor servers"
+msgstr "поломка серверов Victor"
+
+msgid "chat"
+msgstr "чат"
+
+msgid "could not be read"
+msgstr "не удалось прочитать"
+
+msgid "current: %s"
+msgstr "текущее %s"
+
+msgid "day"
+msgstr "день"
+
+msgid "day %d"
+msgstr "день %d"
+
+msgid "day-47 END (roar; alphaFinish gate)"
+msgstr "день 47 — КОНЕЦ (рёв, условие alphaFinish)"
+
+msgid "daynightCycle.causeRain(false)"
+msgstr "daynightCycle.causeRain(false)"
+
+msgid "daynightCycle.causeRain(true)"
+msgstr "daynightCycle.causeRain(true)"
+
+msgid "direct"
+msgstr "прямое"
+
+msgid "door keypad guessed (event_passwordGuesser_C)"
+msgstr "код двери угадан (event_passwordGuesser_C)"
+
+msgid "drops a croissant + the enacros note"
+msgstr "круассан и записка enacros"
+
+msgid "drops sushi + the enasus note"
+msgstr "суши и записка enasus"
+
+msgid "duration"
+msgstr "длительность"
+
+msgid "empty"
+msgstr "пусто"
+
+msgid "event_crys"
+msgstr "event_crys"
+
+msgid "explosive gascans (event_funnyGascans_C)"
+msgstr "взрывающиеся канистры (event_funnyGascans_C)"
+
+msgid "forceObjects += looker"
+msgstr "forceObjects += looker"
+
+msgid "forceObjects += looker (sky)"
+msgstr "forceObjects += looker (небо)"
+
+msgid "forceObjects += looker (window)"
+msgstr "forceObjects += looker (окно)"
+
+msgid "graffiti decal variant 0 (grime_arirGraffiti_C)"
+msgstr "граффити 0 (grime_arirGraffiti_C)"
+
+msgid "graffiti decal variant 1"
+msgstr "граффити 1"
+
+msgid "graffiti decal variant 2"
+msgstr "граффити 2"
+
+msgid "graffiti decal variant 3"
+msgstr "граффити 3"
+
+msgid "graffiti decal variant 4"
+msgstr "граффити 4"
+
+msgid "graffiti decal variant 5"
+msgstr "граффити 5"
+
+msgid "graffiti decal variant 6"
+msgstr "граффити 6"
+
+msgid "gray forest invasion controller"
+msgstr "контроллер вторжения серых в лесу"
+
+msgid "h"
+msgstr "ч"
+
+msgid "host or host:port"
+msgstr "хост или хост:порт"
+
+msgid "in-game from the scoreboard once your friends have joined."
+msgstr "в таблице игроков после входа друзей."
+
+msgid "insomniac spawn attempt (internally gated -- may no-op)"
+msgstr "попытка появления Бессонного (по условию, может не сработать)"
+
+msgid "lights turn off (event_lightsTurnoffer_C)"
+msgstr "свет гаснет (event_lightsTurnoffer_C)"
+
+msgid "locked: achievement"
+msgstr "нужно достижение"
+
+msgid "locked: day %d"
+msgstr "нужен день %d"
+
+msgid "m"
+msgstr "мин"
+
+msgid "multivoid.ini could not be read"
+msgstr "не удалось прочитать multivoid.ini"
+
+msgid "multivoid.ini could not be read earlier this launch (a zero byte or a UTF-16 byte-order mark) and reads now. Settings read while it could not used their defaults; restart so every setting reads the file."
+msgstr "Ранее multivoid.ini не читался из-за нулевого байта или метки UTF-16. Теперь файл доступен. Перезапусти игру, чтобы заменить значения по умолчанию параметрами файла."
+
+msgid "multivoid.ini could not be read earlier this launch (locked or failing) and reads now. Settings read while it could not used their defaults; restart so every setting reads the file."
+msgstr "Ранее multivoid.ini не читался из-за блокировки или сбоя. Теперь файл доступен. Перезапусти игру, чтобы применить все его параметры."
+
+msgid "multivoid.ini exists but could not be read (locked or failing)."
+msgstr "multivoid.ini существует, но заблокирован или произошла ошибка чтения."
+
+msgid "multivoid.ini holds a zero byte or starts with a UTF-16 byte-order mark, as a file saved as UTF-16 (\"Unicode\") does. Save it again as UTF-8."
+msgstr "multivoid.ini содержит нулевой байт или метку UTF-16 («Юникод»). Сохрани файл в UTF-8."
+
+msgid "multivoid.ini was checked against the known settings at launch.\nNothing was changed automatically -- broken values fall back to\ntheir defaults for this session, except the settings that refuse\ninstead (%s). The buttons below edit the file only when you click\nthem. This notice returns next launch while anything is still off."
+msgstr "При запуске проверены параметры multivoid.ini.\nАвтоматических изменений нет. Для неверных значений действуют\nстандартные, кроме параметров с отказом (%s). Кнопки ниже меняют\nфайл только при нажатии. Пока остаются ошибки, сообщение\nбудет появляться при следующем запуске."
+
+msgid "muting the microphone"
+msgstr "отключение микрофона"
+
+msgid "n/a"
+msgstr "н/д"
+
+msgid "nearest player"
+msgstr "ближайший игрок"
+
+msgid "noiser_C x3 (alien noises)"
+msgstr "noiser_C ×3 (инопланетные шумы)"
+
+msgid "not blocked"
+msgstr "не заблокировано"
+
+msgid "not present"
+msgstr "отсутствует"
+
+msgid "now: %s"
+msgstr "сейчас %s"
+
+msgid "off"
+msgstr "выкл."
+
+msgid "offline"
+msgstr "офлайн"
+
+msgid "opening this menu"
+msgstr "открытие этого меню"
+
+msgid "other build"
+msgstr "другая сборка"
+
+msgid "otherwise. Works without any router setup. Always listed -- hide it"
+msgstr "иначе. Настройка роутера не нужна. Видно в списке. Скрыть можно "
+
+msgid "p2p"
+msgstr "p2p"
+
+msgid "password"
+msgstr "пароль"
+
+msgid "per-player false-enter scare"
+msgstr "ложный вход (личное событие)"
+
+msgid "per-player gray hallucination"
+msgstr "галлюцинация серого (личная)"
+
+msgid "per-player mannequin scare"
+msgstr "испуг с манекеном (личный)"
+
+msgid "per-player toe-stab scare"
+msgstr "испуг от укола в палец ноги (личный)"
+
+msgid "per-player vent scare"
+msgstr "испуг с вентиляцией (личный)"
+
+msgid "picnic signal (forceObjects)"
+msgstr "сигнал пикника (forceObjects)"
+
+msgid "pictures"
+msgstr "изображения"
+
+msgid "piramid signal (forceObjects)"
+msgstr "сигнал пирамиды (forceObjects)"
+
+msgid "pkt/s  %1$.0f in   %2$.0f out"
+msgstr "пак./с  %1$.0f вх.   %2$.0f исх."
+
+msgid "places the picnic props"
+msgstr "размещает предметы для пикника"
+
+msgid "push-to-talk"
+msgstr "голос по клавише"
+
+msgid "random player"
+msgstr "случайный игрок"
+
+msgid "read-only here"
+msgstr "здесь только просмотр"
+
+msgid "reason (shown in the Banned list)"
+msgstr "причина (в списке заблокированных)"
+
+msgid "red-sky ambience (mainGamemode.spawnRedSky)"
+msgstr "красное небо (mainGamemode.spawnRedSky)"
+
+msgid "removes the picnic props"
+msgstr "убирает предметы пикника"
+
+msgid "rep-gated"
+msgstr "зависит от репутации"
+
+msgid "rockThrower_C x3 (rocks at window)"
+msgstr "rockThrower_C ×3 (камни в окно)"
+
+msgid "save name"
+msgstr "название сохранения"
+
+msgid "say:"
+msgstr "сказать"
+
+msgid "shooting-star/meteor emitter (eff_shootingStar_rain)"
+msgstr "звездопад (eff_shootingStar_rain)"
+
+msgid "sleep/dream (trigger_bedEvent)"
+msgstr "сон и сновидение (trigger_bedEvent)"
+
+msgid "solar sky/light flash + boom"
+msgstr "солнечная вспышка и грохот"
+
+msgid "spawns alienJump_C"
+msgstr "создаёт alienJump_C"
+
+msgid "spawns arirBusterSpawner_C"
+msgstr "создаёт arirBusterSpawner_C"
+
+msgid "spawns arirTrasher_C"
+msgstr "создаёт arirTrasher_C"
+
+msgid "spawns begoExplosion_C x4"
+msgstr "создаёт begoExplosion_C x4"
+
+msgid "spawns event_vaccine_C"
+msgstr "создаёт event_vaccine_C"
+
+msgid "spawns hillRollerSpawner_C"
+msgstr "создаёт hillRollerSpawner_C"
+
+msgid "spawns kocker_C (vent banging)"
+msgstr "создаёт kocker_C (стук в вентиляции)"
+
+msgid "spawns morningUfo_C"
+msgstr "создаёт morningUfo_C"
+
+msgid "spawns npc_arirFollower_C"
+msgstr "создаёт npc_arirFollower_C"
+
+msgid "spawns oilStainSpawn_C x8"
+msgstr "создаёт oilStainSpawn_C x8"
+
+msgid "spawns prop_bombbox_C"
+msgstr "создаёт prop_bombbox_C"
+
+msgid "spawns prop_cookiebox_C (gift)"
+msgstr "создаёт prop_cookiebox_C (подарок)"
+
+msgid "spawns saltpile_C (salt heart)"
+msgstr "создаёт saltpile_C (соляное сердце)"
+
+msgid "spawns soltomiaCleaning_C"
+msgstr "создаёт soltomiaCleaning_C"
+
+msgid "spawns tentacleBallsFollower_C"
+msgstr "создаёт tentacleBallsFollower_C"
+
+msgid "spawns the dreambase + pivots"
+msgstr "создаёт базу сна и опорные точки"
+
+msgid "spawns the rozitBorg mothership"
+msgstr "создаёт материнский корабль rozitBorg"
+
+msgid "spawns ventCrawler_C"
+msgstr "создаёт ventCrawler_C"
+
+msgid "superEgger_C invasion"
+msgstr "нашествие superEgger_C"
+
+msgid "teleports the triggering player"
+msgstr "телепортирует инициатора события"
+
+msgid "terminal types commands (event_consoleWrite_C)"
+msgstr "терминал вводит команды (event_consoleWrite_C)"
+
+msgid "the 'peace' signal (forceObjects)"
+msgstr "сигнал «peace» (forceObjects)"
+
+msgid "the host"
+msgstr "хост"
+
+msgid "the player list"
+msgstr "список игроков"
+
+msgid "the profile is not loaded"
+msgstr "профиль не загружен"
+
+msgid "the server browser or Direct Connect. Not sure? Use AUTO."
+msgstr "списка серверов или прямого подключения. Сомневаешься? Выбери АВТО."
+
+msgid "the voice panel"
+msgstr "голосовая панель"
+
+msgid "thick rolling fog NOW (weatherFogController_C, 5-20 min)"
+msgstr "густой туман СЕЙЧАС (weatherFogController_C, 5–20 мин)"
+
+msgid "this device"
+msgstr "это устройство"
+
+msgid "this player"
+msgstr "этот игрок"
+
+msgid "trash props at doorways"
+msgstr "мусор в дверях"
+
+msgid "treehouse build stage 1"
+msgstr "домик на дереве, этап 1"
+
+msgid "treehouse build stage 2"
+msgstr "домик на дереве, этап 2"
+
+msgid "treehouse build stage 3"
+msgstr "домик на дереве, этап 3"
+
+msgid "treehouse build stage 4"
+msgstr "домик на дереве, этап 4"
+
+msgid "treehouse build stage 5 (final)"
+msgstr "домик на дереве, этап 5 (последний)"
+
+msgid "treehouse kidnapping (sleep -> teleport)"
+msgstr "похищение в домик (сон → телепорт)"
+
+msgid "trigger"
+msgstr "запуск"
+
+msgid "type a command -- 'help'"
+msgstr "введи команду или help"
+
+msgid "unk!"
+msgstr "неизв.!"
+
+msgid "unknown"
+msgstr "неизвестно"
+
+msgid "unlimited"
+msgstr "без ограничений"
+
+msgid "updated %ds ago"
+msgstr "обновлено %d с назад"
+
+msgid "updated just now"
+msgstr "только что обновлено"
+
+msgid "volume %.2fx"
+msgstr "громкость %.2f×"
+
+msgid "whispering"
+msgstr "шёпот"
+
+msgid "written by a build with another log format"
+msgstr "записано сборкой с другим форматом журнала"
+
+msgid "your name"
+msgstr "твоё имя"
+
+msgid "yourself"
+msgstr "ты"
+
+msgctxt "cremate"
+msgid "Send to the crematorium"
+msgstr "В крематорий"
+
+msgctxt "f1"
+msgid "Actions"
+msgstr "Действия"
+
+msgctxt "f1"
+msgid "Apply"
+msgstr "Применить"
+
+msgctxt "f1"
+msgid "Ban"
+msgstr "Заблокировать"
+
+msgctxt "f1"
+msgid "Ban..."
+msgstr "Заблокировать…"
+
+msgctxt "f1"
+msgid "Cancel"
+msgstr "Отмена"
+
+msgctxt "f1"
+msgid "Cremate"
+msgstr "Кремировать"
+
+msgctxt "f1"
+msgid "Go to them"
+msgstr "Перейти к игроку"
+
+msgctxt "f1"
+msgid "Kick"
+msgstr "Выгнать"
+
+msgctxt "f1"
+msgid "Kick..."
+msgstr "Выгнать…"
+
+msgctxt "f1"
+msgid "Off"
+msgstr "Выкл."
+
+msgctxt "f1"
+msgid "On"
+msgstr "Вкл."
+
+msgctxt "f1"
+msgid "Refresh"
+msgstr "Обновить"
+
+msgctxt "f1"
+msgid "Reset"
+msgstr "Сбросить"
+
+msgctxt "f1"
+msgid "Restore vitals"
+msgstr "Восстановить состояние"
+
+msgctxt "f1"
+msgid "Send to the crematorium"
+msgstr "В крематорий"
+
+msgctxt "f1"
+msgid "Send to the crematorium..."
+msgstr "В крематорий…"
+
+msgctxt "f1"
+msgid "Teleport to me"
+msgstr "Перенести ко мне"
+
+msgctxt "f1"
+msgid "Unban"
+msgstr "Разблокировать"
+
+msgctxt "f1"
+msgid "x"
+msgstr "x"
+
+msgctxt "hud"
+msgid "Ban"
+msgstr "Заблокировать"
+
+msgctxt "hud"
+msgid "Cancel"
+msgstr "Отмена"
+
+msgctxt "hud"
+msgid "Dismiss"
+msgstr "Закрыть"
+
+msgctxt "hud"
+msgid "Kick"
+msgstr "Выгнать"
+
+msgctxt "hud"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "server_browser"
+msgid "Back"
+msgstr "Назад"
+
+msgctxt "server_browser"
+msgid "Connect"
+msgstr "Подключиться"
+
+msgctxt "server_browser"
+msgid "Hide incompatible"
+msgstr "Скрыть несовместимые"
+
+msgctxt "server_browser"
+msgid "Hide locked"
+msgstr "Скрыть закрытые"
+
+msgctxt "server_browser"
+msgid "Join"
+msgstr "Войти"
+
+msgctxt "server_browser"
+msgid "OK"
+msgstr "OK"
+
+msgctxt "setting_value"
+msgid "off"
+msgstr "выкл."
+
+msgctxt "setting_value"
+msgid "on"
+msgstr "вкл."

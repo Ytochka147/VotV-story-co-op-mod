@@ -36,6 +36,8 @@ namespace StoryCoop {
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try{
+                LocaleCheck.Validate();
+                Launcher.LanguageSmokeTest(root);
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
                 const string head="[12:00:00] [INFO ] ";
@@ -79,6 +81,12 @@ namespace StoryCoop {
                 var kit=new Setup(copy);
                 kit.Prepare(Path.Combine(TrialStage.Original,"Game"),Console.WriteLine);
                 Check(kit.Installed,who);
+                var locale=Path.Combine(kit.Bin,"multivoid_locale");Plain(locale);
+                Directory.CreateDirectory(locale);
+                foreach(var f in new[]{"ru_RU.po","uk_UA.po","LICENSE-Multivoid.txt"}){
+                    var dst=Path.Combine(locale,f);
+                    if(!File.Exists(dst))File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Locales",f),dst);
+                }
             }
             run=Path.Combine(lab,"Runs",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
             Plain(run);Directory.CreateDirectory(run);
