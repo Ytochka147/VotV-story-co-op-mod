@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.ComponentModel;
 
 namespace StoryCoop {
-    // Only the b359 VCPI v1 envelope with inventory_wire version 3 is
+    // Only the b359/bg447 VCPI v1 envelope with inventory_wire version 3 is
     // supported. Its fixed trailer is valid:u8, xyz:f32[3], yaw:f32.
     // All item records, vitals, flags, yaw, nick and identity stay intact.
     internal sealed class GuestFix {
@@ -50,6 +50,27 @@ namespace StoryCoop {
             return Utf8.GetBytes(s.Remove(start+at*2,24).Insert(start+at*2,changes)
                 .Remove(Header.Length,16).Insert(Header.Length,Hash(b)));
         }
+#if TRIALS
+        internal static void TestPose(){
+            // A synthetic opaque payload with a v3 pose trailer. Never access a save.
+            var b=Enumerable.Range(1,96).Select(i=>(byte)i).ToArray();
+            b[0]=3;int at=b.Length-16;b[at-1]=1;
+            Buffer.BlockCopy(new float[]{100,200,300,42},0,b,at,16);
+            Func<byte[]> encode=()=>Utf8.GetBytes(Header+Hash(b)+"\",\"nick\":\"Pilot\",\"lastSeen\":0,\"blob\":\""+
+                BitConverter.ToString(b).Replace("-","").ToLowerInvariant()+"\"}\n");
+            var point=new PositionTracker.Point(510,-32,41);
+            byte[] original=encode(),changed=Revise(original,point);
+            Buffer.BlockCopy(new float[]{510,-32,41},0,b,at,12);
+            if(changed==null||!changed.SequenceEqual(encode())||Revise(changed,point)!=null)
+                throw new InvalidDataException("VCPI / position only");
+            var other=new PositionTracker.Point(60,40,30);
+            changed[Header.Length]=(byte)'X';
+            if(Revise(changed,other)!=null)throw new InvalidDataException("VCPI / checksum");
+            b[at-1]=0;if(Revise(encode(),other)!=null)throw new InvalidDataException("VCPI / invalid pose");
+            b[at-1]=1;b[0]=4;if(Revise(encode(),other)!=null)throw new InvalidDataException("VCPI / version");
+            Console.WriteLine("OK / VCPI position, unchanged inventory and yaw, checksum and version guards");
+        }
+#endif
         GuestFix(string name,string playerFile,FileInfo world,byte[] oldData,byte[] newData){
             slot="s_"+name;fileName=playerFile;
             worldStamp=world.LastWriteTimeUtc.Ticks;worldSize=world.Length;

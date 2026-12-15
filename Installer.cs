@@ -197,7 +197,7 @@ internal static class InstallATV {
             Copy(P(P(kit,"Launcher"),file),P(P(stage,"Source"),file));
         }
         foreach(string f in new[]{"ItemCheck.cs","Language.cs","Translations.cs"})Copy(P(kit,f),P(stage,@"Source\"+f));
-        foreach(string doc in new[]{"README.md","README_EN.md","README_UK.md","StoryCoop_ItemSync_EN.md","StoryCoop_ItemSync_UK.md"})
+        foreach(string doc in new[]{"README.md","ItemSources.tsv","README_EN.md","README_UK.md","StoryCoop_ItemSync_EN.md","StoryCoop_ItemSync_UK.md"})
             Copy(P(kit,doc),P(stage,doc));
         L.Save(stage,L.Index);
         Copy(P(kit,"StoryCoop_ItemSync_RU.md"),P(stage,"StoryCoop_ItemSync_RU.md"));
@@ -216,7 +216,7 @@ internal static class InstallATV {
         var verify=launcher.GetType("StoryCoop.AtvCheck",true).GetMethod("Prepare");
         verify.Invoke(null,new object[]{stage,vanilla,new Action<string>(Say)});
         Need(Sha(P(stage,Bin+@"\"+Dll))==Sha(P(stage,@"Payload\"+Dll)) &&
-             !File.Exists(P(stage,Bin+@"\"+Dll+".sig")),"Не совпадают копии мода.");
+             !File.Exists(P(stage,Bin+@"\"+Dll+".sig")),L.T("Не совпадают копии мода."));
         CheckGameIsClosed();
         BringPlayers();
         InstallLanguages(stage);
@@ -310,14 +310,33 @@ internal static class InstallATV {
         Say(msg);MessageBox.Show(msg,"StoryCoop ATV 1.2.1");
         return 0;
     }
-    [STAThread] static int Main(){
+    static int Offline(){
+        // Compile the actual installer payload with empty fixture manifests. No network or game.
+        string sandbox=P(Path.GetTempPath(),"storycoop-test-"+Guid.NewGuid().ToString("N"));
+        Need(!Directory.Exists(sandbox),sandbox);
+        Directory.CreateDirectory(sandbox);root=sandbox;
+        try{
+            stage=P(root,"atv-tmp-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stage);
+            Text(P(stage,@"Source\mods.txt"),"");Text(P(stage,@"Source\base.txt"),"");
+            Build();InstallLanguages(stage);
+            var app=Assembly.Load(File.ReadAllBytes(P(stage,"StoryCoop.exe")));
+            Need(app.GetManifestResourceNames().Contains("mods.txt")&&app.GetManifestResourceNames().Contains("base.txt"),"manifest");
+            app.GetType("StoryCoop.AtvCheck",true).GetMethod("SelfTest").Invoke(null,new object[]{stage});
+            Say("OK / installer layout, launcher build, embedded manifests and local language files");
+            return 0;
+        }finally{Cleanup();stage=null;Directory.Delete(sandbox,false);}
+    }
+    [STAThread] static int Main(string[] args){
         try{
             Console.OutputEncoding=Encoding.UTF8;
+            if(args.Length==1&&args[0]=="--selftest")return Offline();
             Application.EnableVisualStyles();
             if(!L.Choose())return 0;
             return Run();
         }catch(OperationCanceledException){return 2;}
         catch(Exception ex){
+            if(args.Contains("--selftest")){Console.Error.WriteLine(ex);return 1;}
             string msg=ex.GetBaseException().Message;
             if(ex is WebException)msg+=L.T("\r\nСкачай ZIP со страницы bg447-dev и положи рядом с Install.cmd под именем ")+Release;
             Say(msg);MessageBox.Show(msg,L.T("Установка остановлена"),MessageBoxButtons.OK,MessageBoxIcon.Warning);

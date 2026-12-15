@@ -3,6 +3,7 @@ using System.Collections.Generic;
 internal static partial class L {
     // Russian source, English, Ukrainian. Network keys never pass through this table.
     static readonly Dictionary<string,string[]> Texts=new Dictionary<string,string[]>{
+        {"Не совпадают копии мода.",new[]{"Mod copies do not match.","Копії мода не збігаються."}},
         {"Папка или файл перенаправлены. Выбери обычную установку. ",new[]{"This file or folder is redirected. Choose a regular installation. ","Файл або папку переспрямовано. Вибери звичайну інсталяцію. "}},
         {"Нет списка ",new[]{"Missing manifest ","Немає списку "}},
         {"Укажи свою распакованную StoryCoop 1.1 для VotV 0.9.0n",new[]{"Select your extracted StoryCoop 1.1 for VotV 0.9.0n","Вибери розпаковану StoryCoop 1.1 для VotV 0.9.0n"}},

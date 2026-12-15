@@ -10,9 +10,9 @@ if errorlevel 1 goto failed
 popd
 exit /b 0
 :compiler
-echo Missing .NET Framework 4.x compiler for 64-bit Windows.
+echo [ERROR] Windows x64 / .NET Framework 4.8 / csc.exe
 :failed
-echo Stopped. Check the message above.
+echo [!] StoryCoop / %errorlevel%
 pause
 popd
 exit /b 1
