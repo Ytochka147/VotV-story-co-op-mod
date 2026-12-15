@@ -1,0 +1,27 @@
+# Game installs, player data and test sessions stay local.
+Game/
+Profile/
+Reports/
+Backups/
+Payload/
+LabData/
+StoryCoop-ATV/
+Source/
+atv-tmp-*/
+*.sav*
+*.key
+*.log*
+*.zip
+*.dll
+*.pdb
+*.exe
+*.ini
+*.lock
+*.dmp
+*.pak
+*.sig
+preferences.txt
+language.txt
+bin/
+obj/
+.vs/
