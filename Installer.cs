@@ -11,7 +11,7 @@ internal static class Pack {
     const string Name="StoryCoop-1.3.0-Win64";
     static readonly string Kit=AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Shared={"ItemCheck.cs","Language.cs","Translations.cs","Decor.cs"};
-    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaSync","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
+    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaSync","MediaFetch","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
     static string P(string a,string b){return Path.Combine(a,b);}
     static void Check(bool ok,string detail){Dependencies.Require(ok,detail);}
     static void Run(string cwd,string path,string arguments){
@@ -22,7 +22,7 @@ internal static class Pack {
     }
     static void Compile(string stage,string target,string options,IEnumerable<string> names){
         string compiler=P(Environment.GetFolderPath(Environment.SpecialFolder.Windows),@"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
-        string flags="/nologo /codepage:65001 /optimize+ /platform:x64 /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll ";
+        string flags="/nologo /codepage:65001 /optimize+ /platform:x64 /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.IO.Compression.dll ";
         var files=String.Join(" ",names.Select(f=>"\""+P(Kit,f)+"\""));
         Run(stage,compiler,flags+options+" /out:"+target+" "+files);
     }

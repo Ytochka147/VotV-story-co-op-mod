@@ -11,9 +11,9 @@ Pack.exe --selftest
 if errorlevel 1 exit /b 1
 CheckItems.exe --selftest
 if errorlevel 1 exit /b 1
-"%CSC%" /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll /define:STORYCOOP /main:StoryCoop.Program /out:LauncherCheck.exe Launcher\*.cs ItemCheck.cs Language.cs Translations.cs Decor.cs
+"%CSC%" /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /define:STORYCOOP /main:StoryCoop.Program /out:LauncherCheck.exe Launcher\*.cs ItemCheck.cs Language.cs Translations.cs Decor.cs
 if errorlevel 1 exit /b 1
-"%CSC%" /nologo /target:exe /platform:x64 /codepage:65001 /optimize+ /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll /define:STORYCOOP,TRIALS /main:StoryCoop.LocalTrials /out:TestCoop.exe Launcher\*.cs Tests\*.cs ItemCheck.cs Language.cs Translations.cs Decor.cs
+"%CSC%" /nologo /target:exe /platform:x64 /codepage:65001 /optimize+ /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /define:STORYCOOP,TRIALS /main:StoryCoop.LocalTrials /out:TestCoop.exe Launcher\*.cs Tests\*.cs ItemCheck.cs Language.cs Translations.cs Decor.cs
 if errorlevel 1 exit /b 1
 TestCoop.exe --selftest
 if errorlevel 1 exit /b 1

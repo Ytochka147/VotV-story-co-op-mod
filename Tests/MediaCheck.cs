@@ -90,6 +90,10 @@ namespace StoryCoop {
         internal static void Run(string temp){
             string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
+                foreach(var u in new[]{"https://youtu.be/abcd1234_ab?si=123","https://www.youtube.com/watch?x=a&v=abcd1234_ab","https://m.youtube.com/shorts/abcd1234_ab"})
+                    Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
+                foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
+                    Assert(MediaFetch.Parse(u)==null,"unexpected URL");
                 var a=Path.Combine(root,"host");var b=Path.Combine(root,"guest");
                 Seed(a,false);Seed(b,true);
                 var orig=MediaFiles.Digest(Path.Combine(a,"flags","Sample.png"));
@@ -114,7 +118,15 @@ namespace StoryCoop {
                     var one=MediaFiles.Scan(a,null);var two=MediaFiles.Scan(remote,null);
                     Assert(MediaFiles.Manifest(one)==MediaFiles.Manifest(two),"file identities after merge");
                     using(var h=Render(a))using(var g=Render(remote)){
-                        Assert(Compare(h,g)==0&&h.GetPixel(70,98)!=h.GetPixel(268,98),"visual comparison");
+                        int difference=Compare(h,g);
+                        Assert(difference==0,"different pixels "+difference);
+                        int left=0,right=0;
+                        for(int x=0;x<198;x++)for(int y=0;y<200;y++){
+                            var l=h.GetPixel(x,y);var r=h.GetPixel(x+198,y);
+                            if(l.G>l.R+40)left++;
+                            if(r.R>r.G+40)right++;
+                        }
+                        Assert(left>3000&&right>3000,"missing texture colors "+left+"/"+right);
                         Evidence(h,g);
                         string texture=Directory.GetFiles(Path.Combine(remote,"meshes","printer","Box"),"*.png").Single();
                         File.Copy(Path.Combine(b,"posters","Sample.png"),texture,true);
