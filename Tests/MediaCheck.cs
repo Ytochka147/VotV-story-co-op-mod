@@ -12,6 +12,22 @@ using System.Collections.Generic;
 namespace StoryCoop {
     internal static class MediaCheck {
         static void Assert(bool ok,string detail){if(!ok)throw new InvalidDataException("Media: "+detail);}
+        internal static void LiveFixture(string hostDir,string input,string cache,out string cabinet){
+            Seed(hostDir,false);Seed(input,true);
+            string baseDir=Path.Combine(input,"meshes","printer");
+            string model=MediaFiles.Folder(Path.Combine(baseDir,"mvtest"));
+            foreach(string ext in new[]{"obj","mtl"})
+                File.WriteAllText(Path.Combine(model,"mvtest."+ext),File.ReadAllText(Path.Combine(baseDir,"Box","Box."+ext)).Replace("Box","mvtest"));
+            File.Copy(Path.Combine(baseDir,"Box","diffuse_Box.png"),Path.Combine(model,"diffuse_mvtest.png"));
+            var key=Invitation.NewSecret();
+            using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
+            using(var g=new MediaSync{Cache=cache}){
+                h.Start("127.0.0.1",key,0);
+                g.Join("127.0.0.1",key,h.BoundPort,input,null);
+                cabinet=g.Active;
+                Assert(MediaFiles.Manifest(MediaFiles.Scan(hostDir,null))==MediaFiles.Manifest(MediaFiles.Scan(cabinet,null)),"live models");
+            }
+        }
         static void Seed(string dir,bool guest){
             MediaFiles.Library(dir);
             var model=MediaFiles.Folder(Path.Combine(dir,"meshes","printer","Box"));
@@ -94,6 +110,13 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
+                string rendered;
+                LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
+                Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");
+                Console.WriteLine("OK / printer test data from guest in separate runtime folders");
+                var invite=new Invitation{Address="127.0.0.1",HostKey="gen:"+new string('a',64),HostRest=true,Content=true,Secret=Invitation.NewSecret()};
+                var parsed=Invitation.Decode(invite.Encode());
+                Assert(parsed.Content&&parsed.HostRest&&parsed.Secret==invite.Secret,"content code");
                 var a=Path.Combine(root,"host");var b=Path.Combine(root,"guest");
                 Seed(a,false);Seed(b,true);
                 var orig=MediaFiles.Digest(Path.Combine(a,"flags","Sample.png"));

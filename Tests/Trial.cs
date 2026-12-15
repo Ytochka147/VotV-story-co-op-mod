@@ -8,6 +8,7 @@ namespace StoryCoop {
         Trial(string id,string[] title,string env,string value,string tag,int mask,int seconds){
             Id=id;Title=title;Env=env;Value=value;Tag=tag;Mask=mask;Seconds=seconds;
         }
+        internal static readonly Trial FreshPrinter=new Trial("printer",new[]{"3D-принтер • копия гостя","Printer • guest copy","3D-принтер • копія гостя"},"PRINTER_DRILL","host-print","printer-drill",1,430);
         public static readonly Trial[] List={
             new Trial("put",new[]{"Ковёр • гость раскладывает из руки","Rug • guest places from hand","Килим • гість розкладає з руки"},"BUILDING_LAID_DRILL","put","building-laid",2,360),
             new Trial("take",new[]{"Ковёр • гость сворачивает ковёр хоста","Rug • guest picks up host rug","Килим • гість згортає килим хоста"},"BUILDING_LAID_DRILL","take","building-laid",2,360),

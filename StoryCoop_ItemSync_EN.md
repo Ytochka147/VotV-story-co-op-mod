@@ -2,7 +2,7 @@
 
 # Item synchronisation
 
-StoryCoop 1.3.0 · VotV 0.9.0n · b359 compared with bg447-dev · 15 December 2026
+StoryCoop 1.4.0 · VotV 0.9.0n · b359 compared with bg447-dev · 15 December 2026
 
 bg447 handles guest placement requests and reports the final positions of resting items. These paths are missing in b359. Confirm the outcome on two screens. Windows build checks cover the tools and synthetic messages. They cannot establish that both players saw a rug.
 

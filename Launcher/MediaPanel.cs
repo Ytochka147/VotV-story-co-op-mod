@@ -22,7 +22,7 @@ namespace StoryCoop {
                     share.Active=Path.Combine(setup.Root,"SharedAssets");
                     var input=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VotV","Assets");
                     string profile=Path.Combine(setup.Root,"Profile","Assets");
-                    if(Directory.Exists(profile)&&MediaFiles.Scan(profile,null).Count>0)input=profile;
+                    if(Directory.Exists(profile)&&MediaFiles.Dirs.Any(d=>Directory.Exists(Path.Combine(profile,d))))input=profile;
                     using(var choice=new ContentChoice(share.Active,input)){
                         if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
                         input=choice.Source;share.AllowGuest=choice.Receive;

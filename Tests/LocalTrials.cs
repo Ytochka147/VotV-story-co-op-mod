@@ -97,6 +97,7 @@ namespace StoryCoop {
                 Directory.Delete(root,false);
             }
         }
+        static string originalGame,hostDir,guestDir;
         static void PrepareLab(){
             lab=Path.Combine(TrialStage.Original,"LabData");Plain(lab);
             string marker=Path.Combine(lab,"StoryCoop.lab");
@@ -105,7 +106,7 @@ namespace StoryCoop {
             foreach(var who in new[]{"Host","Guest"}){
                 string copy=Path.Combine(lab,who);Plain(copy);
                 var kit=new Setup(copy);
-                kit.Prepare(Path.Combine(TrialStage.Original,"Game"),Console.WriteLine);
+                kit.Prepare(originalGame??Path.Combine(TrialStage.Original,"Game"),Console.WriteLine);
                 Check(kit.Installed,who);
                 var locale=Path.Combine(kit.Bin,"multivoid_locale");Plain(locale);
                 Directory.CreateDirectory(locale);
@@ -154,6 +155,18 @@ namespace StoryCoop {
                             if((File.GetAttributes(guardPath)&FileAttributes.ReparsePoint)!=0)throw new IOException(guardPath);
                             File.Move(guardPath,Path.Combine(Path.GetDirectoryName(markers),"UE4SS-before.log"));
                         }
+                    }
+                }
+                if(t==Trial.FreshPrinter){
+                    env["VOTVCOOP_RIG_ASSET_FOLDER"]=host?hostDir:guestDir;
+                    env["VOTVCOOP_CONTENT_CUSTOM"]="all";
+                    env["VOTVCOOP_NEW_GAME_RULES"]="customContent=1";
+                    if(host){
+                        env["VOTVCOOP_SCENARIO"]="play";env["VOTVCOOP_NET_ROLE"]="host";
+                        env["VOTVCOOP_FRESH"]="1";env["VOTVCOOP_SAVE"]="s_StoryCoopLab";
+                        env["VOTVCOOP_NET_MASTERS"]="Local=127.0.0.1:44783";env["VOTVCOOP_NET_TOPOLOGY"]="lan";
+                        env["VOTVCOOP_NET_PORT"]=Invitation.Port.ToString();env["VOTVCOOP_NET_LOBBY_LOCKED"]="1";
+                        env["VOTVCOOP_NET_LOBBY_PASSWORD"]=session.Secret;env["VOTVCOOP_CLIENT_PARK_REST"]="1";
                     }
                 }
                 if(t.Env=="PICTURE_DRILL"){
@@ -207,7 +220,12 @@ namespace StoryCoop {
             string dir=Path.Combine(run,t.Id),markers=Path.Combine(dir,"Marks");
             Directory.CreateDirectory(markers);
             var h=new Session{Root=Path.Combine(dir,"Host"),Mode=Route.Continue,Nick="LabHost",Windowed=true,HostRest=parked};
-            h.Slot=CopyWorld(h.Root);
+            if(t==Trial.FreshPrinter){
+                h.Mode=Route.Menu;
+                hostDir=Path.Combine(run,"Library");
+                MediaCheck.LiveFixture(hostDir,Path.Combine(run,"Input"),Path.Combine(run,"Cache"),out guestDir);
+                Console.WriteLine("OK / guest model transferred and verified in two asset folders");
+            }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true;
             try{
                 a.Start(h,t,markers,true);
@@ -240,6 +258,21 @@ namespace StoryCoop {
                 if(args.Length==1&&args[0]=="--selftest"){Offline();return 0;}
                 Application.EnableVisualStyles();if(!L.Choose())return 0;
                 string home=AppDomain.CurrentDomain.BaseDirectory;
+                if(MessageBox.Show(T("Проверить передачу и печать модели в двух окнах VotV? Понадобится оригинальная игра и 18 ГБ. Будут созданы отдельные тестовые профили. «Нет» — обычные тесты.",
+                    "Test transfer and printing in two VotV windows? Requires the original game and 18 GB. Uses fresh test profiles. No opens the regular tests.",
+                    "Перевірити передачу й друк у двох вікнах VotV? Потрібна оригінальна гра і 18 ГБ. Будуть створені окремі тестові профілі. «Ні» — звичайні тести."),
+                    "StoryCoop / 3D",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes){
+                    TrialStage.Original=home;
+                    Check(Process.GetProcessesByName("VotV-Win64-Shipping").Length==0,"Close VotV");
+                    originalGame=Path.GetDirectoryName(Pick(home,"VotV 0.9.0n / VotV.exe","VotV|VotV.exe"));
+                    parked=true;
+                    using(var guard=new FileStream(Path.Combine(home,"launcher.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+                        PrepareLab();
+                        bool passed=Round(Trial.FreshPrinter);
+                        MessageBox.Show((passed?"PASS":"INCOMPLETE / FAIL")+"\n"+run,"StoryCoop / 3D");
+                        return passed?0:2;
+                    }
+                }
                 string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.4.0.exe");
                 string folder=TrialStage.Original=Path.GetDirectoryName(exe);Plain(folder);
                 Check(File.ReadAllText(Path.Combine(folder,@"Game\StoryCoop.install"))=="StoryCoop/0.9.0n/bg447/ATV1","StoryCoop ATV bg447");
@@ -266,7 +299,8 @@ namespace StoryCoop {
                     Console.WriteLine(run);return all&&!cancel?0:2;
                 }
             }catch(OperationCanceledException){return 0;}
-            catch(Exception e){Console.Error.WriteLine(e);return 1;}
+            catch(Exception e){if(args.Length==0)MessageBox.Show(e.Message,"StoryCoop / TestCoop");Console.Error.WriteLine(e);return 1;}
+
         }
     }
 }
