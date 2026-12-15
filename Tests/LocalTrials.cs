@@ -19,7 +19,7 @@ namespace StoryCoop {
     internal static class LocalTrials {
         static volatile bool cancel;
         static string lab,run,world;
-        static bool parked;
+        static bool parked,capture;
         static string T(string ru,string en,string uk){return new[]{ru,en,uk}[L.Index];}
         static void Check(bool valid,string context){if(!valid)throw new InvalidDataException(context);}
         static string Pick(string dir,string title,string mask){
@@ -66,7 +66,8 @@ namespace StoryCoop {
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
                 const string head="[12:00:00] [INFO ] ";
-                foreach(var test in Trial.List){
+                const string hash="af23456789abcdef", stamp="printer_models: 'mvtest' is 3 file(s), hash ";
+                foreach(var test in Trial.List.Concat(Trial.Live)){
                     var v=new Verdict(test);
                     v.Take(1,head+"chat: rig: VERDICT "+test.Tag+" PASS");
                     v.Take(1,head+"rig: READY peer-world-ready slot=1");
@@ -85,12 +86,22 @@ namespace StoryCoop {
                         if(test.Mask==3&&side==1)Check(!v.Complete,test.Id);
                         v.Take(3-side,head+"chat: "+msg);
                     }
+                    if(test.IsPrint){
+                        v.ModelHash=hash;
+                        v.Take(1,head+stamp+hash);v.Take(2,head+"chat: "+stamp+hash);
+                        Check(!v.Complete,test.Id+" needs both hashes");
+                        v.Take(2,head+stamp+hash);
+                    }
                     Check(v.Complete,test.Id);
                     v.GuestReady=false;Check(!v.Complete,test.Id);
                 }
+                var different=new Verdict(Trial.GuestPrint){ModelHash=hash};
+                different.Take(1,head+stamp+new string('1',16));Check(different.Stop=="FAIL","unexpected print");
+                var wrong=new Verdict(Trial.Tv){GuestReady=true,WorldReady=true};
+                wrong.Take(2,head+"rig: VERDICT media-tv PASS");Check(!wrong.Complete,"wrong judge");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
                 Check(fail.Stop=="FAIL","FAIL");
-                Console.WriteLine("OK / 3 languages / "+Trial.List.Length+" verdict parsers / no game started");
+                Console.WriteLine("OK / 3 languages / "+(Trial.List.Length+Trial.Live.Length)+" verdict parsers / no game started");
             }finally{
                 string empty=Path.Combine(root,"Profile");
                 if(Directory.Exists(empty))Directory.Delete(empty,false);
@@ -115,7 +126,7 @@ namespace StoryCoop {
                     if(!File.Exists(dst))File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Locales",f),dst);
                 }
             }
-            run=Path.Combine(lab,"Runs",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
+            run=Path.Combine(lab,"Runs",DateTime.Now.ToString("yyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
             Plain(run);Directory.CreateDirectory(run);
             Console.WriteLine(run);
         }
@@ -157,7 +168,7 @@ namespace StoryCoop {
                         }
                     }
                 }
-                if(t==Trial.FreshPrinter){
+                if(t.IsLive){
                     env["VOTVCOOP_RIG_ASSET_FOLDER"]=host?hostDir:guestDir;
                     env["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     env["VOTVCOOP_NEW_GAME_RULES"]="customContent=1";
@@ -220,13 +231,14 @@ namespace StoryCoop {
             string dir=Path.Combine(run,t.Id),markers=Path.Combine(dir,"Marks");
             Directory.CreateDirectory(markers);
             var h=new Session{Root=Path.Combine(dir,"Host"),Mode=Route.Continue,Nick="LabHost",Windowed=true,HostRest=parked};
-            if(t==Trial.FreshPrinter){
+            if(t.IsLive){
                 h.Mode=Route.Menu;
-                hostDir=Path.Combine(run,"Library");
-                MediaCheck.LiveFixture(hostDir,Path.Combine(run,"Input"),Path.Combine(run,"Cache"),out guestDir);
+                hostDir=Path.Combine(dir,"H");
+                MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir);
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
-            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true;
+            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false;
+            if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
             try{
                 a.Start(h,t,markers,true);
                 var clock=Stopwatch.StartNew();
@@ -239,6 +251,8 @@ namespace StoryCoop {
                         b.Start(g,t,markers,false);
                     }else if(b.Game==null&&clock.Elapsed.TotalSeconds>180)break;
                 }
+                if(t.IsLive&&capture&&!cancel&&result.WorldReady&&result.GuestReady)
+                    pair=LiveCheck.Save(a.Game,b.Game,dir);
             }finally{
                 try{closed=b.Close();}finally{closed=a.Close()&&closed;}
             }
@@ -246,6 +260,8 @@ namespace StoryCoop {
             string outcome=result.Stop??(!cancel&&result.Complete?"PASS":"INCOMPLETE");
             string row=String.Format("{0}  {1}  host={2}  joined={3}  world={4}  judges={5}/{6}  parked={7}  closed={8}",
                 t.Id,outcome,result.HostReady,result.GuestReady,result.WorldReady,result.Passed,t.Mask,parked,closed);
+            if(t.IsPrint)row+="  modelHost="+((result.ModelBits&1)!=0)+"  modelGuest="+((result.ModelBits&2)!=0);
+            if(t.IsLive)row+="  frames="+(!capture?"disabled":pair?"Views.png":"unavailable");
             Console.WriteLine(row);File.AppendAllText(Path.Combine(run,"Results.txt"),row+Environment.NewLine,Encoding.UTF8);
             if(a.Log!=null)CheckItems.Summary(dir,a.Log,"host");
             if(b.Log!=null)CheckItems.Summary(dir,b.Log,"guest");
@@ -258,19 +274,25 @@ namespace StoryCoop {
                 if(args.Length==1&&args[0]=="--selftest"){Offline();return 0;}
                 Application.EnableVisualStyles();if(!L.Choose())return 0;
                 string home=AppDomain.CurrentDomain.BaseDirectory;
-                if(MessageBox.Show(T("Проверить передачу и печать модели в двух окнах VotV? Понадобится оригинальная игра и 18 ГБ. Будут созданы отдельные тестовые профили. «Нет» — обычные тесты.",
-                    "Test transfer and printing in two VotV windows? Requires the original game and 18 GB. Uses fresh test profiles. No opens the regular tests.",
-                    "Перевірити передачу й друк у двох вікнах VotV? Потрібна оригінальна гра і 18 ГБ. Будуть створені окремі тестові профілі. «Ні» — звичайні тести."),
-                    "StoryCoop / 3D",MessageBoxButtons.YesNo,MessageBoxIcon.Question)==DialogResult.Yes){
+                Trial[] live=LiveCheck.Choose(out capture);
+                if(live==null)return 0;
+                if(live.Length>0){
                     TrialStage.Original=home;
                     Check(Process.GetProcessesByName("VotV-Win64-Shipping").Length==0,"Close VotV");
                     originalGame=Path.GetDirectoryName(Pick(home,"VotV 0.9.0n / VotV.exe","VotV|VotV.exe"));
                     parked=true;
                     using(var guard=new FileStream(Path.Combine(home,"launcher.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
                         PrepareLab();
-                        bool passed=Round(Trial.FreshPrinter);
-                        MessageBox.Show((passed?"PASS":"INCOMPLETE / FAIL")+"\n"+run,"StoryCoop / 3D");
-                        return passed?0:2;
+                        Console.CancelKeyPress+=delegate(object sender,ConsoleCancelEventArgs e){cancel=true;e.Cancel=true;};
+                        bool passed=true;
+                        foreach(var test in live){if(cancel)break;if(!Round(test))passed=false;}
+                        string log=Path.Combine(run,"Results.txt");
+                        string detail=File.Exists(log)?File.ReadAllText(log):"";
+                        string title=passed&&!cancel?"PASS":"INCOMPLETE / FAIL";
+                        if(capture&&detail.Contains("frames=unavailable"))
+                            title+="  /  "+T("Сравнение кадров неполное","Frame comparison incomplete","Порівняння кадрів неповне");
+                        MessageBox.Show(title+"\n\n"+detail+"\n"+run,"StoryCoop / TestCoop");
+                        return passed&&!cancel?0:2;
                     }
                 }
                 string exe=Pick(home,T("Выбери лаунчер ATV","Select the ATV launcher","Вибери лаунчер ATV"),"StoryCoop ATV|StoryCoop.exe;StoryCoop_1.4.0.exe");

@@ -13,11 +13,11 @@ namespace StoryCoop {
     internal static class MediaCheck {
         static void Assert(bool ok,string detail){if(!ok)throw new InvalidDataException("Media: "+detail);}
         internal static void LiveFixture(string hostDir,string input,string cache,out string cabinet){
-            Seed(hostDir,false);Seed(input,true);
+            Seed(hostDir,false);Seed(input,true);LiveCheck.AddMedia(hostDir,input);
             string baseDir=Path.Combine(input,"meshes","printer");
             string model=MediaFiles.Folder(Path.Combine(baseDir,"mvtest"));
-            foreach(string ext in new[]{"obj","mtl"})
-                File.WriteAllText(Path.Combine(model,"mvtest."+ext),File.ReadAllText(Path.Combine(baseDir,"Box","Box."+ext)).Replace("Box","mvtest"));
+            File.WriteAllText(Path.Combine(model,"mvtest.obj"),LiveCheck.Cube());
+            File.WriteAllText(Path.Combine(model,"mvtest.mtl"),File.ReadAllText(Path.Combine(baseDir,"Box","Box.mtl")).Replace("Box","mvtest"));
             File.Copy(Path.Combine(baseDir,"Box","diffuse_Box.png"),Path.Combine(model,"diffuse_mvtest.png"));
             var key=Invitation.NewSecret();
             using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
@@ -25,6 +25,8 @@ namespace StoryCoop {
                 h.Start("127.0.0.1",key,0);
                 g.Join("127.0.0.1",key,h.BoundPort,input,null);
                 cabinet=g.Active;
+                LiveCheck.VerifyMedia(hostDir,cabinet);
+                Assert(LiveCheck.ModelHash(input)==LiveCheck.ModelHash(hostDir)&&LiveCheck.ModelHash(input)==LiveCheck.ModelHash(cabinet),"printer identity");
                 Assert(MediaFiles.Manifest(MediaFiles.Scan(hostDir,null))==MediaFiles.Manifest(MediaFiles.Scan(cabinet,null)),"live models");
             }
         }
@@ -114,6 +116,13 @@ namespace StoryCoop {
                 LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
                 Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");
                 Console.WriteLine("OK / printer test data from guest in separate runtime folders");
+                using(var blank=new Bitmap(96,96))
+                using(var test=new Bitmap(Path.Combine(rendered,"meshes","printer","mvtest","diffuse_mvtest.png")))
+                using(var pair=LiveCheck.Pair(blank,test)){
+                    Assert(!LiveCheck.VisibleImage(blank)&&LiveCheck.VisibleImage(test),"black frame rejected");
+                    Assert(pair.Width==198&&pair.Height==138&&pair.GetPixel(112,52)==test.GetPixel(10,10),"frame layout");
+                    Console.WriteLine("OK / screenshot layout and blank rejection / synthetic frames only");
+                }
                 var invite=new Invitation{Address="127.0.0.1",HostKey="gen:"+new string('a',64),HostRest=true,Content=true,Secret=Invitation.NewSecret()};
                 var parsed=Invitation.Decode(invite.Encode());
                 Assert(parsed.Content&&parsed.HostRest&&parsed.Secret==invite.Secret,"content code");

@@ -62,8 +62,16 @@ internal static class Pack {
         var files=Shared.Concat(MainFiles.Select(f=>@"Launcher\"+f+".cs"));
         Compile(stage,"StoryCoop.exe",@"/target:winexe /define:STORYCOOP /main:StoryCoop.Program /resource:Source\base.txt,base.txt /resource:Source\mods.txt,mods.txt",files);
         Compile(stage,"CheckItems.exe","/target:exe",Shared);
-        Compile(stage,"TestCoop.exe","/target:exe /define:STORYCOOP,TRIALS /main:StoryCoop.LocalTrials",
-            files.Concat(new[]{@"Tests\LocaleCheck.cs",@"Tests\Trial.cs",@"Tests\LocalTrials.cs",@"Tests\InstallCheck.cs",@"Tests\MediaCheck.cs"}));
+        string testFlags="/target:exe /define:STORYCOOP,TRIALS /main:StoryCoop.LocalTrials";
+        if(Directory.Exists(P(Kit,"FixtureMedia"))){
+            foreach(var name in new[]{"sc1.mp4","sc2.mp4","sc1.mp3","sc2.mp3"}){
+                string path=P(P(Kit,"FixtureMedia"),name);
+                Check(File.Exists(path)&&new FileInfo(path).Length<10000000,"Missing fixture "+name);
+                testFlags+=" /resource:\""+path+"\","+name;
+            }
+        }
+        Compile(stage,"TestCoop.exe",testFlags,
+            files.Concat(new[]{@"Tests\LocaleCheck.cs",@"Tests\Trial.cs",@"Tests\LocalTrials.cs",@"Tests\InstallCheck.cs",@"Tests\MediaCheck.cs",@"Tests\LiveCheck.cs"}));
         var entries=Directory.GetFiles(stage,"*",SearchOption.AllDirectories);
         Verify(stage);
         Check(entries.Length==Directory.GetFiles(stage,"*",SearchOption.AllDirectories).Length,"Tests left extra files");

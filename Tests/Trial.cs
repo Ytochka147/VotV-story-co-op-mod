@@ -9,6 +9,13 @@ namespace StoryCoop {
             Id=id;Title=title;Env=env;Value=value;Tag=tag;Mask=mask;Seconds=seconds;
         }
         internal static readonly Trial FreshPrinter=new Trial("printer",new[]{"3D-принтер • копия гостя","Printer • guest copy","3D-принтер • копія гостя"},"PRINTER_DRILL","host-print","printer-drill",1,430);
+        internal static readonly Trial GuestPrint=new Trial("guest-print",new[]{"3D-принтер • запуск гостем","Printer • guest starts job","3D-принтер • друк гостем"},"PRINTER_DRILL","client-print","printer-drill",1,500);
+        internal static readonly Trial Picture=new Trial("pictures",new[]{"Плакаты, ковры, флаги и рамки","Posters, rugs, flags and frames","Плакати, килими, прапори та рамки"},"PICTURE_DRILL","cross","picture-cross",2,550);
+        internal static readonly Trial Tv=new Trial("tv",new[]{"Телевизор • каналы и время","TV • channels and playback time","Телевізор • канали й час"},"MEDIA_DEVICE_DRILL","tv","media-tv",1,600);
+        internal static readonly Trial Radio=new Trial("radio",new[]{"Радио • дорожки и пауза","Radio • tracks and pause","Радіо • записи й пауза"},"MEDIA_DEVICE_DRILL","radio","media-radio",1,600);
+        internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio};
+        internal bool IsLive {get{return Array.IndexOf(Live,this)>=0;}}
+        internal bool IsPrint {get{return Env=="PRINTER_DRILL";}}
         public static readonly Trial[] List={
             new Trial("put",new[]{"Ковёр • гость раскладывает из руки","Rug • guest places from hand","Килим • гість розкладає з руки"},"BUILDING_LAID_DRILL","put","building-laid",2,360),
             new Trial("take",new[]{"Ковёр • гость сворачивает ковёр хоста","Rug • guest picks up host rug","Килим • гість згортає килим хоста"},"BUILDING_LAID_DRILL","take","building-laid",2,360),
@@ -49,11 +56,12 @@ namespace StoryCoop {
     internal sealed class Verdict {
         public bool HostReady,Listening,GuestReady,WorldReady;
         public string Key;
-        public int Passed;
+        public int Passed,ModelBits;
+        public string ModelHash;
         public string Stop;
         readonly Trial t;
         public Verdict(Trial test){t=test;}
-        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask;}}
+        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.IsPrint||ModelBits==3);}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
         // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
         // attachment, multiple seated and standing observations and a collision/drift check.
@@ -107,6 +115,13 @@ namespace StoryCoop {
         public void Take(int side,string line){
             var m=Head.Match(line);if(!m.Success)return;
             string body=m.Groups[1].Value;
+            if(t.IsPrint){
+                var match=Regex.Match(body,@"\Aprinter_models: 'mvtest' is \d+ file\(s\), hash ([a-f0-9]{16})\z");
+                if(match.Success){
+                    if(match.Groups[1].Value==ModelHash)ModelBits|=side;
+                    else Stop="FAIL";
+                }
+            }
             if(side==1){
                 var id=Regex.Match(body,@"^(?:peer_)?identity: .*?\bdial=(gen:[a-f0-9]{64})\b");
                 if(id.Success)Key=id.Groups[1].Value;

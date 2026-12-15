@@ -28,3 +28,4 @@ obj/
 !Runtime/UE4SS-settings.ini
 Dist/
 storycoop-build-*/
+/FixtureMedia/

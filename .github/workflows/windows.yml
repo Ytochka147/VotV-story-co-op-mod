@@ -10,6 +10,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Generate and decode all four local VotV media samples
+        shell: pwsh
+        run: ./Build/Make-Fixtures.ps1
       - name: Compile and test a standalone Windows package
         shell: cmd
         run: call Build.cmd
