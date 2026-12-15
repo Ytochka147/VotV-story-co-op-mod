@@ -32,6 +32,31 @@ namespace StoryCoop {
             for(var p=new DirectoryInfo(path);p!=null;p=p.Parent)
                 if(p.Exists&&(p.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException(p.FullName);
         }
+        static void CheckSeating(Trial test,Verdict v,string head){
+            string cls="prop_sit"+test.Id+"_C";
+            string check="[Lua] [StorySeat] check "+cls.ToLowerInvariant()+" samples=8 pose=1 collision=0 drift_mm=3";
+            v.Take(1,head+"rig: VERDICT "+test.Tag+" PASS");v.Take(2,head+"rig: VERDICT "+test.Tag+" PASS");
+            Check(!v.Complete&&v.Passed==0,test.Id);
+            v.Take(2,head+"[SIT] client: SEATED on "+cls);
+            v.Take(1,head+"chair_seat: HOST slot 1 sits on chair eid=123 seat 2");
+            v.Take(1,head+"puppet_seat: slot 1 seated on chair:123 (attached)");
+            foreach(int sec in new[]{46,48})v.Take(1,head+"[SIT] host t="+sec+": client body (0,1,2) seatPose 1");
+            v.Take(2,head+"[SIT] client: unsit ran=1");
+            v.Take(1,head+"chair_seat: HOST slot 1 got up from chair eid=123");
+            v.Take(1,head+"puppet_seat: slot 1 released (detached)");
+            foreach(int sec in new[]{76,78})v.Take(1,head+"[SIT] host t="+sec+": client body (0,1,2) seatPose 0");
+            Check(!v.Complete,test.Id+" missing collision checks");
+            v.Guard(check);v.Guard("[Lua] [StorySeat] released");Check(v.Complete,test.Id+" exit");
+            foreach(string bad in new[]{check.Replace("pose=1","pose=0"),check.Replace("collision=0","collision=1"),check.Replace("mm=3","mm=51")}){
+                var fail=new Verdict(test);fail.Guard(bad);Check(fail.Stop=="FAIL",test.Id);
+            }
+            var bug=new Verdict(test);
+            bug.Take(1,head+"chair_seat: HOST slot 1 sits on chair eid=123 seat 2");
+            bug.Take(1,head+"puppet_seat: slot 1 seated on chair:123 (attached)");
+            bug.Take(2,head+"[SIT] client: SEATED on "+cls);
+            bug.Take(1,head+"[SIT] host t=48: client body (0,1,2) seatPose 0");
+            Check(bug.Stop=="FAIL",test.Id+" host standing while guest sits");
+        }
         static void Offline(){
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -47,6 +72,7 @@ namespace StoryCoop {
                     v.Take(1,head+"rig: READY peer-world-ready slot=1");
                     v.Take(2,head+"rig: READY joined");
                     Check(!v.Complete&&v.Passed==0,test.Id);
+                    if(test.Seating){CheckSeating(test,v,head);continue;}
                     for(int side=1;side<=2;side++){
                         if((side&test.Mask)==0)continue;
                         string who=side==1?"host":"client";
@@ -107,7 +133,7 @@ namespace StoryCoop {
         sealed class Peer {
             public string Log;
             public Process Game;
-            long offset;string partial="";
+            long offset,guardPos;string partial="",guardPath,guardPartial="";
             public void Start(Session session,Trial t,string markers,bool host){
                 var psi=session.Prepare();
                 string kind=host?"Host":"Guest";
@@ -120,6 +146,22 @@ namespace StoryCoop {
                 env["VOTVCOOP_LOG"]=leaf;
                 env["VOTVCOOP_CAN_DIR"]=markers;
                 env["VOTVCOOP_"+t.Env]=t.Value;
+                if(t.Seating){
+                    env["VOTVCOOP_SIT_PROBE_SEAT"]=t.Id;
+                    if(host){
+                        guardPath=Path.Combine(kit.Bin,"UE4SS.log");
+                        if(File.Exists(guardPath)){
+                            if((File.GetAttributes(guardPath)&FileAttributes.ReparsePoint)!=0)throw new IOException(guardPath);
+                            File.Move(guardPath,Path.Combine(Path.GetDirectoryName(markers),"UE4SS-before.log"));
+                        }
+                    }
+                }
+                if(t.Env=="PICTURE_DRILL"){
+                    string pictures=Path.Combine(markers,"Pictures");Plain(pictures);
+                    Directory.CreateDirectory(pictures);
+                    env["VOTVCOOP_RIG_ASSET_FOLDER"]=pictures;
+                    env["VOTVCOOP_CONTENT_CUSTOM"]="all";
+                }
                 env["VOTVCOOP_JOIN_AT_HOST"]="1";
                 if(!host){
                     env.Remove("VOTVCOOP_TEST_CONNECT_DIRECT");
@@ -130,6 +172,17 @@ namespace StoryCoop {
                 Game=Process.Start(psi);Check(Game!=null,kind);
             }
             public void Tail(Verdict v,int side){
+                if(side==1&&guardPath!=null&&File.Exists(guardPath)){
+                    using(var f=new FileStream(guardPath,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
+                        Check(f.Length>=guardPos,"UE4SS log reset");
+                        f.Position=guardPos;
+                        using(var sr=new StreamReader(f,Encoding.UTF8)){
+                            string[] rows=(guardPartial+sr.ReadToEnd()).Split('\n');guardPos=f.Position;
+                            guardPartial=rows[rows.Length-1];
+                            for(int i=0;i+1<rows.Length;i++)v.Guard(rows[i].TrimEnd('\r'));
+                        }
+                    }
+                }
                 if(Log==null||!File.Exists(Log))return;
                 using(var fs=new FileStream(Log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
                     Check(fs.Length>=offset,"log reset");

@@ -29,7 +29,19 @@ namespace StoryCoop {
             new Trial("lights",new[]{"Гость прокладывает гирлянду","Guest lays string lights","Гість прокладає гірлянду"},"BUILDING_LAID_DRILL","put_lights","building-laid",2,360),
             new Trial("sticker",new[]{"Наклейка хоста видна у гостя","Host sticker visible to guest","Наліпку хоста видно гостю"},"BUILDING_LAID_DRILL","sticker","building-laid",2,360),
             new Trial("refused",new[]{"Проверка отказа • ковёр остаётся в руке","Refusal • rug stays in hand","Відмова • килим залишається в руці"},"BUILDING_LAID_DRILL","refused","building-laid",2,360),
+            new Trial("wallPoster",new[]{"Плакат на стене • положение и поворот","Wall poster • placement and rotation","Плакат на стіні • положення та поворот"},"BUILDING_STATE_DRILL","poster","building-state",1,540),
+            new Trial("pic_poster",new[]{"Плакат • смена изображения гостем","Poster • guest changes image","Плакат • гість змінює зображення"},"PICTURE_DRILL","poster","picture-poster",2,600),
+            new Trial("pic_rug",new[]{"Ковёр • смена изображения гостем","Rug • guest changes image","Килим • гість змінює зображення"},"PICTURE_DRILL","rug","picture-rug",2,600),
+            new Trial("pic_frame",new[]{"Картина • смена изображения гостем","Frame • guest changes image","Картина • гість змінює зображення"},"PICTURE_DRILL","frame","picture-frame",2,600),
+            new Trial("pic_flag",new[]{"Флаг • смена изображения гостем","Flag • guest changes image","Прапор • гість змінює зображення"},"PICTURE_DRILL","flag","picture-flag",2,600),
+            new Trial("pic_cross",new[]{"Изображения на разных предметах, включая размещённые","Pictures on multiple items, including placed decor","Зображення на різних предметах, зокрема розміщених"},"PICTURE_DRILL","cross","picture-cross",2,600),
+            new Trial("laid_lights",new[]{"Гирлянда хоста у гостя","Host lights visible to guest","Гірлянда хоста в гостя"},"BUILDING_LAID_DRILL","lights","building-laid",2,420),
+            new Trial("laid_faucet",new[]{"Кран хоста у гостя","Host faucet visible to guest","Кран хоста в гостя"},"BUILDING_LAID_DRILL","faucet","building-laid",2,420),
+            new Trial("laid_take_candle",new[]{"Гость подбирает установленную свечу","Guest picks up a placed candle","Гість підбирає встановлену свічку"},"BUILDING_LAID_DRILL","take_candle","building-laid",2,420),
+            new Trial("couch",new[]{"Диван • посадка гостя глазами хоста","Couch • guest sitting as seen by host","Диван • як хост бачить посадку гостя"},"SIT_PROBE","1","seat-couch",3,330),
+            new Trial("chair",new[]{"Стул • посадка гостя глазами хоста","Chair • guest sitting as seen by host","Стілець • як хост бачить посадку гостя"},"SIT_PROBE","1","seat-chair",3,330),
         };
+        public bool Seating {get{return Env=="SIT_PROBE";}}
     }
 
     // Only the engine's designated judge(s) may pass a trial. Silence is inconclusive.
@@ -42,6 +54,55 @@ namespace StoryCoop {
         public Verdict(Trial test){t=test;}
         public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask;}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
+        // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
+        // attachment, multiple seated and standing observations and a collision/drift check.
+        bool clientSat,clientUp,hostSat,attached,standing,detached,measured,released;
+        int poses,stands,lastTime=-1;
+        string chairId,attachId;
+        void SeatResult(){
+            if(clientSat&&clientUp)Passed|=2;
+            if(hostSat&&attached&&attachId==chairId&&poses>=2&&standing&&detached&&stands>=2&&measured&&released)Passed|=1;
+        }
+        public void Guard(string line){
+            if(!t.Seating)return;
+            var hit=Regex.Match(line,@"^\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StorySeat\] (.+)$");
+            if(!hit.Success)return;
+            string detail=hit.Groups[1].Value;
+            if(detail=="released"&&measured)released=true;
+            var check=Regex.Match(detail,@"^check (prop_[a-z0-9_]+_c) samples=(\d{1,8}) pose=([01]) collision=([012]) drift_mm=(\d{1,9})$");
+            if(check.Success&&check.Groups[1].Value.Contains(t.Id)&&int.Parse(check.Groups[2].Value)>=8){
+                if(check.Groups[3].Value!="1"||check.Groups[4].Value=="1"||int.Parse(check.Groups[5].Value)>50)Stop="FAIL";
+                if(check.Groups[4].Value=="0")measured=true;
+            }
+            SeatResult();
+        }
+        void Seat(int side,string body){
+            if(side==2){
+                if(body.StartsWith("[SIT] client: SEATED on prop_",StringComparison.Ordinal)&&body.ToLowerInvariant().Contains(t.Id))clientSat=true;
+                if(clientSat&&body=="[SIT] client: unsit ran=1")clientUp=true;
+                if(clientSat&&body=="[SIT] client: unsit ran=0")Stop="FAIL";
+            }else{
+                var claim=Regex.Match(body,@"^chair_seat: HOST slot 1 sits on chair eid=(\d+) seat \d+$");
+                if(claim.Success){hostSat=true;chairId=claim.Groups[1].Value;}
+                var seat=Regex.Match(body,@"^puppet_seat: slot 1 seated on chair:(\d+) \(attached\)$");
+                if(seat.Success){attached=true;attachId=seat.Groups[1].Value;}
+                if(hostSat&&body=="chair_seat: HOST slot 1 got up from chair eid="+chairId)standing=true;
+                if(attached&&body=="puppet_seat: slot 1 released (detached)")detached=true;
+                var pose=Regex.Match(body,@"^\[SIT\] host t=(\d{1,4}): client body \([^)]+\) seatPose ([01])$");
+                if(pose.Success){
+                    int second=int.Parse(pose.Groups[1].Value);if(second<=lastTime)return;
+                    lastTime=second;
+                    bool on=pose.Groups[2].Value=="1";
+                    if(second>=44&&second<=60&&attached&&hostSat){
+                        if(on)poses++;else Stop="FAIL";
+                    }
+                    if(second>=72&&standing&&detached){
+                        if(!on)stands++;else Stop="FAIL";
+                    }
+                }
+            }
+            SeatResult();
+        }
         public void Take(int side,string line){
             var m=Head.Match(line);if(!m.Success)return;
             string body=m.Groups[1].Value;
@@ -52,6 +113,7 @@ namespace StoryCoop {
                 if(body.StartsWith("rig: READY hosting"))HostReady=true;
                 if(body.StartsWith("rig: READY peer-world-ready slot=1"))WorldReady=true;
             }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
+            if(t.Seating){Seat(side,body);return;}
             string who=side==1?"host":"client";
             string prefix="rig: VERDICT "+t.Tag+" ";
             if(t.Tag=="atv-passenger")prefix="atv-passenger: VERDICT "+who+" ";
