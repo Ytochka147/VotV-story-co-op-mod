@@ -89,6 +89,38 @@ local function observe(state)
     state.id=nil
 end
 
+-- A launcher revision changes after a verified transfer or a local addition. Wait until
+-- the active level has the shared folder and no device menu is being edited.
+local function refreshContent(state)
+    if not io or not io.open then return end
+    state.refreshIn=(state.refreshIn or 0)-1
+    if state.refreshIn>0 then return end
+    state.refreshIn=state.id and 6 or 2
+    local f=io.open("StoryCoop.media","rb")
+    if not f then return end
+    local stamp=f:read(33)
+    f:close()
+    if not stamp or #stamp~=32 or not stamp:match("^%x+$") then return end
+    local gm=FindFirstOf("mainGamemode_C")
+    if not live(gm) then return end
+    local folder=gm.assetFolder
+    folder=(type(folder)=="string" and folder or folder:ToString()):gsub("\\","/"):lower():gsub("/+$","")
+    if not (folder:match("/sharedassets$") or folder:match("/guestcache/%x+/%x+%-?%d*$")) then return end
+    local key=stamp.."@"..tostring(gm:GetAddress())
+    if state.loaded==key then return end
+    local me
+    for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
+        if live(p) and p:IsLocallyControlled() then me=p;break end
+    end
+    if not me or live(me.activeInterface) then return end
+    if state.seen~=key then state.seen=key;return end
+    state.loaded=key
+    local radio=pcall(function() gm:import_radio() end)
+    local tv=pcall(function() gm:import_tv() end)
+    local pics=pcall(function() gm:importAssets() end)
+    if radio and tv and pics then emit("Media","lists refreshed") else emit("Media","manual refresh needed") end
+end
+
 local epoch=0
 local function start()
     epoch=epoch+1
@@ -96,6 +128,7 @@ local function start()
     local state={}
     local function step()
         if generation~=epoch then return end
+        pcall(refreshContent,state)
         local ok=pcall(observe,state)
         if not ok and not state.warned then state.warned=true;emit("Seat","read unavailable") end
         ExecuteWithDelay(state.id and 250 or 850,function()

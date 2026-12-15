@@ -16,7 +16,7 @@ namespace StoryCoop {
         static string MediaText(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
         async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
             if(!session.IsHost&&(session.Invite==null||!session.Invite.Content))return;
-            var share=new MediaSync();session.Share=share;
+            var share=new MediaSync{NoticeFile=Path.Combine(session.Bin,"StoryCoop.media")};session.Share=share;
             try{
                 if(session.IsHost){
                     share.Active=Path.Combine(setup.Root,"SharedAssets");
@@ -36,7 +36,7 @@ namespace StoryCoop {
                         }
                         var files=MediaFiles.Scan(share.Active,null);share.Count=files.Count;
                         share.Status=MediaText("Общий каталог","Shared library","Спільна тека")+" · "+files.Count;
-                        share.Start(address,session.Secret,MediaSync.Port);
+                        share.Start(address,session.Secret,MediaSync.Port);share.Signal();
                     });
                 }else {
                     var inv=session.Invite;
@@ -62,6 +62,8 @@ namespace StoryCoop {
             public IntPtr Handle {get;set;}
         }
         void ShowContent(){
+            if(session.Connected&&session.Invite!=null&&session.Share!=null)
+                session.Share.Follow(session.Invite);
             var request=session.MediaRequest;
             session.MediaRequest=null;
             if(request==null||game==null||game.HasExited)return;
@@ -221,13 +223,14 @@ namespace StoryCoop {
                             lock(share.Gate){
                                 if(import!=null)MediaFiles.Merge(stage,share.Active,MediaFiles.Scan(stage,null));
                                 share.Count=MediaFiles.Scan(share.Active,null).Count;
+                                share.Changed();
                             }
                         }else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,import==null?null:stage,progress.Report);
                         return name;
                     }finally{MediaFiles.ClearStage(stage);}
                 });
                 url.Clear();
-                info.Text=file+"   •   "+share.Count+"\r\n"+T("Обнови список в игре. Новые файлы хоста гость получает через Ctrl+F9 → Сверить.","Refresh the list in game. For new host files the guest uses Ctrl+F9 → Sync.","Онови список у грі. Нові файли хоста гість отримує через Ctrl+F9 → Звірити.");
+                info.Text=file+"   •   "+share.Count+"\r\n"+T("Закрой меню устройства и открой снова. Если файл не появился, нажми Ctrl+F9 → Сверить.","Reopen the device menu. If the file is missing, use Ctrl+F9 → Sync.","Закрий меню пристрою й відкрий знову. Якщо файл не з’явився, натисни Ctrl+F9 → Звірити.");
             }catch(Exception ex){if(!IsDisposed)info.Text=ex.Message;}
             finally{working=false;if(!IsDisposed){if(stop.IsCancellationRequested)Close();else RefreshActions();}}
         }

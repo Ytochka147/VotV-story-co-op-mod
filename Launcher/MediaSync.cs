@@ -16,6 +16,9 @@ namespace StoryCoop {
         readonly Stream stream;
         readonly byte[] send,receive;
         int tx,rx;
+        // Advertise the optional change check in an authenticated nonce. Older 1.4 peers keep the original exchange.
+        internal bool CanFollow;
+        static readonly byte[] Feature=Encoding.ASCII.GetBytes("SCL141");
         const int Chunk=262144;
         static void Check(bool ok){MediaFiles.Require(ok);}
         static byte[] Mac(byte[] key,byte[] b){using(var h=new HMACSHA256(key))return h.ComputeHash(b);}
@@ -34,7 +37,9 @@ namespace StoryCoop {
             stream=s;
             Check(Regex.IsMatch(secret,@"\A[a-f0-9]{32}\z"));
             byte[] nonce=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(nonce);
+            Buffer.BlockCopy(Feature,0,nonce,0,Feature.Length);
             Write(nonce);var other=Read(32);
+            CanFollow=other.Take(Feature.Length).SequenceEqual(Feature);
             var pair=(host?nonce.Concat(other):other.Concat(nonce)).ToArray();
             var seed=Mac(Key(Encoding.ASCII.GetBytes(secret),"key"),pair);
             string a=host?"host":"guest",b=host?"guest":"host";
@@ -78,6 +83,20 @@ namespace StoryCoop {
             }
             Check(Text()==MediaFiles.Manifest(rows));
         }
+        // Keep damaged, stale or edited snapshots intact. Only reuse a directory whose complete manifest matches.
+        static string CacheSlot(string top,string digest,int number){
+            var stem=digest.Substring(0,20);
+            for(int i=0;i<512;i++){
+                string dir=MediaFiles.Plain(Path.Combine(top,stem+(i==0?"":"-"+i)));
+                if(!Directory.Exists(dir))return dir;
+                try{
+                    var old=MediaFiles.Scan(dir,null);
+                    if(old.Count==number&&MediaFiles.Manifest(old)==digest)return dir;
+                }catch(InvalidDataException){}
+                catch(IOException){}
+            }
+            throw new IOException(MediaFiles.T("Проверь GuestCache.","Check GuestCache.","Перевір GuestCache."));
+        }
         internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count){
             int number;Check(int.TryParse(Text(),NumberStyles.None,CultureInfo.InvariantCulture,out number)&&number>=0&&number<=MediaFiles.Limit&&(allow||number==0));
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -91,7 +110,7 @@ namespace StoryCoop {
             }
             foreach(var r in rows)if(r.Model!=null)Check(names.Contains("meshes/printer/"+r.Model+"/"+r.Model+".obj"));
             string manifest=MediaFiles.Manifest(rows);
-            string dst=fromGuest?top:active??Path.Combine(top,manifest.Substring(0,20));
+            string dst=fromGuest?top:active??CacheSlot(top,manifest,number);
             MediaFiles.Library(dst);
             string stage=MediaFiles.Folder(Path.Combine(dst,".incoming-"+Guid.NewGuid().ToString("N")));
             try{
@@ -100,10 +119,13 @@ namespace StoryCoop {
                 for(int i=0;i<number;i++){
                     var r=rows[i];string f=MediaFiles.At(dst,r.Name);
                     if(File.Exists(f)&&MediaFiles.Digest(f)==r.Hash)continue;
-                    if(!fromGuest)Check(!File.Exists(f));
+                    if(!fromGuest&&File.Exists(f)){
+                        // Only the active library created by this guest can be repaired.
+                        Check(active!=null&&String.Equals(Path.GetDirectoryName(MediaFiles.Plain(active)),MediaFiles.Plain(top),StringComparison.OrdinalIgnoreCase));
+                    }
                     flags[i]=1;needed+=r.Size;
                 }
-                Check(new DriveInfo(Path.GetPathRoot(dst)).AvailableFreeSpace>2*total+33554432L);
+                Check(new DriveInfo(Path.GetPathRoot(dst)).AvailableFreeSpace>(fromGuest?2*total:needed)+33554432L);
                 Send(flags,number);long done=0;
                 for(int i=0;i<number;i++){
                     var r=rows[i];string p=MediaFiles.At(stage,r.Name);
@@ -131,7 +153,12 @@ namespace StoryCoop {
                     for(int i=0;i<number;i++){
                         if(flags[i]==0)continue;
                         var r=rows[i];string f=MediaFiles.At(dst,r.Name);
-                        MediaFiles.Folder(Path.GetDirectoryName(f));File.Move(MediaFiles.At(stage,r.Name),f);
+                        MediaFiles.Folder(Path.GetDirectoryName(f));
+                        string source=MediaFiles.At(stage,r.Name);
+                        if(File.Exists(f)){
+                            string backup=MediaFiles.Plain(Path.Combine(top,"recovered-"+Guid.NewGuid().ToString("N")+".bin"));
+                            File.Replace(source,f,backup);
+                        }else File.Move(source,f);
                     }
                     var result=MediaFiles.Scan(dst,null);
                     Check(result.Count==number&&MediaFiles.Manifest(result)==manifest);
@@ -149,6 +176,36 @@ namespace StoryCoop {
         internal bool AllowGuest,CanPush;
         internal volatile string Status="";
         internal int Count;
+        internal string NoticeFile;
+        internal string Revision=Guid.NewGuid().ToString("N");
+        internal volatile bool Follows;
+        bool started;
+        internal void Changed(){
+            Revision=Guid.NewGuid().ToString("N");Signal();
+        }
+        internal void Signal(){
+            // The game reads a fixed-size revision only. No path, URL, player data or executable instruction.
+            if(NoticeFile==null||closed)return;
+            try{
+                var path=MediaFiles.Plain(NoticeFile);
+                File.WriteAllText(path,Guid.NewGuid().ToString("N"),Encoding.ASCII);
+            }catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+        internal void Follow(Invitation inv){
+            if(started||!Follows||closed)return;
+            started=true;
+            var thread=new Thread(delegate(){
+                while(!closed){
+                    for(int i=0;i<20&&!closed;i++)Thread.Sleep(250);
+                    if(closed)return;
+                    try{
+                        lock(Gate)if(!closed)Exchange(inv.Address,inv.Secret,Port,null,null,true);
+                    }catch(Exception){
+                        if(!closed)Status=MediaFiles.T("Нет связи с каталогом. Повторяю…","Library disconnected. Retrying…","Немає зв’язку з текою. Повторюю…");
+                    }
+                }
+            });thread.IsBackground=true;thread.Start();
+        }
         TcpListener server;
         volatile bool closed;
         volatile TcpClient peer;
@@ -165,9 +222,16 @@ namespace StoryCoop {
                             var wire=new MediaWire(c.GetStream(),secret,true);
                             c.ReceiveTimeout=180000;c.SendTimeout=180000;
                             lock(Gate){
+                                if(wire.CanFollow){
+                                    string action=wire.Text();
+                                    if(action=="poll/"+Revision){wire.Say("same");continue;}
+                                    MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
+                                }
                                 wire.Say(AllowGuest?"both":"host");
                                 int received;wire.Pull(Active,true,AllowGuest,null,null,out received);
+                                if(received>0)Changed();
                                 var rows=MediaFiles.Scan(Active,null);wire.Push(Active,rows,null);
+                                if(wire.CanFollow)wire.Say(Revision);
                                 Count=rows.Count;
                                 Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+Count:
                                     MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
@@ -180,6 +244,13 @@ namespace StoryCoop {
         }
         internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
         internal void Join(string address,string secret,int port,string offer,Action<string> note){
+            lock(Gate)Exchange(address,secret,port,offer,note,false);
+        }
+        internal void CheckChanges(string address,string secret,int port){
+            lock(Gate)Exchange(address,secret,port,null,null,true);
+        }
+        void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll){
+            if(closed)throw new ObjectDisposedException("MediaSync");
             using(var c=new TcpClient(AddressFamily.InterNetwork)){
                 peer=c;
                 try{
@@ -187,10 +258,19 @@ namespace StoryCoop {
                     using(var wait=pending.AsyncWaitHandle)if(!wait.WaitOne(6500))throw new TimeoutException();
                     c.EndConnect(pending);c.ReceiveTimeout=180000;c.SendTimeout=180000;c.NoDelay=true;
                     var wire=new MediaWire(c.GetStream(),secret,false);
-                    var mode=wire.Text();MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
+                    if(wire.CanFollow)wire.Say(poll?"poll/"+Revision:"sync");
+                    var mode=wire.Text();
+                    if(poll&&mode=="same"){Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+Count;return;}
+                    MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
+                    if(offer!=null&&!CanPush)throw new IOException(MediaFiles.T("Хост отключил отправку.","Guest uploads are disabled.","Хост вимкнув надсилання."));
                     var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
                     wire.Push(offer,local,note);
                     int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;
+                    if(wire.CanFollow){
+                        string version=wire.Text();MediaFiles.Require(Regex.IsMatch(version,@"\A[0-9a-f]{32}\z"));
+                        Revision=version;Follows=true;
+                    }
+                    Signal();
                     Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+n;
                 }finally{peer=null;}
             }

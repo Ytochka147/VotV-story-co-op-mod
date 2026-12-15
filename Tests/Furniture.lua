@@ -107,3 +107,27 @@ gm.filenames_posters=rows(object("mv_1234567812345678"));probe(4)
 gm.filenames_posters=rows(object("other.png"));probe(6)
 a.dynmat.texture=object("default");probe(2)
 echo("OK / active TV, radio, local user, closed widget, actual texture vs missing, remote, wrong and fallback material")
+
+-- Check that hot-reload waits for the correct folder and never pollutes an unrelated level.
+local oldOpen=io.open;local rev=string.rep("a",32)
+io.open=function(name,mode)
+    assert(name=="StoryCoop.media" and mode=="rb")
+    return {read=function(self,n)return rev end, close=function()end}
+end
+local imported={0,0,0}
+function gm:import_radio() imported[1]=imported[1]+1 end
+function gm:import_tv() imported[2]=imported[2]+1 end
+function gm:importAssets() imported[3]=imported[3]+1 end
+function pump(n) for _=1,n do tick() end end
+gm.assetFolder="C:/Game/Assets";me.activeInterface=nil;pump(18)
+assert(imported[1]==0)
+gm.assetFolder="C:/Game/SharedAssets";me.activeInterface=object("ui_tvInterface_C");pump(18)
+assert(imported[2]==0)
+me.activeInterface=nil;pump(22)
+assert(imported[1]==1 and imported[2]==1 and imported[3]==1)
+gm.assetFolder="C:/Game/GuestCache/df1234567890/00112233445566778899-1"
+rev=string.rep("f",32);pump(22)
+assert(imported[1]==2 and imported[2]==2 and imported[3]==2)
+rev="broken";pump(18);assert(imported[1]==2)
+io.open=oldOpen
+echo("OK / shared folder refresh after join, closed widget, new revision, invalid marker and private folder")

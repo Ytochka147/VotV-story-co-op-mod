@@ -163,6 +163,33 @@ namespace StoryCoop {
                     guest.Join("127.0.0.1",auth,port,b,null);
                     Assert(guest.Active==remote&&guest.Count==23&&File.ReadAllBytes(Path.Combine(remote,"tv","test.mp4")).SequenceEqual(video),"live update");
                     guest.Join("127.0.0.1",auth,port,b,null);Assert(guest.Count==23,"idempotence");
+                    string notice=Path.Combine(root,"StoryCoop.media");guest.NoticeFile=notice;
+                    var firstRevision=guest.Revision;
+                    guest.CheckChanges("127.0.0.1",auth,port);
+                    Assert(guest.Follows&&guest.Revision==firstRevision&&!File.Exists(notice),"unchanged revision");
+                    File.Copy(Path.Combine(a,"flags","Sample.png"),Path.Combine(a,"posters","Late.png"));
+                    host.Changed();guest.CheckChanges("127.0.0.1",auth,port);
+                    Assert(guest.Count==24&&guest.Revision==host.Revision&&File.ReadAllText(notice).Length==32,"automatic host addition");
+                    var testImage=Path.Combine(remote,"posters","Late.png");
+                    File.WriteAllBytes(testImage,new byte[]{1,2,3});
+                    guest.Join("127.0.0.1",auth,port,null,null);
+                    Assert(MediaFiles.Digest(testImage)==orig&&Directory.GetFiles(guest.Cache,"recovered-*.bin").Length==1,"active repair");
+                    using(var initial=new MediaSync{Cache=guest.Cache}){
+                        initial.Join("127.0.0.1",auth,port,null,null);
+                        string older=Path.Combine(initial.Active,"flags","Sample.png");
+                        File.WriteAllBytes(older,new byte[]{4,5,6});
+                        using(var reconnect=new MediaSync{Cache=guest.Cache}){
+                            reconnect.Join("127.0.0.1",auth,port,null,null);
+                            Assert(reconnect.Active!=initial.Active&&File.ReadAllBytes(older)[0]==4,"preserve changed snapshot");
+                            Assert(MediaFiles.Digest(Path.Combine(reconnect.Active,"flags","Sample.png"))==orig,"rejoined repair");
+                            host.AllowGuest=false;
+                            File.Copy(Path.Combine(b,"posters","Sample.png"),Path.Combine(b,"posters","Denied.png"));
+                            bool denied=false;
+                            try{reconnect.Join("127.0.0.1",auth,port,b,null);}catch(IOException){denied=true;}
+                            Assert(denied&&!File.Exists(Path.Combine(a,"posters","Denied.png")),"guest opt-out");
+                        }
+                    }
+                    Console.WriteLine("OK / reconnect with bad PNG, in-place repair with backup, no-op poll, new host picture and guest opt-out");
                     Console.WriteLine("OK / authenticated TCP, independent folders, 22 matching assets, multi-frame transfer, cache, conflicting names and rejected paths");
                 }
             }finally{MediaFiles.ClearStage(root);}
