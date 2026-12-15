@@ -35,11 +35,36 @@ internal static class MediaRelease {
             }
         }
     }
+    static void CheckMix(string basePath,string legacy,bool oldHost){
+        string path=Path.Combine(basePath,oldHost?"old-host":"old-guest");
+        string root=Directory.CreateDirectory(Path.Combine(path,"host")).FullName;
+        string send=Directory.CreateDirectory(Path.Combine(path,"send")).FullName;
+        string code=(string)Kind("Invitation").GetMethod("NewSecret",Flags).Invoke(null,null);
+        var other=Assembly.Load(File.ReadAllBytes(legacy));
+        Check(other.GetName().Version.ToString()=="1.4.0.0","Legacy version");
+        object old=Activator.CreateInstance(other.GetType("StoryCoop.MediaSync",true),true);
+        object host=oldHost?old:Make("MediaSync"),guest=oldHost?Make("MediaSync"):old;
+        using((IDisposable)host)using((IDisposable)guest){
+            Set(host,"Active",root);Set(host,"AllowGuest",true);
+            Set(guest,"Cache",Path.Combine(path,"guest"));
+            Directory.CreateDirectory(Path.Combine(root,"tv"));Directory.CreateDirectory(Path.Combine(send,"radio"));
+            File.Copy("tv.mp4",Path.Combine(root,"tv","Clip.mp4"));File.Copy("radio.mp3",Path.Combine(send,"radio","Audio.mp3"));
+            Call(host,"Start","127.0.0.1",code,0);
+            object port=host.GetType().GetProperty("BoundPort",Flags).GetValue(host,null);
+            Call(guest,"Join","127.0.0.1",code,port,send,null);
+            string cache=(string)Get(guest,"Active");
+            Check((int)Get(guest,"Count")==2,"Mixed count");
+            if(oldHost)Check(!(bool)Get(guest,"Follows"),"no timer for 1.4.0");
+            foreach(string item in new[]{@"tv\Clip.mp4",@"radio\Audio.mp3"})
+                Check(File.ReadAllBytes(Path.Combine(root,item)).SequenceEqual(File.ReadAllBytes(Path.Combine(cache,item))),"Mixed contents");
+            Console.WriteLine("OK / mixed library transfer, 1.4.0 "+(oldHost?"host":"guest")+" and 1.4.1");
+        }
+    }
     [STAThread] static int Main(string[] args){
         string home=Directory.GetCurrentDirectory(),folder=Path.Combine(home,"pair");
         Directory.CreateDirectory(folder);
         app=Assembly.LoadFrom(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version.ToString()=="1.4.0.0","Version");
+        Check(app.GetName().Version.ToString()=="1.4.1.0","Version");
         var secret=(string)Kind("Invitation").GetMethod("NewSecret",Flags).Invoke(null,null);
         var host=Make("MediaSync");var guest=Make("MediaSync");
         using((IDisposable)host)using((IDisposable)guest){
@@ -48,7 +73,7 @@ internal static class MediaRelease {
             string share=(string)Get(host,"Active"),offer=Path.Combine(folder,"offer");
             Directory.CreateDirectory(Path.Combine(share,"tv"));Directory.CreateDirectory(Path.Combine(offer,"radio"));
             File.Copy("tv.mp4",Path.Combine(share,"tv","Clip.mp4"));File.Copy("radio.mp3",Path.Combine(offer,"radio","Audio.mp3"));
-            Call(host,"Start","127.0.0.1",secret,0);
+            Call(host,"Start","127.0.0.1",secret,47622);
             var port=Kind("MediaSync").GetProperty("BoundPort",Flags).GetValue(host,null);
             Call(guest,"Join","127.0.0.1",secret,port,null,null);
             Check((int)Get(guest,"Count")==1,"Join");
@@ -62,6 +87,26 @@ internal static class MediaRelease {
                     Console.WriteLine("OK / decoded media on host and guest "+item+" "+map+" "+expected);
                 }
             }
+            // Exercise the real background timer and notification, without invoking Sync or faking changes on the guest.
+            // Use an already downloaded clip as the damaged active file. Its bytes must survive separately.
+            byte[] broken=new byte[]{3,1,4,1,5,9};
+            File.WriteAllBytes(Path.Combine(copy,"tv","Clip.mp4"),broken);
+            var invite=Make("Invitation");Set(invite,"Address","127.0.0.1");Set(invite,"Secret",secret);Set(invite,"Content",true);
+            string marker=Path.Combine(folder,"StoryCoop.media");
+            Set(guest,"NoticeFile",marker);
+            Call(guest,"Follow",invite);
+            string extra=Path.Combine("tv","Later.mp4");
+            File.Copy("tv.mp4",Path.Combine(share,extra));
+            Call(host,"Changed");
+            var timer=Stopwatch.StartNew();
+            while(!File.Exists(marker)&&timer.ElapsedMilliseconds<20000)System.Threading.Thread.Sleep(125);
+            Check(File.Exists(marker)&&(int)Get(guest,"Count")==3&&File.ReadAllText(marker).Length==32,"automatic guest download");
+            Check(File.ReadAllBytes(Path.Combine(copy,extra)).SequenceEqual(File.ReadAllBytes(Path.Combine(share,extra))),"late video intact");
+            string backup=Directory.GetFiles((string)Get(guest,"Cache"),"recovered-*.bin").Single();
+            Check(File.ReadAllBytes(backup).SequenceEqual(broken),"damaged clip not preserved");
+            Check(File.ReadAllBytes(Path.Combine(copy,"tv","Clip.mp4")).SequenceEqual(File.ReadAllBytes("tv.mp4")),"damaged clip not repaired");
+            Console.WriteLine("OK / verified previous MP4 restored and broken bytes retained");
+            Console.WriteLine("OK / live host MP4 without manual sync, "+timer.ElapsedMilliseconds+" ms / two local folders");
             var s=Make("Session");Set(s,"Share",guest);
             for(int i=0;i<3;i++){
                 app.GetType("L",true).GetField("Index",Flags).SetValue(null,i);
@@ -70,6 +115,7 @@ internal static class MediaRelease {
             }
             Console.WriteLine("OK / released StoryCoop.exe, RU EN UK, TV, radio, shared library and host choices");
         }
+        CheckMix(home,args[1],true);CheckMix(home,args[1],false);
         return 0;
     }
 }
