@@ -1,0 +1,236 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Linq;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Collections.Generic;
+
+namespace StoryCoop {
+    internal sealed partial class Launcher {
+        MediaPanel panel;
+        static string MediaText(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
+        async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
+            if(!session.IsHost&&(session.Invite==null||!session.Invite.Content))return;
+            var share=new MediaSync();session.Share=share;
+            try{
+                if(session.IsHost){
+                    share.Active=Path.Combine(setup.Root,"SharedAssets");
+                    var input=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VotV","Assets");
+                    string profile=Path.Combine(setup.Root,"Profile","Assets");
+                    if(Directory.Exists(profile)&&MediaFiles.Scan(profile,null).Count>0)input=profile;
+                    using(var choice=new ContentChoice(share.Active,input)){
+                        if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
+                        input=choice.Source;share.AllowGuest=choice.Receive;
+                    }
+                    var address=network.Text.Trim();
+                    await Task.Run(delegate{
+                        MediaFiles.Library(share.Active);
+                        if(input!=null&&Directory.Exists(input)){
+                            progress.Report(MediaText("Проверяю файлы…","Checking files…","Перевіряю файли…"));
+                            MediaFiles.Merge(input,share.Active,MediaFiles.Scan(input,progress.Report));
+                        }
+                        var files=MediaFiles.Scan(share.Active,null);share.Count=files.Count;
+                        share.Status=MediaText("Общий каталог","Shared library","Спільна тека")+" · "+files.Count;
+                        share.Start(address,session.Secret,MediaSync.Port);
+                    });
+                }else {
+                    var inv=session.Invite;
+                    share.Cache=Path.Combine(setup.Root,"GuestCache",MediaFiles.Id(inv.HostKey).Substring(0,12));
+                    progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
+                    await Task.Run(()=>share.Join(inv.Address,inv.Secret,MediaSync.Port,null,progress.Report));
+                }
+                // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
+                start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=share.Active;
+            }catch(Exception e){
+                StopContent();
+                string title=MediaText("Обмен недоступен. Продолжить без него?","Sharing unavailable. Continue without it?","Обмін недоступний. Продовжити без нього?");
+                if(MessageBox.Show(this,e.Message+"\n\nTCP 47622  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)throw;
+            }
+        }
+        void StopContent(){
+            if(panel!=null){panel.End();panel=null;}
+            if(session!=null&&session.Share!=null){session.Share.Dispose();session.Share=null;}
+        }
+        [DllImport("user32.dll")]static extern IntPtr GetForegroundWindow();
+        sealed class GameWindow:IWin32Window {
+            public IntPtr Handle {get;set;}
+        }
+        void ShowContent(){
+            var request=session.MediaRequest;
+            session.MediaRequest=null;
+            if(request==null||game==null||game.HasExited)return;
+            game.Refresh();
+            IntPtr target=game.MainWindowHandle;
+            if(target==IntPtr.Zero||GetForegroundWindow()!=target)return;
+            if(session.Share==null){
+                session.Decoration.Hint=MediaText("При запуске включи общий каталог.","Enable the shared library at launch.","Увімкни спільну теку під час запуску.");
+                session.Decoration.Until=DateTime.UtcNow.AddSeconds(12);return;
+            }
+            if(panel!=null&&!panel.IsDisposed){panel.Activate();return;}
+            panel=new MediaPanel(session,request);
+            panel.Show(new GameWindow{Handle=target});panel.Activate();
+        }
+    }
+
+    internal sealed class ContentChoice:Form {
+        string selected;
+        readonly CheckBox copy=new CheckBox(),accept=new CheckBox();
+        internal string Source {get{return copy.Checked?selected:null;}}
+        internal bool Receive {get{return accept.Checked;}}
+        static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
+        internal ContentChoice(string path,string input){
+            selected=input;
+            Text="StoryCoop   /   "+T("Общий каталог","Shared library","Спільна тека");
+            Font=new Font("Segoe UI",10);ClientSize=new Size(604,322);FormBorderStyle=FormBorderStyle.FixedDialog;
+            StartPosition=FormStartPosition.CenterParent;MaximizeBox=MinimizeBox=false;
+            BackColor=Color.FromArgb(18,30,44);ForeColor=Color.WhiteSmoke;
+            Controls.Add(new Label{Left=20,Top=15,Width=562,Height=66,Text=T(
+                "Участник с кодом получит картинки, модели, TV и радио из SharedAssets по TCP 47622. Принятые файлы останутся в папке и будут видны в следующих партиях. Делись только с доверенным другом.",
+                "Anyone with the code can receive pictures, models, TV and radio files from SharedAssets over TCP 47622. Accepted files stay here for future games. Only share with a trusted friend.",
+                "Учасник із кодом отримає зображення, моделі, відео й музику зі SharedAssets через TCP 47622. Прийняті файли залишаться для наступних ігор. Ділися лише з довіреним другом.")});
+            Controls.Add(new Label{Left=20,Top=81,Width=562,Height=24,AutoEllipsis=true,Text=path,ForeColor=Color.Aquamarine});
+            copy.SetBounds(18,113,565,28);copy.Checked=Directory.Exists(input);
+            copy.Text=T("Добавить поддерживаемые файлы из моей папки Assets","Include supported files from my Assets folder","Додати підтримувані файли з моєї теки Assets");Controls.Add(copy);
+            var info=new Label{Left=39,Top=151,Width=434,Height=25,AutoEllipsis=true,Text=selected};Controls.Add(info);
+            var browse=new Button{Left=482,Top=145,Width=96,Height=35,Text="…",ForeColor=Color.Black,BackColor=Color.Gainsboro};
+            browse.Click+=delegate{using(var box=new FolderBrowserDialog{SelectedPath=selected,Description="VotV / Assets"}){
+                if(box.ShowDialog(this)==DialogResult.OK){selected=info.Text=box.SelectedPath;copy.Checked=true;}
+            }};Controls.Add(browse);
+            accept.SetBounds(18,191,565,39);accept.Checked=true;
+            accept.Text=T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
+            Controls.Add(new Button{Left=20,Top=250,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.Cancel,
+                ForeColor=Color.Black,BackColor=Color.Gainsboro});
+            var go=new Button{Left=280,Top=250,Width=298,Height=44,Text=T("Открыть общий каталог","Enable shared library","Увімкнути спільну теку"),
+                DialogResult=DialogResult.OK,ForeColor=Color.Black,BackColor=Color.Aquamarine};Controls.Add(go);
+        }
+    }
+
+    internal sealed class MediaPanel:Form {
+        static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
+        readonly Session current;readonly MediaSync share;
+        readonly CancellationTokenSource stop=new CancellationTokenSource();
+        readonly TextBox url=new TextBox{MaxLength=2048};
+        readonly ComboBox type=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
+        readonly Label info=new Label(),help=new Label();
+        readonly Button fetch=new Button(),add=new Button(),sync=new Button();
+        bool working;
+        Button Command(Button b,int x,int width,string label,Action run,bool primary){
+            b.SetBounds(x,185,width,39);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;
+            b.BackColor=primary?Color.Aquamarine:Color.FromArgb(48,65,84);b.ForeColor=primary?Color.Black:Color.White;
+            b.Text=label;b.Click+=delegate{run();};Controls.Add(b);return b;
+        }
+        internal MediaPanel(Session s,string kind){
+            current=s;share=s.Share;Text="StoryCoop    /    "+T("Общий каталог","Shared library","Спільна тека");
+            AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(600,313);Font=new Font("Segoe UI",10);
+            FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=ShowInTaskbar=false;
+            StartPosition=FormStartPosition.CenterParent;KeyPreview=true;BackColor=Color.FromArgb(17,29,43);ForeColor=Color.WhiteSmoke;
+            type.SetBounds(20,19,259,35);
+            type.Items.AddRange(T("Плакаты|Ковры|Флаги|Наклейки|Картины • H|Картины • S|Картины • V|Картины • T|Радио|Телевизор|3D-принтер",
+                "Posters|Rugs|Flags|Stickers|Pictures • H|Pictures • S|Pictures • V|Pictures • T|Radio|TV|3D printer",
+                "Плакати|Килими|Прапори|Наліпки|Картини • H|Картини • S|Картини • V|Картини • T|Радіо|Телевізор|3D-принтер").Split('|'));
+            Controls.Add(type);
+            Controls.Add(new Label{Left=309,Top=21,Width=269,Height=26,TextAlign=ContentAlignment.TopRight,ForeColor=Color.Aquamarine,
+                Text=(s.IsHost?T("Хост","Host","Хост"):T("Гость","Guest","Гість"))+"   /   Ctrl+F9   •   Ctrl+Y"});
+            help.SetBounds(20,62,555,64);Controls.Add(help);
+            url.SetBounds(20,133,557,32);Controls.Add(url);
+            Command(fetch,20,161,"YouTube",YouTube,true);
+            Command(add,190,154,T("Выбрать файл","Choose file","Вибрати файл"),SelectFile,false);
+            Command(sync,353,135,T("Сверить","Sync","Звірити"),()=>Run(null),false);
+            Command(new Button(),497,81,"Esc",Close,false);
+            info.SetBounds(20,236,560,71);info.ForeColor=Color.Aquamarine;Controls.Add(info);
+            type.SelectedIndexChanged+=delegate{RefreshActions();};
+            type.SelectedIndex=kind=="tv"?9:kind=="radio"?8:0;
+            info.Text=share.Status;
+            Shown+=delegate{if(url.Enabled)url.Focus();};
+            KeyDown+=delegate(object sender,KeyEventArgs e){
+                if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;Close();}
+                if(e.KeyCode==Keys.Enter&&url.Focused&&fetch.Enabled){e.SuppressKeyPress=true;YouTube();}
+            };
+            FormClosing+=delegate(object sender,FormClosingEventArgs e){
+                stop.Cancel();if(working&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}
+            };
+        }
+        void RefreshActions(){
+            bool write=current.IsHost||share.CanPush;
+            int k=type.SelectedIndex;bool link=k==8||k==9;
+            help.Text=!write?T("Хост отключил добавление файлов гостем.","Guest contributions are disabled.","Хост вимкнув додавання файлів гостем."):
+                link?T("Вставь ссылку YouTube по Ctrl+V или выбери файл. В общий каталог попадёт копия. Импортируй только разрешённый к загрузке и передаче контент.",
+                "Paste a YouTube link with Ctrl+V or choose a file. A copy goes to the shared library. Only import content you have permission to download and share.",
+                "Встав посилання YouTube через Ctrl+V або вибери файл. Копія потрапить до спільної теки. Імпортуй лише дозволений для завантаження й поширення вміст."):
+                k==10?T("Выбери Имя\\Имя.obj. Вместе с моделью будут переданы MTL и все PNG из её папки.",
+                "Choose Name\\Name.obj. Its MTL and all PNGs in that folder will be shared.",
+                "Вибери Назва\\Назва.obj. Разом із моделлю буде передано MTL і всі PNG з її теки."):
+                T("Выбери PNG. Файл отправится в общий каталог обоих игроков.","Choose a PNG to share with both players.","Вибери PNG для спільної теки обох гравців.");
+            url.Enabled=fetch.Enabled=link&&!working&&write;add.Enabled=!working&&write;sync.Enabled=type.Enabled=!working;
+        }
+        void SelectFile(){
+            int k=type.SelectedIndex;
+            string ext=k==10?"obj":k==9?"mp4":k==8?"mp3":"png";
+            using(var dlg=new OpenFileDialog{Filter=ext+"|*."+ext,CheckFileExists=true,RestoreDirectory=true}){
+                if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+                string path=dlg.FileName;
+                Run(delegate(string stage,Action<string> note){
+                    string name=MediaFiles.Dirs[k]+"/"+Path.GetFileName(path);
+                    if(k==10){
+                        string model=Path.GetFileNameWithoutExtension(path);
+                        MediaFiles.Require(String.Equals(Path.GetFileName(Path.GetDirectoryName(path)),model,StringComparison.OrdinalIgnoreCase));
+                        string group="meshes/printer/"+model+"/";
+                        foreach(var p in Directory.GetFiles(Path.GetDirectoryName(path))){
+                            string rel=group+Path.GetFileName(p);if(!MediaFiles.Allowed(rel))continue;
+                            CopyAsset(stage,p,rel);
+                        }
+                    }else CopyAsset(stage,path,name);
+                    return Path.GetFileName(path);
+                });
+            }
+        }
+        static void CopyAsset(string stage,string source,string rel){
+            MediaFiles.Validate(source,rel);MediaFiles.CopyNew(source,MediaFiles.At(stage,rel),MediaFiles.Digest(source));
+        }
+        void YouTube(){
+            var link=url.Text.Trim();bool tv=type.SelectedIndex==9;
+            if(MediaFetch.Parse(link)==null){info.Text=T("Нужна HTTPS-ссылка YouTube на один ролик.","Paste one HTTPS YouTube video URL.","Встав HTTPS-посилання YouTube на одне відео.");return;}
+            if(MessageBox.Show(this,T("Импортировать и поделиться файлом? Первый импорт скачает с GitHub yt-dlp, Deno и FFmpeg (около 180 МиБ). До 30 минут. Стримы и вход в аккаунт не поддерживаются.",
+                "Import and share this file? First use downloads yt-dlp, Deno and FFmpeg from GitHub (about 180 MiB). Up to 30 minutes. No live streams or sign-in.",
+                "Імпортувати й поділитися файлом? Перший імпорт завантажить з GitHub yt-dlp, Deno та FFmpeg (приблизно 180 МіБ). До 30 хвилин. Без трансляцій і входу в обліковий запис."),
+                "YouTube / VotV",MessageBoxButtons.OKCancel)!=DialogResult.OK)return;
+            Run((stage,note)=>MediaFetch.Fetch(current.Root,stage,link,tv,note,stop.Token));
+        }
+        async void Run(Func<string,Action<string>,string> import){
+            if(working)return;
+            working=true;RefreshActions();info.Text=T("Подготовка…","Preparing…","Підготовка…");
+            IProgress<string> progress=new Progress<string>(v=>{if(!IsDisposed&&working)info.Text=v;});
+            try{
+                string file=await Task.Run(delegate{
+                    string stage=MediaFiles.Folder(Path.Combine(current.Root,".incoming-"+Guid.NewGuid().ToString("N")));
+                    try{
+                        string name="";
+                        if(import!=null){
+                            MediaFiles.Library(stage);
+                            name=import(stage,progress.Report);
+                            MediaFiles.Require(MediaFiles.Scan(stage,null).Count>0);
+                        }
+                        stop.Token.ThrowIfCancellationRequested();
+                        if(current.IsHost){
+                            lock(share.Gate){
+                                if(import!=null)MediaFiles.Merge(stage,share.Active,MediaFiles.Scan(stage,null));
+                                share.Count=MediaFiles.Scan(share.Active,null).Count;
+                            }
+                        }else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,import==null?null:stage,progress.Report);
+                        return name;
+                    }finally{MediaFiles.ClearStage(stage);}
+                });
+                url.Clear();
+                info.Text=file+"   •   "+share.Count+"\r\n"+T("Обнови список в игре. Новые файлы хоста гость получает через Ctrl+F9 → Сверить.","Refresh the list in game. For new host files the guest uses Ctrl+F9 → Sync.","Онови список у грі. Нові файли хоста гість отримує через Ctrl+F9 → Звірити.");
+            }catch(Exception ex){if(!IsDisposed)info.Text=ex.Message;}
+            finally{working=false;if(!IsDisposed){if(stop.IsCancellationRequested)Close();else RefreshActions();}}
+        }
+        internal void End(){stop.Cancel();Hide();if(!working)Close();}
+    }
+}

@@ -54,6 +54,7 @@ namespace StoryCoop {
                         using(var clear=new FileStream(f,FileMode.Truncate,FileAccess.Write,FileShare.None)){}
                     }
                 });
+                await SetupContent(start,progress);
                 game=Process.Start(start);
                 if(game==null)throw new IOException(L.T("Windows не запустила VotV."));
                 launched=DateTime.UtcNow;
@@ -64,7 +65,7 @@ namespace StoryCoop {
                 Notify(L.T("Запуск VotV…"),L.T("Окно игры откроется отдельно. Эту панель можно свернуть."),false);
                 timer.Start();
             }catch(Exception e){
-                if(game==null){session=null;ClearRide();SetBusy(false);}
+                if(game==null){StopContent();session=null;ClearRide();SetBusy(false);}
                 Notify(L.T("Не удалось запустить игру"),e.Message,true);
             }
         }
@@ -73,7 +74,7 @@ namespace StoryCoop {
                 if(session==null || !session.IsHost || !session.Ready || !session.Listening || game==null || game.HasExited)
                     throw new Exception(L.T("Дождись загрузки мира."));
                 if(!CanCopyAtv())return;
-                var code=new Invitation{HostRest=session.HostRest,Address=network.Text.Trim(),HostKey=session.HostKey,Secret=session.Secret}.Encode();
+                var code=new Invitation{HostRest=session.HostRest,Content=session.Share!=null,Address=network.Text.Trim(),HostKey=session.HostKey,Secret=session.Secret}.Encode();
                 Clipboard.SetText(code);
                 Notify(L.T("Код скопирован"),L.T("Отправь его другу лично. В коде есть адрес и пароль этой партии."),false);
                 copied=DateTime.UtcNow;
@@ -117,7 +118,7 @@ namespace StoryCoop {
             if(game.HasExited){
                 int exit=game.ExitCode;
                 string slotToSelect=session.Slot;
-                game.Dispose();game=null;
+                StopContent();game.Dispose();game=null;
                 copy.Enabled=false;
                 Notify(L.T("Игра закрыта"),L.T("Проверяю сохранения…"),false);
                 try {
@@ -142,6 +143,8 @@ namespace StoryCoop {
             }
             try {
                 session.ReadLog();session.ReadIcons();
+                if(session.Disconnected||session.Ride.Expired)StopContent();
+                else ShowContent();
                 await RecordDay(false);
                 UpdateAtvPanel();
                 copy.Enabled=session.IsHost && session.Listening && session.Ready && session.HostKey!=null && !session.Ride.Expired && !session.Failed;

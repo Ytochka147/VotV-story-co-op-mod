@@ -10,8 +10,8 @@ using System.Linq;
 
 [assembly: AssemblyTitle("StoryCoop Update")]
 [assembly: AssemblyProduct("StoryCoop")]
-[assembly: AssemblyVersion("1.3.0.1")]
-[assembly: AssemblyFileVersion("1.3.0.1")]
+[assembly: AssemblyVersion("1.4.0.1")]
+[assembly: AssemblyFileVersion("1.4.0.1")]
 
 namespace StoryCoop.Update {
     internal sealed class Window : Form {
@@ -37,10 +37,10 @@ namespace StoryCoop.Update {
             b.FlatAppearance.BorderSize=0;b.Click+=click;return b;
         }
         internal Window(){
-            Text="StoryCoop  /  Update 1.3.0";Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
+            Text="StoryCoop  /  Update 1.4.0";Font=new Font("Segoe UI",10);AutoScaleMode=AutoScaleMode.Dpi;
             StartPosition=FormStartPosition.CenterScreen;FormBorderStyle=FormBorderStyle.FixedSingle;
             MaximizeBox=false;ShowIcon=false;ClientSize=new Size(694,531);BackColor=Ink;ForeColor=Color.White;
-            Caption(26,12,395,31,10,Accent,true).Text="STORYCOOP    /    1.3.0";
+            Caption(26,12,395,31,10,Accent,true).Text="STORYCOOP    /    1.4.0";
             lang=Put(new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList},520,15,148,30);
             lang.Items.AddRange(new[]{"Русский","English","Українська"});
             var culture=CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;

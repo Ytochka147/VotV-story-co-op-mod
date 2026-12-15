@@ -1,4 +1,4 @@
-// The only executable payload comes from the fixed, public StoryCoop release.
+// Exact ZIP produced by this build, pinned into the offline updater.
 // No requests to the network. The package is checked before any directory is changed.
 using System;
 using System.IO;
@@ -25,7 +25,7 @@ namespace StoryCoop.Update {
         internal Asset(byte[] b){Data=b;Hash=b==null?"-":Check.Bytes(b);}
     }
     internal sealed class Package {
-        internal const string ZipDigest="840145fe49d49d5eda0de0769c4fd8f4ce2a11bd97f1da5b6d118d5f0a74e583";
+        internal const string ZipDigest=BuildDigest.Hash;
         internal const string Bin=@"Game\VotV\Binaries\Win64\";
         internal const string Dll=@"Mods\Multivoid\dlls\main.dll";
         internal const string Players=Bin+@"Mods\Multivoid\coop_players";
@@ -38,11 +38,11 @@ namespace StoryCoop.Update {
         internal readonly Dictionary<string,Asset> Content=new Dictionary<string,Asset>(StringComparer.Ordinal);
         internal readonly Dictionary<string,string> Vanilla=new Dictionary<string,string>(StringComparer.Ordinal);
         internal static Package Load(){
-            using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("v130.zip"))return new Package(s);
+            using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("v140.zip"))return new Package(s);
         }
         internal Package(Stream s){
             string error=Words.PackageError;
-            Check.That(s!=null&&s.Length==24638346&&Check.Hash(s)==ZipDigest,error);
+            Check.That(s!=null&&s.Length==BuildDigest.Size&&Check.Hash(s)==ZipDigest,error);
             s.Position=0;
             using(var zip=new ZipArchive(s,ZipArchiveMode.Read,true)){
                 Check.That(zip.Entries.Count==35,error);

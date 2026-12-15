@@ -16,7 +16,7 @@ namespace StoryCoop {
     internal sealed class Invitation {
         public const int Port = 47621;
         public string Address, HostKey, Secret;
-        public bool HostRest;
+        public bool HostRest,Content;
         public static string NewSecret() {
             byte[] b=new byte[16];
             using (var rng=RandomNumberGenerator.Create()) rng.GetBytes(b);
@@ -43,12 +43,12 @@ namespace StoryCoop {
         }
         public string Encode() {
             if(!ValidAddress(Address) || !Regex.IsMatch(HostKey??"",@"\Agen:[0-9a-f]{64}\z") || !Regex.IsMatch(Secret??"",@"\A[0-9a-f]{32}\z")) throw new Exception(L.T("Адрес или код хоста ещё не готов."));
-            return (HostRest?"VOTVBG447H-":"VOTVBG447-")+Address+"-"+HostKey.Substring(4)+"-"+Secret;
+            return "VOTVBG447"+(HostRest?"H":"")+(Content?"C":"")+"-"+Address+"-"+HostKey.Substring(4)+"-"+Secret;
         }
         public static Invitation Decode(string text) {
             var a=AtvSession.Clean(text).Split('-');
-            if(a.Length!=4||(a[0]!="VOTVBG447" && a[0]!="VOTVBG447H") || !ValidAddress(a[1]) || !Regex.IsMatch(a[2],@"\A[0-9a-f]{64}\z") || !Regex.IsMatch(a[3],@"\A[0-9a-f]{32}\z"))throw new Exception(L.T("Вставь код VOTVBG447 целиком. Его копирует хост после загрузки мира."));
-            return new Invitation{ HostRest=a[0]=="VOTVBG447H", Address=a[1], HostKey="gen:"+a[2], Secret=a[3] };
+            if(a.Length!=4||!Regex.IsMatch(a[0],@"\AVOTVBG447H?C?\z") || !ValidAddress(a[1]) || !Regex.IsMatch(a[2],@"\A[0-9a-f]{64}\z") || !Regex.IsMatch(a[3],@"\A[0-9a-f]{32}\z"))throw new Exception(L.T("Вставь код VOTVBG447 целиком. Его копирует хост после загрузки мира."));
+            return new Invitation{ HostRest=a[0].StartsWith("VOTVBG447H"),Content=a[0].EndsWith("C"), Address=a[1], HostKey="gen:"+a[2], Secret=a[3] };
         }
     }
     internal enum Route { Menu, New, Continue, Join }
@@ -114,6 +114,8 @@ namespace StoryCoop {
         }
         long offset,iconPosition; string remainder="",iconTail="";
         internal readonly PositionTracker Positions=new PositionTracker();
+        internal string MediaRequest;
+        internal MediaSync Share;
         public bool CatalogReady, CatalogLoading;
         public readonly Decor Decoration=new Decor();
         public void ReadIcons(){
@@ -129,6 +131,10 @@ namespace StoryCoop {
                 var lines=(iconTail+Encoding.UTF8.GetString(b,0,n)).Split('\n');
                 iconTail=lines.Last();
                 for(int i=0;i<lines.Length-1;i++){
+                    if(lines[i].Contains("[StoryMedia]")){
+                        var request=Regex.Match(lines[i],@"\A\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StoryMedia\] (tv|radio|library)\r?\z");
+                        if(request.Success)MediaRequest=request.Groups[1].Value;
+                    }
                     if((IsHost||Mode==Route.Join&&Invite!=null)&&lines[i].Contains("[StoryDecor]"))
                         Decoration.Take(lines[i],Root,IsHost,IsHost?Secret:Invite.Secret);
                     if(IsHost && Seats==2 && lines[i].Contains("[StoryPosition]")) Positions.ObserveLocal(lines[i]);

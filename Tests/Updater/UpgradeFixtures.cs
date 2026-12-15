@@ -121,7 +121,7 @@ namespace StoryCoop.Update {
             Assert(child.Hash(Package.Main)==Check.Bytes(App)&&Get(a).Action==Mode.Undo,"wrong installation");
             Expect(()=>job.Run(Quiet),"repeated install");
             VerifyLauncher(a,backup);
-            Console.WriteLine("OK / b359 host, original files intact, two worlds, child install isolated, real 1.3.0 list and restore");
+            Console.WriteLine("OK / b359 host, original files intact, two worlds, child install isolated, real 1.4.0 list and restore");
             File.AppendAllText(a.At(Sub),"later");var changed=a.Hash(Sub);
             string undo=Get(a).Run(Quiet);
             Assert(undo!=backup&&a.Hash(undo+@"\SaveGames\s_Pine_SUB_2.sav")==changed&&a.Hash(Sub)==changed,"lost progress on rollback");
@@ -175,19 +175,19 @@ namespace StoryCoop.Update {
             Assert(afterSnapshot&&onRollback,"race injection did not run");
             Assert(Get(changed).Action==Mode.Install&&changed.Hash(Package.Main)==Check.Bytes(App),"launcher not restored");
             Assert(File.ReadAllBytes(changed.At(Sub)).SequenceEqual(newest),"last write lost");
-            string copy=Directory.GetDirectories(changed.At("Backups"),"*-SC130-*").Single();
+            string copy=Directory.GetDirectories(changed.At("Backups"),"*-SC140-*").Single();
             Assert(File.ReadAllBytes(Path.Combine(copy,@"SaveGames\s_Pine_SUB_2.sav")).SequenceEqual(before),"snapshot changed");
             Console.WriteLine("OK / two concurrent progress changes retained byte for byte, update stopped, original snapshot retained");
             var dirty=Seed(Path.Combine(folder,"refuse"),false,true);
             dirty.Fresh(Upgrade.Pending);
-            dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.3.0/1\r\n"+World+"\t-\t"+original+"\r\n"));
+            dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.4.0/1\r\n"+World+"\t-\t"+original+"\r\n"));
             Expect(()=>Get(dirty),"illegal target");
             Assert(dirty.Hash(World)==original,"invalid journal");
             Expect(()=>new Package(new MemoryStream(new byte[5])),"truncated ZIP");
             Console.WriteLine("OK / lock refusal, partial update, crash recovery, wrong game, edited plan and truncated archive");
         }
         [STAThread] public static int Main(){
-            string folder=Path.Combine(Path.GetTempPath(),"sc130-"+Folder.Unique());
+            string folder=Path.Combine(Path.GetTempPath(),"sc140-"+Folder.Unique());
             if(Directory.Exists(folder))return 1;
             Directory.CreateDirectory(folder);
             try{
@@ -204,7 +204,7 @@ namespace StoryCoop.Update {
             }catch(Exception e){Console.Error.WriteLine(e);return 1;}
             finally{
                 if(Directory.Exists(folder)&&Path.GetDirectoryName(Path.GetFullPath(folder))==Path.GetTempPath().TrimEnd('\\')&&
-                    Path.GetFileName(folder).StartsWith("sc130-"))Directory.Delete(folder,true);
+                    Path.GetFileName(folder).StartsWith("sc140-"))Directory.Delete(folder,true);
             }
         }
     }

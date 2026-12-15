@@ -48,7 +48,7 @@ internal static class Dependencies {
                 try{
                     Console.WriteLine("GET "+url);
                     var req=(HttpWebRequest)WebRequest.Create(url);
-                    req.Timeout=90000;req.ReadWriteTimeout=90000;req.UserAgent="StoryCoop-Windows/1.3.0";
+                    req.Timeout=90000;req.ReadWriteTimeout=90000;req.UserAgent="StoryCoop-Windows/1.4.0";
                     using(var res=(HttpWebResponse)req.GetResponse()){
                         Require(res.StatusCode==HttpStatusCode.OK&&res.ResponseUri.Scheme=="https","HTTPS required");
                         using(var data=res.GetResponseStream())return Read(data,limit);

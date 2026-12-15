@@ -1,4 +1,4 @@
-// StoryCoop ATV 1.3.0 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
+// StoryCoop ATV 1.4.0 for VotV 0.9.0n + Ghezra/Multivoid bg447-dev.
 // The native host judges the seat. The launcher observes results only.
 using System;
 using System.IO;
@@ -64,6 +64,8 @@ namespace StoryCoop {
             s=Regex.Replace(s,@"[\u2010-\u2015\u2212\uFE63\uFF0D]","-");
             if(s.StartsWith("VOTV359-",StringComparison.OrdinalIgnoreCase))
                 throw new FormatException(L.T("Это приглашение от b359. Оба игрока должны открыть StoryCoop ATV и использовать новый код VOTVBG447."));
+            foreach(string prefix in new[]{"VOTVBG447HC-","VOTVBG447C-"})
+                if(s.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return prefix+s.Substring(prefix.Length).ToLowerInvariant();
             if(s.StartsWith("VOTVBG447H-",StringComparison.OrdinalIgnoreCase))
                 return "VOTVBG447H-"+s.Substring("VOTVBG447H-".Length).ToLowerInvariant();
             if(!s.StartsWith("VOTVBG447-",StringComparison.OrdinalIgnoreCase))
@@ -97,7 +99,7 @@ namespace StoryCoop {
         readonly Button itemReport=new Button();
         static string RideTip { get {return L.T("Сначала водитель садится и останавливается. Второй игрок смотрит на квадроцикл и нажимает свою клавишу взаимодействия.");} }
         void AddAtvPanel(){
-            Text="StoryCoop ATV  1.3.0   /   VotV 0.9.0n   /   bg447";
+            Text="StoryCoop ATV  1.4.0   /   VotV 0.9.0n   /   bg447";
             ClientSize=new Size(734,674);
             var card=Put(this,new Panel{BackColor=Card},26,596,682,65);
             TextAt(card,"ATV   ×2",14,2,85,59,12,Green,true);
@@ -166,6 +168,8 @@ namespace StoryCoop {
             } else if(tab==0 && AtvSession.HostOnly(network.Text.Trim())){
                 message=L.T("Выбран Host-Only. Для игры с другого ПК используй свой адрес общей сети LAN или Radmin VPN.");warn=true;
             }
+            if(session!=null&&message==RideTip&&session.Share!=null)
+                message="Ctrl+F9   •   "+MediaFiles.T("Контент","Content","Вміст")+"     Ctrl+Y   •   TV / "+MediaFiles.T("Радио","Radio","Радіо")+"\n"+session.Share.Status;
             atvInfo.ForeColor=warn?Gold:Chalk;
             if(atvInfo.Text!=message)atvInfo.Text=message;
         }

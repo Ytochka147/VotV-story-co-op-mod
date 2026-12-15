@@ -19,7 +19,7 @@ namespace StoryCoop.Update {
     // Only the pinned ZIP and a short fixed list of launcher aliases / legacy signatures
     // can enter the file plan. No save, player identity, config directory or key is a target.
     internal sealed class Upgrade {
-        internal const string Pending=@"SC-Updates\130-pending",Done=@"SC-Updates\130-installed";
+        internal const string Pending=@"SC-Updates\140-pending",Done=@"SC-Updates\140-installed";
         internal const string PlanFile=@"\changes.tsv";
         readonly Folder root;
         readonly Package pack;
@@ -31,16 +31,17 @@ namespace StoryCoop.Update {
         internal string Location {get{return root.Root;}}
         internal Upgrade(Package p,string folder,GameSpec spec){
             pack=p;game=spec;root=new Folder(folder);
+            Check.That(!Directory.Exists(root.At(@"SC-Updates\130-pending")),Words.Interrupted+" (1.3.0)");
             bool pending=Directory.Exists(root.At(Pending)),done=Directory.Exists(root.At(Done));
             Check.That(!(pending&&done),Words.PlanError);
             if(pending||done){
                 Load(pending?Pending:Done);
                 Action=pending?Mode.Repair:Mode.Undo;
-                Label=pending?Words.Interrupted:"StoryCoop 1.3.0";
+                Label=pending?Words.Interrupted:"StoryCoop 1.4.0";
             }else{
                 string version=Detect();
                 Label=version;
-                Action=version=="StoryCoop 1.3.0"?Mode.Current:Mode.Install;
+                Action=version=="StoryCoop 1.4.0"?Mode.Current:Mode.Install;
             }
             Preview=new Snapshot(root);
             NestedAtv=File.Exists(root.At(@"StoryCoop-ATV\StoryCoop.exe"));
@@ -48,15 +49,15 @@ namespace StoryCoop.Update {
         string Detect(){
             var exe=root.At(Package.Main);
             Check.That(File.Exists(exe)&&File.Exists(root.At(Package.StampFile)),Words.BadFolder);
-            if(Check.FileHash(exe)==pack.Content[Package.Main].Hash)return "StoryCoop 1.3.0";
+            if(Check.FileHash(exe)==pack.Content[Package.Main].Hash)return "StoryCoop 1.4.0";
             var ver=FileVersionInfo.GetVersionInfo(exe);
-            Check.That(ver.FileMajorPart<1||ver.FileMajorPart==1&&ver.FileMinorPart<3,Words.Newer);
+            Check.That(ver.FileMajorPart<1||ver.FileMajorPart==1&&ver.FileMinorPart<4,Words.Newer);
             string engine=root.Hash(@"Payload\"+Package.Dll);
             Check.That(engine!="-"&&engine==root.Hash(Package.Bin+Package.Dll),Words.WrongMod);
             if(engine==game.Legacy)return "StoryCoop 1.1.x  /  b359";
             Check.That(engine==pack.Content[Package.Bin+Package.Dll].Hash&&
                 File.ReadAllText(root.At(Package.StampFile))==Package.Stamp,Words.WrongMod);
-            return "StoryCoop ATV 1.2.x  /  bg447";
+            return ver.FileMinorPart==3?"StoryCoop 1.3.x  /  bg447":"StoryCoop ATV 1.2.x  /  bg447";
         }
         static void Closed(){
             foreach(var p in Process.GetProcessesByName("VotV-Win64-Shipping")){
@@ -120,7 +121,7 @@ namespace StoryCoop.Update {
                 if(Package.Aliases.Contains(name)){
                     if(old=="-")continue;
                     var ver=FileVersionInfo.GetVersionInfo(root.At(name));
-                    Check.That(ver.FileMajorPart==1&&ver.FileMinorPart<3,Words.Busy+"\r\n"+name);
+                    Check.That(ver.FileMajorPart==1&&ver.FileMinorPart<4,Words.Busy+"\r\n"+name);
                 }
                 if(asset.Data==null&&old!="-")Check.That(old==game.Signature,Words.WrongMod+"\r\n"+name);
                 if(old!=asset.Hash)plan.Add(new Change(name,old,asset,plan.Count));
@@ -130,7 +131,7 @@ namespace StoryCoop.Update {
         }
         internal void Prepare(List<Change> plan){
             string staging=@"SC-Updates\staging-"+Folder.Unique();root.Fresh(staging);
-            var log=new StringBuilder("StoryCoop/1.3.0/1\r\n");
+            var log=new StringBuilder("StoryCoop/1.4.0/1\r\n");
             foreach(var c in plan){
                 Check.That(root.Hash(c.Name)==c.Before,Words.Busy);
                 if(c.After.Data!=null){
@@ -147,7 +148,7 @@ namespace StoryCoop.Update {
             var file=new FileInfo(root.At(path+PlanFile));
             Check.That(file.Exists&&file.Length<65536,Words.PlanError);
             var lines=File.ReadAllLines(file.FullName,Check.Utf8);
-            Check.That(lines.Length>=2&&lines[0]=="StoryCoop/1.3.0/1",Words.PlanError);
+            Check.That(lines.Length>=2&&lines[0]=="StoryCoop/1.4.0/1",Words.PlanError);
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var list=new List<Change>();
             foreach(string line in lines.Skip(1)){
