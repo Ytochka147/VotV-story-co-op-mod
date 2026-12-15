@@ -18,7 +18,24 @@ namespace StoryCoop.Update {
         static readonly Action<int,string> Quiet=delegate(int i,string message){};
         static readonly byte[] Legacy=Encoding.UTF8.GetBytes("fixture old engine"),
             Sig=Encoding.UTF8.GetBytes("fixture old signature"),App=File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TestLegacyLauncher.exe"));
-        static readonly byte[] Profile=Encoding.UTF8.GetBytes("{\"magic\":\"VCPI\",\"ver\":1,\"nick\":\"fixture\",\"blob\":\"0302030405\"}\n");
+        // Synthetic VCPI v1 envelope. One inventory record, no equipment, a v3 pose trailer.
+        static byte[] Player(float x,float y,float z){
+            using(var buf=new MemoryStream())using(var w=new BinaryWriter(buf)){
+                w.Write((byte)3);w.Write(1);
+                const string item="fixture_battery_C",key="test-item";
+                w.Write(item.Length);w.Write(Encoding.Unicode.GetBytes(item));
+                foreach(float n in new float[]{0,0,0,1,1,2,3,1,1,1})w.Write(n);
+                w.Write(key.Length);w.Write(Encoding.Unicode.GetBytes(key));
+                for(int i=0;i<11;i++)w.Write(0); // ten record groups and the signal array
+                w.Write(0);w.Write(0);w.Write((byte)0);w.Write((byte)1);
+                w.Write(x);w.Write(y);w.Write(z);w.Write(115f);
+                var b=buf.ToArray();ulong fnv=1469598103934665603UL;
+                foreach(byte n in b)fnv=unchecked((fnv^n)*1099511628211UL);
+                return Encoding.UTF8.GetBytes("{\"magic\":\"VCPI\",\"ver\":1,\"fnv\":\""+fnv.ToString("x16")+
+                    "\",\"nick\":\"fixture\",\"lastSeen\":0,\"blob\":\""+BitConverter.ToString(b).Replace("-","").ToLowerInvariant()+"\"}\n");
+            }
+        }
+        static readonly byte[] Profile=Player(260f,-180f,24f);
         const string World=@"Profile\Saved\SaveGames\s_Pine.sav";
         const string Sub=@"Profile\Saved\SaveGames\s_Pine_SUB_2.sav";
         const string Guest=Package.Players+@"\s_Pine\0123456789abcdef0123456789abcdef.json";
@@ -68,6 +85,11 @@ namespace StoryCoop.Update {
         static void VerifyLauncher(Folder f,string backup){
             // Exercise the real compiled launcher's discovery and restore path with generated GVAS fixtures.
             var assembly=Assembly.Load(File.ReadAllBytes(f.At(Package.Main)));
+            var point=Activator.CreateInstance(assembly.GetType("StoryCoop.PositionTracker+Point",true),new object[]{250f,-178f,28f});
+            var revise=assembly.GetType("StoryCoop.GuestFix",true).GetMethod("Revise",BindingFlags.NonPublic|BindingFlags.Static);
+            var revised=(byte[])revise.Invoke(null,new object[]{File.ReadAllBytes(f.At(Guest)),point});
+            Assert(revised!=null&&revised.SequenceEqual(Player(250f,-178f,28f))&&File.ReadAllBytes(f.At(Guest)).SequenceEqual(Profile),"VCPI profile");
+            Console.WriteLine("OK / published launcher accepts guest pose and checksum, inventory and yaw unchanged");
             var t=assembly.GetType("StoryCoop.Worlds",true);
             var view=Activator.CreateInstance(t,new object[]{f.Root});
             var slots=(string[])t.GetMethod("List").Invoke(view,null);
@@ -133,6 +155,13 @@ namespace StoryCoop.Update {
             spec.Files[GameSpec.Shipping]=new string('f',64)+"|2";
             Expect(()=>Get(a).Run(Quiet),"different game version");
             Assert(a.Hash(Package.Main)==Check.Bytes(App),"wrong-game modification");
+            var changed=Seed(Path.Combine(folder,"save-race"),false,true);
+            Expect(()=>Get(changed).Run(delegate(int n,string s){
+                if(n==28)File.AppendAllText(changed.At(Sub),"new");
+            }),"world changed during update");
+            Assert(Get(changed).Action==Mode.Install&&changed.Hash(Package.Main)==Check.Bytes(App)&&
+                new FileInfo(changed.At(Sub)).Length==6,"world change damaged progress");
+            Console.WriteLine("OK / save changed after snapshot, upgrade stopped and kept latest save");
             var dirty=Seed(Path.Combine(folder,"refuse"),false,true);
             dirty.Fresh(Upgrade.Pending);
             dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.3.0/1\r\n"+World+"\t-\t"+original+"\r\n"));

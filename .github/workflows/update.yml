@@ -29,3 +29,22 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+  publish:
+    needs: updater
+    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish the save-preserving StoryCoop 1.3.0 updater'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: StoryCoop-Update
+      - name: Append the updater and checksum to v1.3.0 without replacing any assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check StoryCoop-Update-1.3.0.exe.sha256
+          gh release upload v1.3.0 StoryCoop-Update-1.3.0.exe StoryCoop-Update-1.3.0.exe.sha256 --repo "$GITHUB_REPOSITORY"
+          gh release view v1.3.0 --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'

@@ -2,6 +2,23 @@
 
 # StoryCoop 1.3.0 for Voices of the Void 0.9.0n
 
+## Update an existing game
+
+[**Download StoryCoop-Update-1.3.0.exe**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-Update-1.3.0.exe) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-Update-1.3.0.exe.sha256)
+
+This single offline file contains the 1.3.0 release for installed StoryCoop 1.1.x b359 and ATV 1.2.x bg447.
+
+1. The host saves with F5. Both players close VotV, StoryCoop and TestCoop.
+2. Each player opens the updater on their own PC and selects the **StoryCoop.exe** used for the previous session. If you played ATV, select the launcher inside **StoryCoop-ATV**. **StoryCoop_1.2.1.exe** also works.
+3. The host checks the most recent world and the world count. Zero worlds is normal for a guest. Click **Update to 1.3.0** and wait for confirmation.
+4. Open **StoryCoop.exe** in that same folder. The host selects the saved world, clicks **Continue story** and sends a fresh invite. No import is needed.
+
+Saves, inventories, positions and player identity stay in place. The updater verifies a snapshot in `Backups/…-SC130-…` before replacing files. Use **Restore** to recover a world in the launcher. Previous mod components go to `SC-Updates`. To restore them, run the same updater and select the installation again. Mod rollback keeps current saves. Older versions may be unable to load newer saves. After an interruption use **Select folder** to choose the installation for recovery.
+
+If you also have a clean 1.3.0 installation, select the old folder with the desired session. The updater keeps separate installations independent and never merges progress or transfers identity keys. For a first installation use the ZIP below.
+
+## Clean installation
+
 [**Download the Windows x64 build**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.3.0/StoryCoop-1.3.0-Win64.zip.sha256)
 
 Two-player story co-op. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
