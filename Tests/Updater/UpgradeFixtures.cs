@@ -156,12 +156,28 @@ namespace StoryCoop.Update {
             Expect(()=>Get(a).Run(Quiet),"different game version");
             Assert(a.Hash(Package.Main)==Check.Bytes(App),"wrong-game modification");
             var changed=Seed(Path.Combine(folder,"save-race"),false,true);
-            Expect(()=>Get(changed).Run(delegate(int n,string s){
-                if(n==28)File.AppendAllText(changed.At(Sub),"new");
-            }),"world changed during update");
-            Assert(Get(changed).Action==Mode.Install&&changed.Hash(Package.Main)==Check.Bytes(App)&&
-                new FileInfo(changed.At(Sub)).Length==6,"world change damaged progress");
-            Console.WriteLine("OK / save changed after snapshot, upgrade stopped and kept latest save");
+            // Progress percentages can repeat during rollback. Inject exactly one write per phase.
+            bool afterSnapshot=false,onRollback=false;
+            byte[] before=File.ReadAllBytes(changed.At(Sub));
+            byte[] newer=before.Concat(new byte[]{1,2,3}).ToArray();
+            byte[] newest=newer.Concat(new byte[]{4,5,6}).ToArray();
+            try{
+                Get(changed).Run(delegate(int n,string s){
+                    if(!afterSnapshot&&s==Words.Preparing){
+                        afterSnapshot=true;File.WriteAllBytes(changed.At(Sub),newer);
+                    }else if(!onRollback&&s==Words.Restoring){
+                        Assert(File.ReadAllBytes(changed.At(Sub)).SequenceEqual(newer),"first change lost");
+                        onRollback=true;File.WriteAllBytes(changed.At(Sub),newest);
+                    }
+                });
+                throw new Exception("save change not detected");
+            }catch(IOException e){Assert(e.Message.Contains(Words.SaveChanged),"unexpected failure "+e.Message);}
+            Assert(afterSnapshot&&onRollback,"race injection did not run");
+            Assert(Get(changed).Action==Mode.Install&&changed.Hash(Package.Main)==Check.Bytes(App),"launcher not restored");
+            Assert(File.ReadAllBytes(changed.At(Sub)).SequenceEqual(newest),"last write lost");
+            string copy=Directory.GetDirectories(changed.At("Backups"),"*-SC130-*").Single();
+            Assert(File.ReadAllBytes(Path.Combine(copy,@"SaveGames\s_Pine_SUB_2.sav")).SequenceEqual(before),"snapshot changed");
+            Console.WriteLine("OK / two concurrent progress changes retained byte for byte, update stopped, original snapshot retained");
             var dirty=Seed(Path.Combine(folder,"refuse"),false,true);
             dirty.Fresh(Upgrade.Pending);
             dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.3.0/1\r\n"+World+"\t-\t"+original+"\r\n"));
