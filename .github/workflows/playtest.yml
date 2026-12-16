@@ -1,8 +1,8 @@
-name: Lab5 Windows package
+name: Lab6 Windows package
 on:
   push:
-    branches: [fix/storycoop-lab4-followup]
-    paths: ['Build/playtest.py', 'Build/Playtest.md', '.github/workflows/playtest.yml']
+    branches: [feature/storycoop-four-players]
+    paths: ['Build/playtest.py', 'Build/Playtest.md', 'Tests/Seats.py', 'Tests/LocalTrials.cs', '.github/workflows/playtest.yml']
 permissions:
   contents: read
   actions: read
@@ -14,17 +14,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: StoryCoop-Lab5-stage
-          path: incoming
-          run-id: 49817814734
-          github-token: ${{ github.token }}
       - name: Validate pinned binaries and prepare the isolated preview
         run: |
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip -OutFile old.zip -MaximumRetryCount 2
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab4/StoryCoop-1.4.2-Lab4-Win64.zip -OutFile lab4.zip -MaximumRetryCount 2
-          python Build/playtest.py incoming/StoryCoop-1.4.2-Lab3-Win64.zip 29abdace9d4a70733be6bbd684df369dc0502a01dec9e6872f57a03268ac50fa old.zip
+          Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab5/StoryCoop-1.4.2-Lab5-Win64.zip -OutFile lab5.zip -MaximumRetryCount 2
+          python Build/playtest.py lab5.zip old.zip
       - name: Compile the offline package and verify all embedded files
         working-directory: playtest
         run: |
@@ -32,28 +27,28 @@ jobs:
           ./Build.cmd
           if ($LASTEXITCODE) { throw 'Pack failed' }
           $expected = (Get-FileHash ../preview-module.dll).Hash
-          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab5-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
-          if ($actual -ne '622540E9AFE7AEE4CE97386875BFF6142FB6E7CFAA272277B773DEE386A865C8') { throw 'Unexpected Lab5 DLL' }
+          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab6-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
+          if ($actual -ne '622540E9AFE7AEE4CE97386875BFF6142FB6E7CFAA272277B773DEE386A865C8') { throw 'Unexpected Lab5 base DLL' }
           if ($expected -ne $actual) { throw 'Wrong module' }
-          Write-Host "Lab5 native DLL SHA-256 $actual"
+          Write-Host "Lab6 native DLL SHA-256 $actual"
       - name: Check upgrades, rollback and protection of worlds and identity
         working-directory: playtest
         run: ./Build/Make-Update.ps1
       - name: Decode transferred video and audio from the assembled ZIP
         working-directory: playtest
-        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab5-Win64.zip'
+        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab6-Win64.zip'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StoryCoop-Lab5
+          name: StoryCoop-Lab6
           path: |
-            playtest/Dist/StoryCoop-1.4.2-Lab5-Win64.zip*
-            playtest/Dist/StoryCoop-Update-1.4.2-Lab5.exe*
+            playtest/Dist/StoryCoop-1.4.2-Lab6-Win64.zip*
+            playtest/Dist/StoryCoop-Update-1.4.2-Lab6.exe*
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
   publish:
     needs: package
-    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/fix/storycoop-lab4-followup' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab5 playtest'
+    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/feature/storycoop-four-players' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab6 playtest'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -61,33 +56,29 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: StoryCoop-Lab5
+          name: StoryCoop-Lab6
       - name: Check both downloads and publish an opt-in prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum --check StoryCoop-1.4.2-Lab5-Win64.zip.sha256
-          sha256sum --check StoryCoop-Update-1.4.2-Lab5.exe.sha256
-          unzip -tq StoryCoop-1.4.2-Lab5-Win64.zip
+          sha256sum --check StoryCoop-1.4.2-Lab6-Win64.zip.sha256
+          sha256sum --check StoryCoop-Update-1.4.2-Lab6.exe.sha256
+          unzip -tq StoryCoop-1.4.2-Lab6-Win64.zip
           cat > notes.md <<'END'
-          **[StoryCoop-1.4.2-Lab5-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab5/StoryCoop-1.4.2-Lab5-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · [RU / EN / UK](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2-Lab5/Build/Playtest.md)
+          **[StoryCoop-1.4.2-Lab6-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab6/StoryCoop-1.4.2-Lab6-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · [RU / EN / UK](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2-Lab6/Build/Playtest.md)
 
-          **Русский.** Это тестовая сборка. Скачайте один и тот же ZIP на оба ПК, распакуйте в новую папку и запустите StoryCoop.exe. Нужна оригинальная игра. Включите Custom Content и проверьте, какие папки Assets будут переданы при подключении. Гость может выбрать «Только получить». Хост сохраняет принятые материалы. Передавайте код только знакомым.
+          **Русский** · До 4 игроков в одном сюжетном мире. На каждом ПК распакуйте этот ZIP в отдельную папку, откройте StoryCoop.exe. У хоста выберите «Создать или продолжить» → «Мест с хостом» → «4 игрока». Для троих оставьте 4 места. Для пары можно выбрать 2. Отправьте один код всем гостям в общей LAN или VPN. У каждого должен быть свой профиль. Не копируйте папку с игрой друга. Хост сохраняет принятые материалы и может передать их другим гостям. Проверяйте список Assets перед отправкой.
 
-          На телевизоре без канала хост ищет свободный канал. Радио дожидается запуска выбранного файла. TestCoop.exe проверяет дорожки и движение времени в обоих локальных окнах. Результат хоста для большого деревянного ящика записывается отдельно. Проверка полного прохождения сюжета и всех внешних ссылок не проводилась.
+          **English** · Up to 4 players in one story world. Extract the same ZIP separately on each PC and open StoryCoop.exe. Select Create or continue → Seats incl. host → 4 players for a group of three or four. Select 2 for a duo. Share one private code with all guests on the same LAN or VPN. Use a separate profile on each PC. Review Assets before sharing. The host can keep contributions and share them with other guests.
 
-          **English.** Experimental build. Extract the same ZIP in a fresh folder on both PCs and run StoryCoop.exe with your original game. Enable Custom Content and review both Assets folders before sharing. Guests can receive only. Hosts retain contributions. Share codes privately.
+          **Українська** · До 4 гравців в одному сюжетному світі. На кожному ПК розпакуйте той самий ZIP в окрему теку та відкрийте StoryCoop.exe. У хоста виберіть «Створити або продовжити» → «Місць із хостом» → «4 гравці» для трьох або чотирьох. Для двох можна вибрати 2 місця. Надішліть один код усім гостям у спільній LAN або VPN. Кожному потрібен власний профіль. Перевірте Assets перед передаванням. Хост може зберегти матеріали та передати їх іншим гостям.
 
-          The host looks for a free TV channel on an unassigned set. Radio waits for the selected file to start. TestCoop.exe checks tracks and clock progress in both local windows. The host's result for a large wooden crate is recorded separately. A full story playthrough and external URLs remain unverified.
+          UDP 47621 · optional media TCP 47622 · 2 seats per ATV. Experimental release. A live four-player story playthrough is unverified.
 
-          **Українська.** Це тестова збірка. Розпакуйте той самий ZIP у нову теку на обох ПК та запустіть StoryCoop.exe з оригінальною грою. Увімкніть Custom Content і перевірте обидві теки Assets перед передаванням. Гість може тільки отримувати файли. Хост зберігає надіслані матеріали. Надсилайте код лише знайомим.
-
-          Для телевізора без каналу хост шукає вільний канал. Радіо чекає на запуск вибраного файлу. TestCoop.exe перевіряє доріжки та зміну часу в обох локальних вікнах. Результат хоста для великого дерев’яного ящика записується окремо. Повне проходження сюжету та зовнішні посилання ще не перевірено.
-
-          **[StoryCoop-Update-1.4.2-Lab5.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab5/StoryCoop-Update-1.4.2-Lab5.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447) and unmodified Lab4. Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
+          **[StoryCoop-Update-1.4.2-Lab6.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab6/StoryCoop-Update-1.4.2-Lab6.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447) and unmodified Lab4 or Lab5. Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
 
           Both packages are unsigned. The ZIP includes UE4SS and a modified Multivoid module. No game files or player saves are included. The previous stable release remains available [here](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2).
           END
-          gh release create v1.4.2-Lab5 StoryCoop-1.4.2-Lab5-Win64.zip StoryCoop-1.4.2-Lab5-Win64.zip.sha256 StoryCoop-Update-1.4.2-Lab5.exe StoryCoop-Update-1.4.2-Lab5.exe.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StoryCoop 1.4.2 Lab5 · TV, radio and large crate" --notes-file notes.md
+          gh release create v1.4.2-Lab6 StoryCoop-1.4.2-Lab6-Win64.zip StoryCoop-1.4.2-Lab6-Win64.zip.sha256 StoryCoop-Update-1.4.2-Lab6.exe StoryCoop-Update-1.4.2-Lab6.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StoryCoop 1.4.2 Lab6 · 1 host + 3 guests" --notes-file notes.md

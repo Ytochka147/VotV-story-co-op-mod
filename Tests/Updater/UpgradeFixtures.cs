@@ -144,7 +144,10 @@ namespace StoryCoop.Update {
             old.Write(picture,new byte[]{77});old.Write(stale,new byte[]{33});
             string journal=@"SC-Updates\"+version+@"-installed\changes.tsv";
             old.Write(journal,new byte[]{9,9});
-            var original=new[]{World,Sub,Guest,Key,picture,stale,journal,@"Profile\Saved\SaveGames\data.sav"}.ToDictionary(path=>path,path=>old.Hash(path));
+            string guest2=Package.Players+@"\s_Pine\22222222222222222222222222222222.json";
+            string guest3=Package.Players+@"\s_Pine\33333333333333333333333333333333.json";
+            old.Write(guest2,Player(-182f,80f,20f));old.Write(guest3,Player(91f,12f,78f));
+            var original=new[]{World,Sub,Guest,guest2,guest3,Key,picture,stale,journal,@"Profile\Saved\SaveGames\data.sav"}.ToDictionary(path=>path,path=>old.Hash(path));
             var patch=Get(old);
             Assert(patch.Label.Contains(label)&&patch.Action==Mode.Install,label+" upgrade offered");
             patch.Run(Quiet);
@@ -154,7 +157,7 @@ namespace StoryCoop.Update {
             Assert(old.Hash(Package.Main)==Check.Bytes(before),"exact previous executable");
             old.Fresh(@"SC-Updates\"+version+"-pending");
             Expect(()=>Get(old),"unfinished earlier update");
-            Console.WriteLine("OK / shared library and cache preserved on "+label+" update and undo, unfinished update refused");
+            Console.WriteLine("OK / three profiles, shared library and cache preserved on "+label+" update and undo, unfinished update refused");
             }
             Failures(folder);
         }
