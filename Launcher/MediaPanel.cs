@@ -15,9 +15,11 @@ namespace StoryCoop {
         MediaPanel panel;
         static string MediaText(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
         async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
+            start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
             if(!session.IsHost&&(session.Invite==null||!session.Invite.Content))return;
             var share=new MediaSync{NoticeFile=Path.Combine(session.Bin,"StoryCoop.media")};session.Share=share;
             try{
+                share.PickFile=Path.Combine(session.Bin,"sc-picks-"+Guid.NewGuid().ToString("N")+".idx");
                 var input=MediaFiles.Personal(setup.Root,Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
                 if(session.IsHost){
                     share.Active=Path.Combine(setup.Root,"SharedAssets");
@@ -49,6 +51,7 @@ namespace StoryCoop {
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
                 start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=share.Active;
+                start.EnvironmentVariables["STORYCOOP_PICKS_V1"]=share.PickFile;
             }catch(Exception e){
                 StopContent();
                 start.EnvironmentVariables.Remove("VOTVCOOP_CONTENT_CUSTOM");

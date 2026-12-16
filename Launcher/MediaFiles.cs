@@ -152,6 +152,27 @@ namespace StoryCoop {
             }
             return list.OrderBy(r=>r.Name,StringComparer.Ordinal).ToList();
         }
+        // These are the seven mainGamemode picture lists in bg447 order. Stickers
+        // and printer textures follow different game code and cannot be selected here.
+        static readonly string[] PickLists={"posters","rugs","flags","paintings/h","paintings/s","paintings/v","paintings/t"};
+        internal static string SharedName(Row r){
+            string dir=r.Name.Substring(0,r.Name.LastIndexOf('/')),leaf=Path.GetFileName(r.Name);
+            if(!PickLists.Contains(dir)||leaf.Length<=60&&leaf.All(c=>c>=32&&c<=126))return r.Name;
+            // Keep the original in its source folder. The game's replicated FName is 60 ASCII characters.
+            return dir+"/SC_"+r.Hash.Substring(0,24)+".png";
+        }
+        internal static string Picks(IEnumerable<Row> rows){
+            var b=new StringBuilder("SCP1\n");
+            foreach(var r in rows){
+                string dir=r.Name.Substring(0,r.Name.LastIndexOf('/'));
+                int k=Array.IndexOf(PickLists,dir);
+                if(k<0||SharedName(r)!=r.Name||!Allowed(r.Name))continue;
+                string leaf=Path.GetFileName(r.Name);
+                string key=Id("sc-pick-v1\n"+r.Hash+"\n"+r.Name.ToLowerInvariant()).Substring(0,16);
+                b.Append((char)('0'+k)).Append(' ').Append(key).Append(' ').Append(leaf).Append('\n');
+            }
+            return b.Append("END\n").ToString();
+        }
         internal static string Manifest(IEnumerable<Row> rows){
             return Id(String.Join("\n",rows.Select(r=>r.Hash+" "+r.Name)));
         }
@@ -169,7 +190,7 @@ namespace StoryCoop {
             foreach(var group in rows.GroupBy(r=>r.Model,StringComparer.OrdinalIgnoreCase)){
                 if(group.Key==null){
                     foreach(var r in group){
-                        string dest=At(target,r.Name);
+                        string dest=At(target,SharedName(r));
                         if(File.Exists(dest)){
                             if(Digest(dest)==r.Hash)continue;
                             string ext=Path.GetExtension(r.Name).ToLowerInvariant();

@@ -88,6 +88,12 @@ namespace StoryCoop {
                         if(test.Mask==3&&side==1)Check(!v.Complete,test.Id);
                         v.Take(3-side,head+"chat: "+msg);
                     }
+                    if(test.SharedPick){
+                        v.Take(2,head+"storycoop: shared picture accepted");
+                        v.Take(1,head+"chat: storycoop: shared picture accepted");
+                        Check(!v.Complete,"native pick alone cannot pass a shared-file test");
+                        v.Take(1,head+"storycoop: shared picture accepted");
+                    }
                     if(test.IsPrint){
                         v.ModelHash=hash;
                         v.Take(1,head+stamp+hash);v.Take(2,head+"chat: "+stamp+hash);
@@ -111,6 +117,9 @@ namespace StoryCoop {
                 different.Take(1,head+stamp+new string('1',16));Check(different.Stop=="FAIL","unexpected print");
                 var wrong=new Verdict(Trial.Tv){GuestReady=true,WorldReady=true};
                 wrong.Take(2,head+"rig: VERDICT media-tv PASS");Check(!wrong.Complete,"wrong judge");
+                wrong.Take(1,head+"rig: VERDICT media-tv FAIL -- step 2 (the client picks a): the host took the edit and its device reads channel=1 track=42 playing=0 mode=0 seconds=0");
+                Check(wrong.Stop=="FAIL"&&wrong.MediaStep==2&&wrong.MediaState=="playing=0  seconds=0","TV step preserved");
+                Check(Trial.Live.Count(t=>t.SharedPick)==4&&!Trial.List.Any(t=>t.IsLive),"fresh trials isolated");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
                 Check(fail.Stop=="FAIL","FAIL");
                 Console.WriteLine("OK / 3 languages / "+(Trial.List.Length+Trial.Live.Length)+" verdict parsers / no game started");
@@ -167,6 +176,11 @@ namespace StoryCoop {
                 string leaf="lab_"+Guid.NewGuid().ToString("N").Substring(0,12)+".log";
                 Log=Path.Combine(kit.Bin,leaf);Check(!File.Exists(Log),leaf);
                 var env=psi.EnvironmentVariables;
+                env.Remove("STORYCOOP_TEST_PICK");env.Remove("STORYCOOP_PICKS_V1");
+                if(t.SharedPick){
+                    env["STORYCOOP_TEST_PICK"]="1";
+                    env["STORYCOOP_PICKS_V1"]=Path.Combine(markers,"picks.idx");
+                }
                 env["VOTVCOOP_LOG"]=leaf;
                 env["VOTVCOOP_CAN_DIR"]=markers;
                 env["VOTVCOOP_"+t.Env]=t.Value;
@@ -239,6 +253,20 @@ namespace StoryCoop {
                 }
             }
         }
+        static bool IndexFixtures(string markers){
+            // Only the two generated pictures of this fresh, private test.
+            string file=Path.Combine(markers,"picks.idx");
+            if(File.Exists(file))return true;
+            try{
+                var rows=MediaFiles.Scan(Path.Combine(markers,"Pictures"),null)
+                    .Where(r=>Regex.IsMatch(r.Name,@"/mvdrill_[0-9]+_[01]\.png$")).ToList();
+                if(rows.Count<2||!rows.Any(r=>r.Name.EndsWith("_1.png")))return false;
+                string pending=file+".part";
+                File.WriteAllText(pending,MediaFiles.Picks(rows),Encoding.ASCII);
+                File.Move(pending,file);
+                return true;
+            }catch(IOException){return false;}
+        }
         static bool Round(Trial t){
             Console.WriteLine(t.Id+" / "+t.Title[L.Index]);
             string dir=Path.Combine(run,t.Id),markers=Path.Combine(dir,"Marks");
@@ -254,9 +282,10 @@ namespace StoryCoop {
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
             try{
                 a.Start(h,t,markers,true);
-                var clock=Stopwatch.StartNew();
+                var clock=Stopwatch.StartNew();bool indexed=!t.SharedPick;
                 while(!cancel&&clock.Elapsed.TotalSeconds<t.Seconds){
                     Thread.Sleep(350);a.Tail(result,1);b.Tail(result,2);
+                    if(!indexed)indexed=IndexFixtures(markers);
                     if(result.Stop!=null||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
                     if(b.Game==null&&result.Key!=null&&result.HostReady&&result.Listening){
                         var g=new Session{Root=Path.Combine(dir,"Guest"),Mode=Route.Join,Nick="LabGuest",Windowed=true,
@@ -274,6 +303,9 @@ namespace StoryCoop {
             string row=String.Format("{0}  {1}  host={2}  joined={3}  world={4}  judges={5}/{6}  parked={7}  closed={8}",
                 t.Id,outcome,result.HostReady,result.GuestReady,result.WorldReady,result.Passed,t.Mask,parked,closed);
             if(t.IsPrint)row+="  modelHost="+((result.ModelBits&1)!=0)+"  modelGuest="+((result.ModelBits&2)!=0);
+            if(t.SharedPick)row+="  sharedHost="+result.SharedTaken;
+            if(result.MediaStep>0)row+="  step="+result.MediaStep;
+            if(result.MediaState!=null)row+="  "+result.MediaState;
             if(t.IsLive)row+="  frames="+(!capture?"disabled":pair?"Views.png":"unavailable");
             Console.WriteLine(row);File.AppendAllText(Path.Combine(run,"Results.txt"),row+Environment.NewLine,Encoding.UTF8);
             if(a.Log!=null)CheckItems.Summary(dir,a.Log,"host");

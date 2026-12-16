@@ -98,6 +98,7 @@ namespace StoryCoop {
             throw new IOException(MediaFiles.T("Проверь GuestCache.","Check GuestCache.","Перевір GuestCache."));
         }
         internal int Tv,Radio;
+        internal List<MediaFiles.Row> Verified;
         internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count){
             int number;Check(int.TryParse(Text(),NumberStyles.None,CultureInfo.InvariantCulture,out number)&&number>=0&&number<=MediaFiles.Limit&&(allow||number==0));
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -163,6 +164,7 @@ namespace StoryCoop {
                     }
                     var result=MediaFiles.Scan(dst,null);
                     Check(result.Count==number&&MediaFiles.Manifest(result)==manifest);
+                    Verified=result;
                     count=rows.Count;
                     Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
                     Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
@@ -180,9 +182,27 @@ namespace StoryCoop {
         internal volatile string Status="";
         internal int Count,Tv,Radio;
         internal void Describe(List<MediaFiles.Row> rows){
+            PublishPicks(rows);
             Count=rows.Count;
             Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
             Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
+        }
+        // A fresh file per process, in the launcher's own directory. Never read a
+        // filename from a request, never import private files into this index.
+        internal string PickFile;
+        bool published;
+        void PublishPicks(List<MediaFiles.Row> rows){
+            if(PickFile==null||closed)return;
+            string dest=MediaFiles.Plain(PickFile),tmp=MediaFiles.Plain(dest+".part");
+            byte[] data=Encoding.ASCII.GetBytes(MediaFiles.Picks(rows));
+            using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                f.Write(data,0,data.Length);
+            try{
+                if(published){
+                    for(int i=0;;i++)try{File.Replace(tmp,dest,null);break;}
+                    catch(IOException){if(i>=4)throw;Thread.Sleep(25);}
+                }else {File.Move(tmp,dest);published=true;}
+            }finally{if(File.Exists(tmp))File.Delete(tmp);}
         }
         internal string NoticeFile;
         internal string Revision=Guid.NewGuid().ToString("N");
@@ -295,13 +315,15 @@ namespace StoryCoop {
                         string version=wire.Text();MediaFiles.Require(Regex.IsMatch(version,@"\A[0-9a-f]{32}\z"));
                         Revision=version;Follows=true;
                     }
-                    Tv=wire.Tv;Radio=wire.Radio;Signal();
+                    PublishPicks(wire.Verified);Tv=wire.Tv;Radio=wire.Radio;Signal();
                     Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+n;
                 }finally{peer=null;}
             }
         }
         public void Dispose(){
             closed=true;if(server!=null)server.Stop();var p=peer;if(p!=null)p.Close();
+            if(published)try{File.Delete(MediaFiles.Plain(PickFile));}
+            catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
         }
     }
 }

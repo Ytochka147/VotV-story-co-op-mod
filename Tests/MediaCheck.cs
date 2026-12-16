@@ -165,8 +165,12 @@ namespace StoryCoop {
                 Assert(missing&&Directory.GetDirectories(Path.Combine(clone,"meshes","printer")).Length==1,"unbound material");
                 Console.WriteLine("OK / native printer settings retained, no duplicate, missing material and texture refused");
                 var auth=Invitation.NewSecret();
-                using(var host=new MediaSync{Active=a,AllowGuest=true})
-                using(var guest=new MediaSync{Cache=Path.Combine(root,"remote")}){
+                var pickH=Path.Combine(root,"host.idx");var pickG=Path.Combine(root,"guest.idx");
+                var longName=new MediaFiles.Row{Name="posters/Зірка.png",Hash=new string('a',64)};
+                Assert(MediaFiles.SharedName(longName)=="posters/SC_"+new string('a',24)+".png","ASCII fallback");
+                Assert(MediaFiles.SharedName(new MediaFiles.Row{Name="stickers/Зірка.png"})=="stickers/Зірка.png","sticker unchanged");
+                using(var host=new MediaSync{Active=a,AllowGuest=true,PickFile=pickH})
+                using(var guest=new MediaSync{Cache=Path.Combine(root,"remote"),PickFile=pickG}){
                     host.Start("127.0.0.1",auth,0);int port=host.BoundPort;
                     bool failed=false;
                     try{guest.Join("127.0.0.1",Invitation.NewSecret(),port,b,null);}catch(Exception){failed=true;}
@@ -177,6 +181,10 @@ namespace StoryCoop {
                     Assert(!File.Exists(Path.Combine(remote,"radio","online.txt"))&&!File.Exists(Path.Combine(remote,"posters","private.sav")),"private files");
                     var one=MediaFiles.Scan(a,null);var two=MediaFiles.Scan(remote,null);
                     Assert(MediaFiles.Manifest(one)==MediaFiles.Manifest(two),"file identities after merge");
+                    var index=File.ReadAllLines(pickG);
+                    Assert(File.ReadAllText(pickH)==File.ReadAllText(pickG)&&index.Length==16&&index[0]=="SCP1"&&index[15]=="END","two verified lists");
+                    Assert(index.Count(x=>x.StartsWith("0 "))==2&&index.Count(x=>x.StartsWith("6 "))==2&&
+                        index.All(x=>!x.Contains("/")&&!x.Contains("diffuse_")),"same-name conflicts and categories");
                     using(var h=Render(a))using(var g=Render(remote)){
                         int difference=Compare(h,g);
                         Assert(difference==0,"different pixels "+difference);
@@ -212,6 +220,8 @@ namespace StoryCoop {
                     guest.Signal();Assert(firstNotice!=File.ReadAllText(notice),"refresh notice");
                     File.WriteAllText(notice,new string('X',32));guest.Signal();
                     Assert(File.ReadAllText(notice)==new string('X',32),"unrecognized marker untouched");
+                    Assert(File.ReadAllText(pickH)==File.ReadAllText(pickG)&&File.ReadAllText(pickG).Contains(" Late.png"),"dynamic pick index");
+                    Console.WriteLine("OK / verified picture choices across host, guest, duplicate names and updates");
                     var testImage=Path.Combine(remote,"posters","Late.png");
                     File.WriteAllBytes(testImage,new byte[]{1,2,3});
                     guest.Join("127.0.0.1",auth,port,null,null);

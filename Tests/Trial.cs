@@ -60,6 +60,19 @@ namespace StoryCoop {
             new Trial("couch",new[]{"Диван • посадка гостя глазами хоста","Couch • guest sitting as seen by host","Диван • як хост бачить посадку гостя"},"SIT_PROBE","1","seat-couch",3,330),
             new Trial("chair",new[]{"Стул • посадка гостя глазами хоста","Chair • guest sitting as seen by host","Стілець • як хост бачить посадку гостя"},"SIT_PROBE","1","seat-chair",3,330),
         };
+        // Fresh profiles use distinct Trial objects. Opening a test on a saved
+        // copy must keep the original route and source folder.
+        static Trial(){
+            var extra=new System.Collections.Generic.List<Trial>(Live);
+            foreach(string id in new[]{"pic_poster","pic_rug","pic_frame","pic_flag","wallPoster","put","take","fall"}){
+                Trial t=Array.Find(List,item=>item.Id==id);
+                var title=(string[])t.Title.Clone();
+                if(id.StartsWith("pic_"))for(int i=0;i<3;i++)title[i]="PNG · "+title[i];
+                extra.Add(new Trial("lab_"+id,title,t.Env,t.Value,t.Tag,t.Mask,t.Seconds));
+            }
+            Live=extra.ToArray();
+        }
+        public bool SharedPick {get{return Id.StartsWith("lab_pic_",StringComparison.Ordinal);}}
         public bool Seating {get{return Env=="SIT_PROBE";}}
     }
 
@@ -69,10 +82,13 @@ namespace StoryCoop {
         public string Key;
         public int Passed,ModelBits;
         public string ModelHash;
+        public bool SharedTaken;
+        public int MediaStep;
+        public string MediaState;
         public string Stop;
         readonly Trial t;
         public Verdict(Trial test){t=test;}
-        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.IsPrint||ModelBits==3);}}
+        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
         // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
         // attachment, multiple seated and standing observations and a collision/drift check.
@@ -141,6 +157,15 @@ namespace StoryCoop {
                 if(body.StartsWith("rig: READY peer-world-ready slot=1"))WorldReady=true;
             }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
             if(t.Seating){Seat(side,body);return;}
+            if(side==1&&t.SharedPick&&body=="storycoop: shared picture accepted")SharedTaken=true;
+            if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- step ",StringComparison.Ordinal)){
+                var step=Regex.Match(body,@" FAIL -- step ([1-9][0-9]?) \(");
+                if(step.Success)MediaStep=int.Parse(step.Groups[1].Value);
+                if(side==1&&body.Contains("the host took the edit and its device reads ")){
+                    var state=Regex.Match(body,@"\bplaying=([01]) .{0,180}\bseconds=(\d{1,8})$");
+                    if(state.Success)MediaState="playing="+state.Groups[1].Value+"  seconds="+state.Groups[2].Value;
+                }
+            }
             string who=side==1?"host":"client";
             string prefix="rig: VERDICT "+t.Tag+" ";
             if(t.Tag=="atv-passenger")prefix="atv-passenger: VERDICT "+who+" ";

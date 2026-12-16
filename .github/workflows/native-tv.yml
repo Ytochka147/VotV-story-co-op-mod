@@ -17,6 +17,8 @@ jobs:
       - run: |
           g++ -std=c++20 -Wall -Wextra -Werror -pedantic Native/playback_test.cpp -o playback-test
           ./playback-test
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic Native/pick_test.cpp -o pick-test
+          ./pick-test
   preview:
     needs: state
     runs-on: windows-latest
@@ -38,7 +40,10 @@ jobs:
         run: |
           python Native/apply_media.py mv
           if ($LASTEXITCODE) { throw 'Patch failed' }
-          git -C mv diff -- src/votv-coop/src/coop/world/media_device_sync.cpp
+          python Native/apply_picks.py mv
+          if ($LASTEXITCODE) { throw 'Picker patch failed' }
+          git -C mv diff -- src/votv-coop/src/coop/world/media_device_sync.cpp src/votv-coop/src/coop/object_content/kinds/custom_picture_names.cpp
+          if ($LASTEXITCODE) { throw 'Source check failed' }
           git -C mv submodule update --init --recursive src/votv-coop/third_party
       - name: Prepare the toolchain pinned by the upstream manifest
         run: |
@@ -56,7 +61,7 @@ jobs:
           $year = @{ '17' = '2022'; '18' = '2026'; '19' = '2029' }[$major]
           if (-not $year) { throw "Unknown toolchain $major" }
           cmake -S mv/src/votv-coop -B out -G "Visual Studio $major $year" -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_MANIFEST_MODE=ON
-      - name: Compile Multivoid with the host fix
+      - name: Compile Multivoid with TV and picker changes
         run: cmake --build out --config Release --target votv-coop
       - name: Verify the native import table
         run: python mv/.github/ci/abi_gate.py --drill out/Release/main.dll
@@ -69,11 +74,13 @@ jobs:
           ./Build.cmd
           if ($LASTEXITCODE) { throw 'Preview build failed' }
           $hash = (Get-FileHash ../out/Release/main.dll).Hash
-          if ((Get-FileHash Dist/StoryCoop-1.4.2-TV2-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
+          $bin = [IO.File]::ReadAllBytes((Resolve-Path ../out/Release/main.dll))
+          if (-not [Text.Encoding]::ASCII.GetString($bin).Contains('storycoop: shared picture accepted')) { throw 'Missing shared picker' }
+          if ((Get-FileHash Dist/StoryCoop-1.4.2-Lab3-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StoryCoop-TV2
-          path: preview/Dist/StoryCoop-1.4.2-TV2-Win64.zip*
+          name: StoryCoop-Lab3
+          path: preview/Dist/StoryCoop-1.4.2-Lab3-Win64.zip*
           retention-days: 14
           if-no-files-found: error
           compression-level: 0

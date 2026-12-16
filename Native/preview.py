@@ -31,11 +31,11 @@ replace_one("Build/Dependencies.cs", 'files.Add(ModDll,Member(z,"mod/dlls/main.d
             'var rebuilt=File.ReadAllBytes(P(kit,"Native/compiled.dll"));\n'
             '            Require(Hash(rebuilt)=="' + digest + '","Rebuilt media module hash");\n'
             '            files.Add(ModDll,rebuilt);')
-replace_one("Installer.cs", 'Name="StoryCoop-1.4.2-Win64"', 'Name="StoryCoop-1.4.2-TV2-Win64"')
+replace_one("Installer.cs", 'Name="StoryCoop-1.4.2-Win64"', 'Name="StoryCoop-1.4.2-Lab3-Win64"')
 replace_one("Installer.cs", 'Dependencies.WritePayload(Kit,stage);',
             'Dependencies.WritePayload(Kit,stage);\n'
-            '        File.Copy(P(Kit,"Native/README.md"),P(stage,"TV2.md"));')
+            '        File.Copy(P(Kit,"Native/README.md"),P(stage,"Lab3.md"));')
 for rel in ("README.md","README_RU.md","README_UK.md","README_EN.md"):
     path = stage / rel
     path.write_text((stage/"Native/README.md").read_text(encoding="utf-8")+"\n---\n\n"+path.read_text(encoding="utf-8"),encoding="utf-8")
-print("TV2 / SHA-256 " + digest)
+print("Lab3 / SHA-256 " + digest)
