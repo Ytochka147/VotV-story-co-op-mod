@@ -66,6 +66,23 @@ def prepare(archive, expected, stable, dry):
     for doc in ("Native/README.md", "README.md", "README_RU.md", "README_EN.md", "README_UK.md"):
         path = OUT / doc
         previous = path.read_text(encoding="utf-8").replace("1.4.2 · Lab3", "1.4.2 · Lab4")
+        if doc.startswith("README"):
+            # Keep clean setup and gameplay instructions, without any links sending
+            # playtest users to the stable ZIP, updater or its checksum.
+            text = previous.split("\n---\n\n", 1)[-1]
+            if doc == "README.md":
+                text = text[text.index("| Guide |"):].split("## For developers")[0]
+            else:
+                text = "## " + text.split("\n## ", 2)[2]
+            text = "\n".join(line for line in text.splitlines()
+                             if not line.startswith("[**") or "/releases/download/v1.4.2/" not in line)
+            text = "\n".join(line if "/releases/download/v1.4.2/" in line else line.replace("1.4.2", "1.4.2 Lab4")
+                             for line in text.splitlines()).replace(" 13 ", " 31 ")
+            require(" 31 " in text and "F1 →" in text, "Missing test count or skin instructions in " + doc)
+            require("StoryCoop-1.4.2-Win64.zip" not in text and "StoryCoop-Update-1.4.2.exe" not in text,
+                    "Stale package link in " + doc)
+            text = text.replace("StoryCoop130", "StoryCoopLab4")
+            previous = text.strip() + "\n"
         path.write_text(guide + "\n---\n\n" + previous, encoding="utf-8")
     # The update has its own journal and snapshots. Pin the new module using the
     # already verified ZIP. Only accept the original bg447 or the known b359 as inputs.

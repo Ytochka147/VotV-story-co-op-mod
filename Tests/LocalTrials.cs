@@ -164,7 +164,11 @@ namespace StoryCoop {
                 wrong.Take(2,head+"rig: VERDICT media-tv PASS");Check(!wrong.Complete,"wrong judge");
                 wrong.Take(1,head+"rig: VERDICT media-tv FAIL -- step 2 (the client picks a): the host took the edit and its device reads channel=1 track=42 playing=0 mode=0 seconds=0");
                 Check(wrong.Stop=="FAIL"&&wrong.MediaStep==2&&wrong.MediaState=="playing=0  seconds=0","TV step preserved");
+                Check(Trial.Live.Length==31&&Trial.List.Length==31,"scenario totals");
                 Check(Trial.Live.Count(t=>t.SharedPick)==4&&!Trial.List.Any(t=>t.IsLive),"fresh trials isolated");
+                var focus=Trial.Live.Where(LiveCheck.PlaytestSet).Select(t=>t.Id).ToArray();
+                Check(focus.SequenceEqual(new[]{"tv","radio","wood_large","wood_small","lab_pic_poster"})
+                      &&!Trial.List.Any(LiveCheck.PlaytestSet),"five fresh Lab4 checks only");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
                 Check(fail.Stop=="FAIL","FAIL");
                 Console.WriteLine("OK / 3 languages / "+(Trial.List.Length+Trial.Live.Length)+" verdict parsers / no game started");

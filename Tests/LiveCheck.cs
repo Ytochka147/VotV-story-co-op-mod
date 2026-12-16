@@ -60,6 +60,9 @@ namespace StoryCoop {
             }
             return (h==0?1UL:h).ToString("x16");
         }
+        internal static bool PlaytestSet(Trial trial){
+            return trial==Trial.Tv||trial==Trial.Radio||trial.Id=="lab_pic_poster"||trial.CrateClass!=null;
+        }
         internal static Trial[] Choose(out bool photos){
             photos=false;
             using(var f=new Form{Text="StoryCoop  /  TestCoop",StartPosition=FormStartPosition.CenterScreen,
@@ -86,11 +89,18 @@ namespace StoryCoop {
                     Text=T("Только окна теста. Файлы останутся в LabData, без отправки в сеть. Не сворачивай игру. На некоторых видеокартах захват недоступен.",
                            "Only test windows. Files stay in LabData and are never uploaded. Keep both windows open. Some graphics drivers do not support capture.",
                            "Лише вікна тесту. Файли залишаться в LabData без надсилання в мережу. Не згортай гру. Деякі відеокарти не підтримують захоплення.")});
-                var other=new Button{Visible=!crateOnly,Left=26,Top=413,Width=196,Height=40,Text=T("Другие тесты","Other tests","Інші тести"),DialogResult=DialogResult.Retry};
-                var cancel=new Button{Left=294,Top=413,Width=135,Height=40,Text=T("Отмена","Cancel","Скасувати"),DialogResult=DialogResult.Cancel};
+                bool playtest=!crateOnly&&HasMedia&&File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Lab4.md"));
+                var focus=new Button{Visible=playtest,Left=164,Top=413,Width=158,Height=40,
+                    Text=T("ТВ, PNG, ящики","TV, PNG, crates","ТБ, PNG, ящики")};
+                focus.Click+=delegate{
+                    for(int i=0;i<checks.Length;i++)checks[i].Checked=checks[i].Enabled&&PlaytestSet(available[i]);
+                    select.ScrollControlIntoView(checks.First(c=>c.Checked));
+                };
+                var other=new Button{Visible=!crateOnly,Left=20,Top=413,Width=playtest?137:196,Height=40,Text=T("Другие тесты","Other tests","Інші тести"),DialogResult=DialogResult.Retry};
+                var cancel=new Button{Left=329,Top=413,Width=104,Height=40,Text=T("Отмена","Cancel","Скасувати"),DialogResult=DialogResult.Cancel};
                 var run=new Button{Left=441,Top=413,Width=140,Height=40,BackColor=Color.Aquamarine,ForeColor=Color.Black,
                     Text=T("Запустить","Run tests","Запустити"),DialogResult=DialogResult.OK};
-                foreach(var b in new[]{other,cancel,run}){b.FlatStyle=FlatStyle.Flat;f.Controls.Add(b);}
+                foreach(var b in new[]{other,focus,cancel,run}){b.FlatStyle=FlatStyle.Flat;f.Controls.Add(b);}
                 foreach(var c in checks)c.CheckedChanged+=delegate{run.Enabled=checks.Any(x=>x.Enabled&&x.Checked);};
                 f.CancelButton=cancel;
                 var action=f.ShowDialog();
