@@ -32,7 +32,14 @@ for old, new in [
         previous->second.state.channel == requested.channel)
         delay = previous->second.applyAfter;
     const MD::Apply result = delay > now ? MD::Apply::Waiting : storycoop::ApplyHostEdit(actor, requested);
-    if (result == MD::Apply::Waiting) g_edit[key] = {requested, 0, delay};'''),
+    if (result == MD::Apply::Waiting) {
+        const auto polls = previous != g_edit.end() &&
+            previous->second.state.track == requested.track &&
+            previous->second.state.channel == requested.channel &&
+            previous->second.state.playing == requested.playing
+            ? previous->second.polls : uint16_t{0};
+        g_edit[key] = {requested, polls, delay};
+    }'''),
 ]:
     if after.count(old) != 1:
         raise SystemExit("Unexpected upstream source: " + old)
@@ -41,4 +48,4 @@ if after.count("MD::ApplyState(") != 1 or "MD::ApplyState(actor, target, &opened
     raise SystemExit("Unexpected client path")
 shutil.copyfile(pathlib.Path(__file__).with_name(header.name), header)
 source.write_text(after, encoding="utf-8")
-print("OK / host checks and TV selection grace period applied. Client playback and game verdicts unchanged")
+print("OK / host checks and TV/radio selection grace period applied. Client playback and game verdicts unchanged")

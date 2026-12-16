@@ -195,6 +195,7 @@ namespace StoryCoop {
                 Check(Trial.Live.Length==31&&Trial.List.Length==31,"scenario totals");
                 Check(Trial.Live.Count(t=>t.SharedPick)==4&&!Trial.List.Any(t=>t.IsLive),"fresh trials isolated");
                 var focus=Trial.Live.Where(LiveCheck.PlaytestSet).Select(t=>t.Id).ToArray();
+                Check(!Trial.List.Any(t=>t.FocusTarget)&&Trial.Live.Count(t=>t.FocusTarget)==8,"only capture views of fresh media, PNG and placement trials");
                 Check(focus.SequenceEqual(new[]{"tv","radio","wood_large","wood_small","lab_pic_poster"})
                       &&!Trial.List.Any(LiveCheck.PlaytestSet),"five fresh Lab4 checks only");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
@@ -254,6 +255,8 @@ namespace StoryCoop {
                 Log=Path.Combine(kit.Bin,leaf);Check(!File.Exists(Log),leaf);
                 var env=psi.EnvironmentVariables;
                 env.Remove("STORYCOOP_TEST_PICK");env.Remove("STORYCOOP_PICKS_V1");
+                env.Remove("STORYCOOP_TEST_VIEWS");env.Remove("STORYCOOP_TEST_CRATES");
+                if(t.IsLive&&capture&&t.FocusTarget)env["STORYCOOP_TEST_VIEWS"]="1";
                 if(t.SharedPick){
                     env["STORYCOOP_TEST_PICK"]="1";
                     env["STORYCOOP_PICKS_V1"]=Path.Combine(markers,"picks.idx");
@@ -264,6 +267,7 @@ namespace StoryCoop {
                 if(t.CrateClass!=null){
                     env["VOTVCOOP_CROWBAR_TARGET"]=t.CrateClass;
                     env["VOTVCOOP_CROWBAR_REAL"]="1";
+                    if(t.IsLive)env["STORYCOOP_TEST_CRATES"]="1";
                 }
                 if(t.Tag=="JPL")env["VOTVCOOP_IMPACT_DAMAGE_PROBE"]="1";
                 if(t.Seating){
@@ -391,8 +395,11 @@ namespace StoryCoop {
                         b.Start(g,t,markers,false);
                     }else if(b.Game==null&&clock.Elapsed.TotalSeconds>180)break;
                 }
-                if(t.IsLive&&capture&&!cancel&&result.WorldReady&&result.GuestReady)
+                if(t.IsLive&&capture&&!cancel&&result.WorldReady&&result.GuestReady){
+                    // Wait for rendered frames only after the native judge has finished.
+                    if(t.FocusTarget&&result.Complete)Thread.Sleep(550);
                     pair=LiveCheck.Save(a.Game,b.Game,dir);
+                }
             }finally{
                 // The live host resets JPL on a peer disconnect. For "late" it then
                 // consumes old chat, spawns another can and compares the wrong key.

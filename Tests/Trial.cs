@@ -76,6 +76,7 @@ namespace StoryCoop {
             Live=extra.ToArray();
         }
         public string CrateClass {get{return Tag!="crowbar"?null:Id=="wood_large"?"prop_container_oldCrate_C":"prop_container_crate_C";}}
+        public bool FocusTarget {get{return IsLive&&(this==Tv||this==Radio||SharedPick||Id=="lab_put"||Id=="lab_wallPoster");}}
         public bool SharedPick {get{return Id.StartsWith("lab_pic_",StringComparison.Ordinal);}}
         public bool Seating {get{return Env=="SIT_PROBE";}}
         public string SeatKind {get{return !Seating?null:Id.StartsWith("lab_")?Id.Substring(4):Id;}}

@@ -2,7 +2,7 @@ name: Native media
 on:
   workflow_dispatch:
   push:
-    branches: [fix/storycoop-tv-playback]
+    branches: [fix/storycoop-tv-playback, fix/storycoop-lab4-followup]
     paths: ['Native/**', '.github/workflows/native-tv.yml']
 permissions:
   contents: read
@@ -19,8 +19,37 @@ jobs:
           ./playback-test
           g++ -std=c++20 -Wall -Wextra -Werror -pedantic Native/pick_test.cpp -o pick-test
           ./pick-test
+  check-sources:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Ghezra/Multivoid
+          ref: fc6fc47b370f1988a3d7e1c873cb037d824e0ca0
+          path: mv
+          persist-credentials: false
+      - name: Apply the three patches and compile the changed sources with MSVC
+        shell: cmd
+        run: |
+          python Native\apply_media.py mv || exit /b 1
+          python Native\apply_picks.py mv || exit /b 1
+          python Native\apply_views.py mv || exit /b 1
+          git -C mv diff --check || exit /b 1
+          for /f "tokens=*" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "DEVTOOLS=%%i"
+          if not defined DEVTOOLS exit /b 1
+          call "%DEVTOOLS%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 || exit /b 1
+          set "ROOT=mv\src\votv-coop"
+          set "COMMON=/nologo /std:c++20 /utf-8 /permissive- /EHa /we4129 /I%ROOT%\include"
+          cl %COMMON% /DSTORYCOOP_BG447 Native\playback_test.cpp /Fe:real-state.exe || exit /b 1
+          real-state.exe || exit /b 1
+          cl %COMMON% /MP /c %ROOT%\src\coop\world\media_device_sync.cpp %ROOT%\src\coop\object_content\kinds\custom_picture_names.cpp %ROOT%\src\harness\autotest\autotest_media.cpp %ROOT%\src\harness\autotest\autotest_crowbar.cpp %ROOT%\src\coop\dev\picture_drill_client.cpp %ROOT%\src\coop\dev\picture_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_client.cpp %ROOT%\src\coop\dev\building_laid_drill_acts_host.cpp %ROOT%\src\coop\dev\building_laid_drill_client.cpp || exit /b 1
   preview:
-    needs: state
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/storycoop-tv-playback'
+    needs: [state, check-sources]
     runs-on: windows-latest
     timeout-minutes: 85
     env:
@@ -42,6 +71,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Patch failed' }
           python Native/apply_picks.py mv
           if ($LASTEXITCODE) { throw 'Picker patch failed' }
+          python Native/apply_views.py mv
+          if ($LASTEXITCODE) { throw 'Camera patch failed' }
           git -C mv diff -- src/votv-coop/src/coop/world/media_device_sync.cpp src/votv-coop/src/coop/object_content/kinds/custom_picture_names.cpp
           if ($LASTEXITCODE) { throw 'Source check failed' }
           git -C mv submodule update --init --recursive src/votv-coop/third_party
