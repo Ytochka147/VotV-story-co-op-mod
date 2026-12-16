@@ -1,4 +1,10 @@
-# StoryCoop 1.4.2 · Voices of the Void 0.9.0n
+# StoryCoop 1.4.2 Lab4 · Voices of the Void 0.9.0n
+
+**[Lab4 · Тестовая сборка / Playtest / Тестова збірка](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab4)** · [RU / EN / UK](Build/Playtest.md)
+
+Use the same Lab4 package on both PCs. The **Lab4 Windows package** workflow uses the rebuilt Multivoid module. The standard Windows workflow uses the original bg447 module.
+
+## StoryCoop 1.4.2 · Previous release
 
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
@@ -25,6 +31,8 @@ Ctrl+F9 • двусторонний обмен / shared library / спільн�
 The Windows build exercises the actual packaged converter and launcher, authenticated two-way transfer, media decode, cache repair and updater rollback. Lua tests simulate game objects. Live crate damage, extra trash, intersections, falling through terrain, in-world playback, visual parity and the complete story still need in-game checks.
 
 ## For developers
+
+For Lab4 use [the Lab4 workflow](.github/workflows/playtest.yml). In a clean checkout run `python Build/playtest.py <lab-archive> <verified-sha256> <original-1.4.2-zip>`. Supply either the native preview archive from the [pinned source build](.github/workflows/native-tv.yml) or the published Lab4 ZIP with its matching SHA-256. Only the rebuilt module is reused. The original 1.4.2 archive supplies upgrade fixtures. Run `Build/Make-Fixtures.ps1`, `Build.cmd` and `Build/Make-Update.ps1` inside the newly staged `playtest` directory. The regular root build uses the upstream module and cannot validate the Lab4 picker.
 
 The compiled download includes [Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev), UE4SS, the StoryIcons, StoryPosition and StoryFurniture scripts, and three launcher languages. Each player supplies their own game. Multiplayer and the additional seat checks are experimental. Offline tests cover fixtures and simulated actors. Real sessions require VotV.
 
