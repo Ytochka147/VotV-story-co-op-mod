@@ -82,6 +82,8 @@ def prepare(archive, expected, stable, dry):
          '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142-pending")),Words.Interrupted+" (1.4.2)");\n' + anchor)
     edit("Update/Words.cs", "1.4.2", "1.4.2 Lab4", 0)
     edit("Update/Window.cs", "1.4.2.1", "1.4.2.4", 2)
+    edit("Update/Window.cs", "return Package.Load().Content.Count==55?0:1;",
+         'var files=Package.Load().Content;return files.Count==56&&files.ContainsKey("Lab4.md")?0:1;')
     edit("Update/Window.cs", '1.4.2"', '1.4.2 Lab4"', 2)
     edit("Update/Storage.cs", "SC142-", "SC142Lab4-", 2)
     # Use the actual 1.4.2 EXE and DLL as opaque data. Harness never executes the old files.
