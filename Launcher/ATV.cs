@@ -17,6 +17,7 @@ namespace StoryCoop {
         public bool Admitted {get{return admitted.Count!=0;}}
         public bool PeerSeated {get{return seated.Count!=0;}}
         internal int InWorld {get{return ready.Count;}}
+        internal bool IsReady(int slot){return ready.Contains(slot);}
         internal bool OtherSlotSeen {get;private set;}
         internal int ServerSeats {get;private set;}
         static readonly Regex LimitLine=new Regex(@"^player_limit: this server seats (2|4|8|16) player\(s\) \(net\.max_players\)\s*$");

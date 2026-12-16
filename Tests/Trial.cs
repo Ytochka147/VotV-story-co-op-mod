@@ -28,7 +28,9 @@ namespace StoryCoop {
             new Trial("scoop",new[]{"Гость убирает кучу мусора • сверка результата","Guest clears a pile • compare counts","Гість прибирає купу сміття • звірка результату"},"CHIPSCRAP_DRILL","scoop","chipscrap",1,540),
             new Trial("crate",new[]{"Гость отпускает ящик • проверить место остановки","Guest releases a crate • compare its final pose","Гість відпускає ящик • звірити місце зупинки"},"COAST_DRILL","unelected","coast-unelected",1,480),
         };
-        internal bool IsLive {get{return Array.IndexOf(Live,this)>=0;}}
+        // A separate run. Do not mix it into the two-window matrix.
+        internal static readonly Trial Group=new Trial("four",new[]{"4 игрока","4 players","4 гравці"},null,null,"four",0,720);
+        internal bool IsLive {get{return this==Group||Array.IndexOf(Live,this)>=0;}}
         internal bool IsPrint {get{return Env=="PRINTER_DRILL";}}
         public static readonly Trial[] List={
             new Trial("put",new[]{"Ковёр • гость раскладывает из руки","Rug • guest places from hand","Килим • гість розкладає з руки"},"BUILDING_LAID_DRILL","put","building-laid",2,360),
@@ -132,7 +134,52 @@ namespace StoryCoop {
         }
         public string Stop;
         readonly Trial t;
-        public Verdict(Trial test){t=test;}
+        // Four independent log files. Only the host can report admission or inventory.
+        // Client READY lines count once per process, independently of assigned player slot.
+        internal readonly AtvSession Roster;
+        readonly string[] profiles;
+        int guests;
+        internal int Clients {get{return (guests&1)+((guests>>1)&1)+((guests>>2)&1);}}
+        internal int UniqueProfiles {
+            get {
+                var ids=new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for(int slot=1;slot<profiles.Length;slot++)
+                    if(Roster.IsReady(slot)&&profiles[slot]!=null)ids.Add(profiles[slot]);
+                return ids.Count;
+            }
+        }
+        internal bool GroupReady {get{return t==Trial.Group&&Stop==null&&HostReady&&Key!=null&&Listening&&
+            Roster.ServerSeats==4&&Roster.InWorld==3&&Clients==3&&UniqueProfiles==3;}}
+        static readonly Regex InventorySent=new Regex(@"^player_inventory: sent slot ([1-9]|1[0-5]) guid=([a-fA-F0-9]{32}) its per-player inventory \([1-9]\d*-byte blob\)");
+        static readonly Regex LostSlot=new Regex(@"^net: peer slot ([0-9]|1[0-5]) closed \(");
+        void GroupLine(int side,string line,string body){
+            if(side<1||side>4)return;
+            bool lost=body.StartsWith("net: session ended")||body.StartsWith("coop state torn down");
+            var close=LostSlot.Match(body);
+            if(side==1){
+                Roster.Observe(line);
+                var sent=InventorySent.Match(body);
+                if(sent.Success&&sent.Groups[2].Value!=new string('0',32))
+                    profiles[int.Parse(sent.Groups[1].Value)]=sent.Groups[2].Value;
+                if(close.Success){
+                    int slot=int.Parse(close.Groups[1].Value);
+                    if(profiles[slot]!=null)Stop="DISCONNECTED";
+                    profiles[slot]=null;
+                }
+                if(lost&&HostReady){Stop="HOST_ENDED";Roster.ResetPeers();}
+            }else{
+                int flag=1<<(side-2);
+                if(body.StartsWith("rig: READY joined"))guests|=flag;
+                if(lost||close.Success&&close.Groups[1].Value=="0"){
+                    if((guests&flag)!=0)Stop="DISCONNECTED";
+                    guests&=~flag;
+                }
+            }
+        }
+        public Verdict(Trial test){
+            t=test;
+            if(t==Trial.Group){Roster=new AtvSession();profiles=new string[16];}
+        }
         public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&StreamsReady&&(Passed&t.Mask)==t.Mask&&(!t.WaitBothDone||Done==3)&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
         // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
@@ -331,6 +378,7 @@ namespace StoryCoop {
                 if(body.StartsWith("rig: READY hosting"))HostReady=true;
                 if(body.StartsWith("rig: READY peer-world-ready slot=1"))WorldReady=true;
             }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
+            if(t==Trial.Group){GroupLine(side,line,body);return;}
             if(t.Tag=="crowbar"){Crate(side,body);return;}
             if(t.Seating){Seat(side,body);return;}
             if(t.Id=="lab_atv")TrackRide(side,body);

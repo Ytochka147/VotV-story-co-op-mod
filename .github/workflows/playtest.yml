@@ -7,6 +7,27 @@ permissions:
   contents: read
   actions: read
 jobs:
+  seats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Ghezra/Multivoid
+          ref: fc6fc47b370f1988a3d7e1c873cb037d824e0ca0
+          persist-credentials: false
+          path: upstream
+          sparse-checkout: |
+            src/votv-coop/include/coop/config/config_registry_rows.inc
+            src/votv-coop/include/coop/player/slot_count.h
+            src/votv-coop/src/coop/net/player_limit.cpp
+            src/votv-coop/src/coop/net/session_status.cpp
+          sparse-checkout-cone-mode: false
+      - name: Exercise upstream host capacity, disconnect, rejoin and full lobby
+        run: python3 Tests/Seats.py upstream
   package:
     runs-on: windows-latest
     timeout-minutes: 14
@@ -47,7 +68,7 @@ jobs:
           retention-days: 30
           compression-level: 0
   publish:
-    needs: package
+    needs: [package, seats]
     if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/feature/storycoop-four-players' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab6 playtest'
     runs-on: ubuntu-latest
     timeout-minutes: 5

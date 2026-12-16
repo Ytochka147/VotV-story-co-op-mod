@@ -71,7 +71,7 @@ namespace StoryCoop {
                    BackColor=Color.FromArgb(21,27,34),ForeColor=Color.White,Font=new Font("Segoe UI",10F),
                    ClientSize=new Size(610,476),AutoScaleMode=AutoScaleMode.Dpi}){
                 f.Controls.Add(new Label{Left=22,Top=17,AutoSize=true,Font=new Font("Segoe UI",15F,FontStyle.Bold),
-                    Text=T("Проверка в двух окнах VotV","Two-window VotV tests","Перевірка у двох вікнах VotV")});
+                    Text=T("Проверки VotV в двух окнах","Two-window VotV tests","Перевірки VotV у двох вікнах")});
                 f.Controls.Add(new Label{Left=25,Top=60,Width=560,Height=54,ForeColor=Color.LightSteelBlue,
                     Text=T("Нужны VotV 0.9.0n и 18 ГБ. Каждая проверка создаёт два тестовых профиля. Подключение только на этом ПК.",
                            "Requires VotV 0.9.0n and 18 GB. Each test uses two fresh profiles and a local connection on this PC.",
@@ -91,6 +91,8 @@ namespace StoryCoop {
                     Text=T("Только окна теста. Файлы останутся в LabData, без отправки в сеть. Не сворачивай игру. На некоторых видеокартах захват недоступен.",
                            "Only test windows. Files stay in LabData and are never uploaded. Keep both windows open. Some graphics drivers do not support capture.",
                            "Лише вікна тесту. Файли залишаться в LabData без надсилання в мережу. Не згортай гру. Деякі відеокарти не підтримують захоплення.")});
+                var group=new Button{Visible=!crateOnly,Left=437,Top=11,Width=147,Height=39,
+                    Text=Trial.Group.Title[L.Index],DialogResult=DialogResult.Yes};
                 var focus=new Button{Visible=playtest,Left=164,Top=413,Width=158,Height=40,
                     Text=T("ТВ, радио, ящик","TV, radio, crate","ТБ, радіо, ящик")};
                 focus.Click+=delegate{
@@ -101,10 +103,18 @@ namespace StoryCoop {
                 var cancel=new Button{Left=329,Top=413,Width=104,Height=40,Text=T("Отмена","Cancel","Скасувати"),DialogResult=DialogResult.Cancel};
                 var run=new Button{Left=441,Top=413,Width=140,Height=40,BackColor=Color.Aquamarine,ForeColor=Color.Black,
                     Text=T("Запустить","Run tests","Запустити"),DialogResult=DialogResult.OK};
-                foreach(var b in new[]{other,focus,cancel,run}){b.FlatStyle=FlatStyle.Flat;f.Controls.Add(b);}
+                foreach(var b in new[]{group,other,focus,cancel,run}){b.FlatStyle=FlatStyle.Flat;f.Controls.Add(b);}
                 foreach(var c in checks)c.CheckedChanged+=delegate{run.Enabled=checks.Any(x=>x.Enabled&&x.Checked);};
                 f.CancelButton=cancel;
                 var action=f.ShowDialog();
+                if(action==DialogResult.Yes&&!crateOnly){
+                    string prompt=T("Запустить отдельную проверку на 4 игрока? Откроются четыре окна VotV. Для копий нужно около 36 ГБ на диске и достаточно памяти для четырёх игр. Используются тестовые профили и локальное подключение.",
+                        "Run the separate four-player check? Four VotV windows need about 36 GB of disk space for copies and enough memory for four games. Uses test profiles and a local connection.",
+                        "Запустити окрему перевірку на 4 гравців? Відкриються чотири вікна VotV. Потрібно близько 36 ГБ на диску та достатньо пам’яті для чотирьох ігор. Використовуються тестові профілі та локальне з’єднання.");
+                    if(MessageBox.Show(prompt,"StoryCoop / TestCoop",MessageBoxButtons.YesNo,MessageBoxIcon.Question,
+                        MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return null;
+                    photos=shot.Checked;return new[]{Trial.Group};
+                }
                 if(action==DialogResult.Retry)return crateOnly?null:new Trial[0];
                 if(action!=DialogResult.OK)return null;
                 photos=shot.Checked;

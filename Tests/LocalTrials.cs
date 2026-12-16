@@ -224,12 +224,40 @@ namespace StoryCoop {
                 if(Path.GetDirectoryName(Path.GetFullPath(root))==Path.GetFullPath(temp))Directory.Delete(root,true);
             }
         }
+        static void GroupEvidence(){
+            var v=new Verdict(Trial.Group);
+            const string prefix="[12:00:00] [INFO ] ";
+            Action<string> host=body=>v.Take(1,prefix+body);
+            Action<int,int> profile=(slot,id)=>host("player_inventory: sent slot "+slot+" guid="+id.ToString("x32")+" its per-player inventory (200-byte blob)");
+            host("identity: ready dial=gen:"+new string('a',64));
+            host("net: host listening on port "+Invitation.Port);
+            host("player_limit: this server seats 4 player(s) (net.max_players)");
+            host("rig: READY hosting");
+            for(int i=1;i<=3;i++){
+                host("rig: READY peer-world-ready slot="+i);
+                v.Take(2,prefix+"rig: READY joined");profile(i,1);
+            }
+            Check(!v.GroupReady&&v.Clients==1&&v.UniqueProfiles==1,"one process is not three");
+            v.Take(3,prefix+"rig: READY joined");v.Take(4,prefix+"chat: rig: READY joined");
+            profile(2,2);
+            Check(v.Clients==2&&!v.GroupReady,"ignore chat");
+            v.Take(4,prefix+"rig: READY joined");
+            Check(!v.GroupReady,"duplicate identity");
+            profile(3,3);
+            Check(v.GroupReady,"four concurrent players");
+            host("player_limit: this server seats 2 player(s) (net.max_players)");
+            Check(!v.GroupReady,"wrong server capacity");
+            host("player_limit: this server seats 4 player(s) (net.max_players)");
+            host("net: peer slot 2 closed (oldState=1 end=2)");
+            Check(!v.GroupReady&&v.UniqueProfiles==2&&v.Stop=="DISCONNECTED","drop before confirmation");
+            Console.WriteLine("OK / four-window evidence requires three independent clients, simultaneous READY and unique profiles");
+        }
         static void Offline(){
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try{
                 MediaCheck.Run(root);LocaleCheck.Validate();GuestFix.TestPose();InstallCheck.Run(root);
-                Launcher.LanguageSmokeTest(root);GroupCheck(root);
+                Launcher.LanguageSmokeTest(root);GroupCheck(root);GroupEvidence();
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
                 const string head="[12:00:00] [INFO ] ";
@@ -341,12 +369,13 @@ namespace StoryCoop {
             }
         }
         static string originalGame,hostDir,guestDir;
-        static void PrepareLab(){
+        static readonly string[] FourNames={"Host","Guest","Guest2","Guest3"};
+        static void PrepareLab(bool four=false){
             lab=Path.Combine(TrialStage.Original,"LabData");Plain(lab);
             string marker=Path.Combine(lab,"StoryCoop.lab");
             if(Directory.Exists(lab))Check(File.Exists(marker)&&File.ReadAllText(marker)=="SC-LAB-1",lab);
             else{Directory.CreateDirectory(lab);File.WriteAllText(marker,"SC-LAB-1");}
-            foreach(var who in new[]{"Host","Guest"}){
+            foreach(var who in four?FourNames:new[]{"Host","Guest"}){
                 string copy=Path.Combine(lab,who);Plain(copy);
                 var kit=new Setup(copy);
                 kit.Prepare(originalGame??Path.Combine(TrialStage.Original,"Game"),Console.WriteLine);
@@ -378,12 +407,18 @@ namespace StoryCoop {
             public string Log;
             public Process Game;
             long offset,guardPos;string partial="",guardPath,guardPartial="";
-            public void Start(Session session,Trial t,string markers,bool host){
+            public void Start(Session session,Trial t,string markers,bool host,int index=0){
                 var psi=session.Prepare();
-                string kind=host?"Host":"Guest";
+                string kind=t==Trial.Group?FourNames[index]:host?"Host":"Guest";
                 var kit=new Setup(Path.Combine(lab,kind));
                 psi.FileName=Path.Combine(kit.Game,Setup.Shipping);psi.WorkingDirectory=kit.Bin;
-                psi.Arguments+=" -WinY=40 -WinX="+(host?"0":"930");
+                if(t==Trial.Group){
+                    var screen=Screen.PrimaryScreen.WorkingArea;
+                    int width=Math.Max(480,Math.Min(800,screen.Width/2-20));
+                    int height=Math.Max(270,Math.Min(450,screen.Height/2-48));
+                    psi.Arguments=psi.Arguments.Replace("-ResX=960 -ResY=540","-ResX="+width+" -ResY="+height);
+                    psi.Arguments+=" -WinX="+(screen.Left+index%2*screen.Width/2)+" -WinY="+(screen.Top+index/2*screen.Height/2);
+                }else psi.Arguments+=" -WinY=40 -WinX="+(host?"0":"930");
                 string leaf="lab_"+Guid.NewGuid().ToString("N").Substring(0,12)+".log";
                 Log=Path.Combine(kit.Bin,leaf);Check(!File.Exists(Log),leaf);
                 var env=psi.EnvironmentVariables;
@@ -395,8 +430,10 @@ namespace StoryCoop {
                     env["STORYCOOP_PICKS_V1"]=Path.Combine(markers,"picks.idx");
                 }
                 env["VOTVCOOP_LOG"]=leaf;
-                env["VOTVCOOP_CAN_DIR"]=markers;
-                env["VOTVCOOP_"+t.Env]=t.Value;
+                if(t!=Trial.Group){
+                    env["VOTVCOOP_CAN_DIR"]=markers;
+                    env["VOTVCOOP_"+t.Env]=t.Value;
+                }
                 if(t.CrateClass!=null){
                     env["VOTVCOOP_CROWBAR_TARGET"]=t.CrateClass;
                     env["VOTVCOOP_CROWBAR_REAL"]="1";
@@ -414,7 +451,11 @@ namespace StoryCoop {
                     }
                 }
                 if(t.IsLive){
-                    env["VOTVCOOP_RIG_ASSET_FOLDER"]=host?hostDir:guestDir;
+                    if(t==Trial.Group){
+                        string assets=Path.Combine(session.Root,"TestAssets");
+                        Directory.CreateDirectory(assets);
+                        env["VOTVCOOP_RIG_ASSET_FOLDER"]=assets;
+                    }else env["VOTVCOOP_RIG_ASSET_FOLDER"]=host?hostDir:guestDir;
                     env["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     env["VOTVCOOP_NEW_GAME_RULES"]="customContent=1";
                     if(host){
@@ -431,8 +472,8 @@ namespace StoryCoop {
                     env["VOTVCOOP_RIG_ASSET_FOLDER"]=pictures;
                     env["VOTVCOOP_CONTENT_CUSTOM"]="all";
                 }
-                env["VOTVCOOP_JOIN_AT_HOST"]="1";
-                if(!host){
+                env["VOTVCOOP_JOIN_AT_HOST"]=t==Trial.Group?"0":"1";
+                if(!host&&t!=Trial.Group){
                     env.Remove("VOTVCOOP_TEST_CONNECT_DIRECT");
                     env["VOTVCOOP_SCENARIO"]="play";env["VOTVCOOP_NET_ROLE"]="client";
                     env["VOTVCOOP_NET_PEER"]="127.0.0.1";
@@ -488,6 +529,53 @@ namespace StoryCoop {
                 File.Move(pending,file);
                 return true;
             }catch(IOException){return false;}
+        }
+        static bool GroupRound(){
+            string dir=Path.Combine(run,Trial.Group.Id);
+            Directory.CreateDirectory(dir);
+            var peers=FourNames.Select(n=>new Peer()).ToArray();
+            var state=new Verdict(Trial.Group);
+            var host=new Session{Root=Path.Combine(dir,FourNames[0]),Mode=Route.Menu,Nick="LabHost",Windowed=true,Seats=4};
+            int started=0,photos=0;bool closed=true,stable=false;
+            string invitation=null;
+            try{
+                peers[0].Start(host,Trial.Group,dir,true);started=1;
+                var clock=Stopwatch.StartNew();
+                double readyAt=-1;
+                while(!cancel&&clock.Elapsed.TotalSeconds<Trial.Group.Seconds){
+                    Thread.Sleep(350);
+                    for(int i=0;i<started;i++)peers[i].Tail(state,i+1);
+                    if(peers.Take(started).Any(p=>p.Game.HasExited)){state.Stop="PROCESS_EXIT";break;}
+                    if(state.Stop!=null)break;
+                    if(started<4&&state.HostReady&&state.Listening&&state.Key!=null&&
+                       state.Roster.InWorld==started-1&&state.Clients==started-1){
+                        if(invitation==null)invitation=new Invitation{Address="127.0.0.1",HostKey=state.Key,Secret=host.Secret,HostRest=true}.Encode();
+                        var join=new Session{Root=Path.Combine(dir,FourNames[started]),Mode=Route.Join,Nick="LabGuest"+started,
+                            Windowed=true,Invite=Invitation.Decode(invitation)};
+                        peers[started].Start(join,Trial.Group,dir,false,started);
+                        started++;
+                    }
+                    if(!state.GroupReady){readyAt=-1;continue;}
+                    if(readyAt<0)readyAt=clock.Elapsed.TotalSeconds;
+                    if(clock.Elapsed.TotalSeconds-readyAt<5)continue;
+                    if(capture)for(int i=1;i<4&&!cancel;i++){
+                        string folder=Path.Combine(dir,FourNames[i]); // already created by Session.Prepare
+                        if(LiveCheck.Save(peers[0].Game,peers[i].Game,folder))photos++;
+                    }
+                    for(int i=0;i<4;i++)peers[i].Tail(state,i+1);
+                    stable=!cancel&&state.GroupReady&&peers.All(p=>!p.Game.HasExited);
+                    break;
+                }
+            }finally{
+                bool[] notified=peers.Select(p=>p.NotifyClose()).ToArray();
+                for(int i=peers.Length-1;i>=0;i--)closed=peers[i].Close(notified[i])&&closed;
+                string outcome=state.Stop??(stable&&closed&&!cancel?"PASS":"INCOMPLETE");
+                string line=String.Format("four / {0} / host={1} seats={2} clients={3} inWorld={4} distinctProfiles={5} stable5s={6} closed={7} frames={8}",
+                    outcome,state.HostReady,state.Roster.ServerSeats,state.Clients,state.Roster.InWorld,state.UniqueProfiles,stable,closed,
+                    !capture?"off":photos==3?"3/3":"unavailable ("+photos+"/3)");
+                Console.WriteLine(line);File.AppendAllText(Path.Combine(run,"Results.txt"),line+Environment.NewLine);
+            }
+            return stable&&closed&&!cancel;
         }
         static bool Round(Trial t){
             Console.WriteLine(t.Id+" / "+t.Title[L.Index]);
@@ -604,10 +692,13 @@ namespace StoryCoop {
                     originalGame=Path.GetDirectoryName(Pick(home,"VotV 0.9.0n / VotV.exe","VotV|VotV.exe"));
                     parked=true;
                     using(var guard=new FileStream(Path.Combine(home,"launcher.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
-                        PrepareLab();
+                        PrepareLab(live[0]==Trial.Group);
                         Console.CancelKeyPress+=delegate(object sender,ConsoleCancelEventArgs e){cancel=true;e.Cancel=true;};
                         bool passed=true;
-                        foreach(var test in live){if(cancel)break;if(!Round(test))passed=false;}
+                        foreach(var test in live){
+                            if(cancel)break;
+                            if(!(test==Trial.Group?GroupRound():Round(test)))passed=false;
+                        }
                         string log=Path.Combine(run,"Results.txt");
                         string detail=File.Exists(log)?File.ReadAllText(log):"";
                         string title=passed&&!cancel?"PASS":"INCOMPLETE / FAIL";
