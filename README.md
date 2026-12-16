@@ -1,10 +1,10 @@
-# StoryCoop 1.4.1 · Voices of the Void 0.9.0n
+# StoryCoop 1.4.2 · Voices of the Void 0.9.0n
 
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
-[**Обновить с сохранениями · Update and keep saves · Оновити зі збереженнями**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-Update-1.4.1.exe) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-Update-1.4.1.exe.sha256)
+[**Обновить с сохранениями · Update and keep saves · Оновити зі збереженнями**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-Update-1.4.2.exe) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-Update-1.4.2.exe.sha256)
 
-[**StoryCoop-1.4.1-Win64.zip**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-1.4.1-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-1.4.1-Win64.zip.sha256) · [Windows checks](https://github.com/Ytochka147/VotV-story-co-op-mod/actions/workflows/windows.yml)
+[**StoryCoop-1.4.2-Win64.zip**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip.sha256) · [Windows checks](https://github.com/Ytochka147/VotV-story-co-op-mod/actions/workflows/windows.yml)
 
 | Guide | Windows x64 · .NET Framework 4.8 | Diagnostics |
 | --- | --- | --- |
@@ -14,7 +14,15 @@
 
 ## Shared library
 
-Ctrl+F9 • двусторонний обмен / shared library / спільна тека. Ctrl+Y • TV / Radio. TCP 47622 for files, UDP 47621 for game traffic. Both players need the same version. 1.4.1 checks for new host files every five seconds during play and repairs damaged guest copies. TestCoop.exe offers five local two-window tests with optional in-game captures. [Reference comparison](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/ModelCheck.png) renders transferred test models outside the game.
+Ctrl+F9 • двусторонний обмен / shared library / спільна тека. Ctrl+Y • TV / Radio. TCP 47622 for files, UDP 47621 for game traffic. Both players need the same version. With a shared invitation, the guest can send a personal Assets folder at join or select **Receive only**. Incoming files stay on the host. The guest checks for additions every five seconds during play. TestCoop.exe offers 13 fresh-world tests with optional captures and 31 additional tests on copies of existing worlds. [Reference comparison](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/ModelCheck.png) renders transferred test models outside the game.
+
+## Guest model
+
+**F1 → Внешний вид → Облики** · **F1 → Appearance → Skins** · **F1 → Вигляд → Образи**. The guest chooses their own skin. Built-in models require no extra downloads. Both players need the same optional skin pack. StoryCoop never transfers .pak files through a join code.
+
+## Test coverage
+
+The Windows build exercises the actual packaged converter and launcher, authenticated two-way transfer, media decode, cache repair and updater rollback. Lua tests simulate game objects. Live crate damage, extra trash, intersections, falling through terrain, in-world playback, visual parity and the complete story still need in-game checks.
 
 ## For developers
 
