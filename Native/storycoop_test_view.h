@@ -1,4 +1,9 @@
 #pragma once
+// Engine controller headers include the Windows SDK. Do not inject its
+// function-like min/max macros into the upstream picture placement code.
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 // Only included in the laboratory drills. Call on the game thread after
 // the relevant action, without changing actor transforms or the verdict.
 #include "coop/dev/director/director.h"
