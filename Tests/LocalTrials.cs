@@ -57,6 +57,33 @@ namespace StoryCoop {
             bug.Take(1,head+"[SIT] host t=48: client body (0,1,2) seatPose 0");
             Check(bug.Stop=="FAIL",test.Id+" host standing while guest sits");
         }
+        static void CheckCrate(Trial test,string head){
+            const string pass="crowbar: PASS ";
+            string control="1: the host's own crowbar broke its target (4 strikes ran)";
+            string host="2: the client's crowbar broke the target on the host (client says: gone after 3 strikes)";
+            string guest="2: the client's crowbar broke its copy of the target (3 strikes ran)";
+            foreach(string k in new[]{"ok","fallback","noGuest","chat","zero","mismatch","over","error","missingControl","wrongTool","unfinished","world","partialWorld"}){
+                var v=new Verdict(test){GuestReady=true,WorldReady=true};
+                v.Take(1,head+pass+"1: the target class is loaded: "+(k=="fallback"?"prop_snack_beer_C":test.CrateClass.ToLowerInvariant()));
+                v.Take(1,head+pass+"1: the host holds a crowbar");
+                if(k!="missingControl")v.Take(1,head+pass+control);
+                if(k!="wrongTool")v.Take(2,head+pass+"2: the client holds a crowbar");
+                if(k!="noGuest")v.Take(2,head+(k=="chat"?"chat: ":"")+pass+guest.Replace("(3 ",k=="zero"?"(0 ":k=="over"?"(41 ":"(3 "));
+                v.Take(1,head+pass+host.Replace("after 3 ",k=="mismatch"?"after 7 ":k=="over"?"after 41 ":"after 3 "));
+                if(k=="world"||k=="partialWorld")v.Take(2,head+pass+"3: the client's crowbar broke its copy of a save-loaded prop (eid 245, 2 strikes ran)");
+                if(k=="world")v.Take(1,head+pass+"3: the client's crowbar broke a save-loaded prop on the host (client says: test|gone after 2 strikes, eid 245)");
+                if(k=="error")v.Take(2,head+"crowbar: FAIL 2: missed");
+                v.Take(2,head+"crowbar: DONE fails=0");
+                Check(!v.Complete,test.Id+" host unfinished");
+                if(k!="unfinished")v.Take(1,head+"crowbar: DONE fails=0");
+                Check(v.Complete==(k=="ok"||k=="world"),test.Id+" "+k);
+                if(k=="error")Check(v.Stop=="FAIL",test.Id+" failed strike");
+                if(k=="ok"){
+                    v.Take(2,head+"crowbar: DONE fails=1");
+                    Check(v.Stop=="FAIL"&&!v.Complete,test.Id+" late failure");
+                }
+            }
+        }
         static void Offline(){
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
@@ -74,6 +101,7 @@ namespace StoryCoop {
                     v.Take(2,head+"rig: READY joined");
                     Check(!v.Complete&&v.Passed==0,test.Id);
                     if(test.Seating){CheckSeating(test,v,head);continue;}
+                    if(test.CrateClass!=null){CheckCrate(test,head);continue;}
                     for(int side=1;side<=2;side++){
                         if((side&test.Mask)==0)continue;
                         string who=side==1?"host":"client";
@@ -113,6 +141,12 @@ namespace StoryCoop {
                 var stalled=new Verdict(Trial.Swing);
                 stalled.Take(1,head+"[JPL-DRILL] host swing INCONCLUSIVE: no index");
                 Check(stalled.Stop=="INCOMPLETE","missing index");
+                var twin=new Verdict(Trial.Live.First(t=>t.Id=="twin")){GuestReady=true,WorldReady=true};
+                twin.Take(1,head+"[JPL-DRILL] host twin INCONCLUSIVE: the client ended inconclusive");
+                twin.Take(2,head+"[JPL-DRILL] client twin INCONCLUSIVE: the bracket began before the twin showed");
+                twin.Take(1,head+"[JPL-DRILL] host twin PASS");
+                twin.Take(2,head+"[JPL-DRILL] client twin PASS");
+                Check(twin.JoinReason=="client-clone-not-ready"&&twin.Stop=="INCOMPLETE"&&!twin.Complete,"a later pass must not mask incomplete setup");
                 var different=new Verdict(Trial.GuestPrint){ModelHash=hash};
                 different.Take(1,head+stamp+new string('1',16));Check(different.Stop=="FAIL","unexpected print");
                 var wrong=new Verdict(Trial.Tv){GuestReady=true,WorldReady=true};
@@ -184,6 +218,10 @@ namespace StoryCoop {
                 env["VOTVCOOP_LOG"]=leaf;
                 env["VOTVCOOP_CAN_DIR"]=markers;
                 env["VOTVCOOP_"+t.Env]=t.Value;
+                if(t.CrateClass!=null){
+                    env["VOTVCOOP_CROWBAR_TARGET"]=t.CrateClass;
+                    env["VOTVCOOP_CROWBAR_REAL"]="1";
+                }
                 if(t.Tag=="JPL")env["VOTVCOOP_IMPACT_DAMAGE_PROBE"]="1";
                 if(t.Seating){
                     env["VOTVCOOP_SIT_PROBE_SEAT"]=t.Id;
@@ -304,6 +342,9 @@ namespace StoryCoop {
                 t.Id,outcome,result.HostReady,result.GuestReady,result.WorldReady,result.Passed,t.Mask,parked,closed);
             if(t.IsPrint)row+="  modelHost="+((result.ModelBits&1)!=0)+"  modelGuest="+((result.ModelBits&2)!=0);
             if(t.SharedPick)row+="  sharedHost="+result.SharedTaken;
+            if(t.CrateClass!=null)row+="  crate="+result.CrateLoaded+"  controlHits="+result.ControlHits+"  guestHits="+result.GuestHits+"  hostReport="+result.HostReport+"  worldMask="+result.WorldReports;
+            if(result.JoinReason!=null)row+="  joinReason="+result.JoinReason;
+            if(cancel)row+="  cancelled=True";
             if(result.MediaStep>0)row+="  step="+result.MediaStep;
             if(result.MediaState!=null)row+="  "+result.MediaState;
             if(t.IsLive)row+="  frames="+(!capture?"disabled":pair?"Views.png":"unavailable");

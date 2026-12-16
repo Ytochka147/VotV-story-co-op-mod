@@ -17,6 +17,8 @@ namespace StoryCoop {
         internal static readonly Trial Swing=new Trial("swing",new[]{"Удар гостя по банке • обе копии должны исчезнуть","Guest hits a can • both copies must disappear","Удар гостя по банці • обидві копії мають зникнути"},"JOIN_PROP_LOSS_DRILL","swing","JPL",3,480);
         internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio,
             Swing,
+            new Trial("wood_large",new[]{"Большой деревянный ящик • монтировка гостя","Large wooden crate • guest crowbar","Великий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
+            new Trial("wood_small",new[]{"Малый деревянный ящик • монтировка гостя","Small wooden crate • guest crowbar","Малий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
             new Trial("heldbreak",new[]{"Разрушение предмета в руках гостя","Breaking an item in the guest’s hands","Руйнування предмета в руках гостя"},"JOIN_PROP_LOSS_DRILL","heldbreak","JPL",3,480),
             new Trial("stack",new[]{"Три близких предмета • пропала средняя копия","Three close items • missing centre copy","Три сусідні предмети • зникла середня копія"},"JOIN_PROP_LOSS_DRILL","stack","JPL",3,480),
             new Trial("twin",new[]{"Дубликат предмета на месте оригинала при входе","Replacement item at the same spot on join","Копія предмета на місці оригіналу під час входу"},"JOIN_PROP_LOSS_DRILL","twin","JPL",3,480),
@@ -72,6 +74,7 @@ namespace StoryCoop {
             }
             Live=extra.ToArray();
         }
+        public string CrateClass {get{return Tag!="crowbar"?null:Id=="wood_large"?"prop_container_oldCrate_C":"prop_container_crate_C";}}
         public bool SharedPick {get{return Id.StartsWith("lab_pic_",StringComparison.Ordinal);}}
         public bool Seating {get{return Env=="SIT_PROBE";}}
     }
@@ -139,6 +142,63 @@ namespace StoryCoop {
             }
             SeatResult();
         }
+        // bg447 can silently substitute a beer can when the requested class is absent.
+        // Confirm the control and the SAME guest action on both sides, then both DONE lines.
+        public bool CrateLoaded;
+        public int ControlHits,HostReport,GuestHits,WorldReports;
+        int crateDone,holds;
+        const string Hits=@"([1-9]|[1-3][0-9]|40)";
+        static int HitsIn(string s,string pattern){
+            var m=Regex.Match(s,pattern);
+            return m.Success?int.Parse(m.Groups[1].Value):0;
+        }
+        void Crate(int side,string body){
+            if(!body.StartsWith("crowbar: ",StringComparison.Ordinal))return;
+            if(body.StartsWith("crowbar: FAIL ",StringComparison.Ordinal)||Regex.IsMatch(body,@"^crowbar: DONE fails=[1-9]\d*$")){
+                Stop="FAIL";return;
+            }
+            if(body=="crowbar: DONE fails=0")crateDone|=side;
+            if(body.StartsWith("crowbar: PASS ",StringComparison.Ordinal)){
+                string msg=body.Substring("crowbar: PASS ".Length);
+                if(side==1){
+                    const string cls="1: the target class is loaded: ";
+                    if(msg.StartsWith(cls,StringComparison.Ordinal)){
+                        CrateLoaded=msg.Substring(cls.Length).Equals(t.CrateClass,StringComparison.OrdinalIgnoreCase);
+                        if(!CrateLoaded&&Stop==null)Stop="INCOMPLETE";
+                    }
+                    if(msg=="1: the host holds a crowbar")holds|=1;
+                    if(msg.StartsWith("1: the host's own crowbar broke its target (",StringComparison.Ordinal))
+                        ControlHits=HitsIn(msg,@"^1: the host's own crowbar broke its target \("+Hits+@" strikes ran\)$");
+                    if(msg.StartsWith("2: the client's crowbar broke the target on the host (",StringComparison.Ordinal))
+                        HostReport=HitsIn(msg,@"^2: the client's crowbar broke the target on the host \(client says: gone after "+Hits+@" strikes\)$");
+                    if(Regex.IsMatch(msg,@"^3: the client's crowbar broke a save-loaded prop on the host \(client says: [^|\r\n]+\|gone after "+Hits+@" strikes, eid \d+\)$"))WorldReports|=1;
+                }else{
+                    if(msg=="2: the client holds a crowbar")holds|=2;
+                    if(msg.StartsWith("2: the client's crowbar broke its copy of the target (",StringComparison.Ordinal))
+                        GuestHits=HitsIn(msg,@"^2: the client's crowbar broke its copy of the target \("+Hits+@" strikes ran\)$");
+                    if(Regex.IsMatch(msg,@"^3: the client's crowbar broke its copy of a save-loaded prop \(eid \d+, "+Hits+@" strikes ran\)$"))WorldReports|=2;
+                }
+            }
+            if(crateDone==3&&Stop==null){
+                if(CrateLoaded&&holds==3&&ControlHits>0&&GuestHits>0&&GuestHits==HostReport&&(WorldReports==0||WorldReports==3))
+                    Passed=3;
+                else Stop="INCOMPLETE";
+            }
+        }
+        public string JoinReason;
+        static string JoinDiagnostic(string body){
+            if(body.EndsWith("the bracket began before the twin showed"))return "clone-not-ready";
+            if(body.EndsWith("the bracket began before the destroy"))return "original-not-removed";
+            if(body.EndsWith("the twin did not show with a key before the bracket"))return "no-clone-key";
+            if(body.EndsWith("the bracket was never seen waiting"))return "no-wait-observed";
+            if(body.EndsWith("the client ended inconclusive"))return "inconclusive-client";
+            if(body.Contains("not the host's first can"))return "different-keys";
+            if(body.Contains("no ground under the placement spot"))return "ground-not-found";
+            if(body.Contains("the key index did not answer"))return "index-not-ready";
+            if(body.Contains("the placed can did not show with a key"))return "missing-host-key";
+            if(body.Contains("the gamemode's spawnPropThroughGamemode did not run"))return "spawn-unavailable";
+            return "other";
+        }
         public void Take(int side,string line){
             var m=Head.Match(line);if(!m.Success)return;
             string body=m.Groups[1].Value;
@@ -156,6 +216,7 @@ namespace StoryCoop {
                 if(body.StartsWith("rig: READY hosting"))HostReady=true;
                 if(body.StartsWith("rig: READY peer-world-ready slot=1"))WorldReady=true;
             }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
+            if(t.Tag=="crowbar"){Crate(side,body);return;}
             if(t.Seating){Seat(side,body);return;}
             if(side==1&&t.SharedPick&&body=="storycoop: shared picture accepted")SharedTaken=true;
             if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- step ",StringComparison.Ordinal)){
@@ -193,7 +254,10 @@ namespace StoryCoop {
             string status=body.Substring(prefix.Length).Split(' ')[0].TrimEnd(':');
             if(status=="PASS")Passed|=side;
             else if(status=="FAIL")Stop="FAIL";
-            else if((status=="INVALID"||status=="ABORT"||status=="INCONCLUSIVE")&&Stop==null)Stop="INCOMPLETE";
+            else if(status=="INVALID"||status=="ABORT"||status=="INCONCLUSIVE"){
+                if(Stop==null)Stop="INCOMPLETE";
+                if(t.Tag=="JPL"&&(JoinReason==null||side==2))JoinReason=who+"-"+JoinDiagnostic(body);
+            }
         }
     }
 }

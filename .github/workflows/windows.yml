@@ -16,6 +16,22 @@ jobs:
       - name: Compile and test a standalone Windows package
         shell: cmd
         run: call Build.cmd
+      - name: Verify the original bg447 crate drill and prepare the isolated runner
+        if: github.ref == 'refs/heads/fix/storycoop-tv-playback'
+        shell: pwsh
+        run: |
+          $kit = 'Dist/StoryCoop-1.4.2-Win64'
+          $dll = Join-Path $kit 'Payload/Mods/Multivoid/dlls/main.dll'
+          $data = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $dll).Path))
+          foreach ($marker in 'VOTVCOOP_CROWBAR_TARGET','VOTVCOOP_CROWBAR_REAL','VOTVCOOP_RUN_CROWBAR','crowbar: DONE fails=') {
+            if (!$data.Contains($marker)) { throw "Missing in original module: $marker" }
+          }
+          New-Item -ItemType Directory -Path CrateTests | Out-Null
+          Copy-Item -LiteralPath (Join-Path $kit TestCoop.exe) -Destination CrateTests/TestCrates.exe
+          Copy-Item -LiteralPath Tests/CrateTests.md -Destination CrateTests/
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath CrateTests/TestCrates.exe).Hash.ToLowerInvariant()
+          Write-Host "TestCrates.exe SHA-256 $hash"
+          "$hash  TestCrates.exe" | Set-Content -LiteralPath CrateTests/TestCrates.exe.sha256 -Encoding ascii
       - name: Compare both rendered model fixtures after TCP transfer
         shell: pwsh
         run: |
@@ -39,6 +55,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.ref == 'refs/heads/fix/storycoop-tv-playback'
+        with:
+          name: StoryCoop-CrateTests
+          path: CrateTests/
+          if-no-files-found: error
+          retention-days: 14
   furniture:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -74,8 +74,10 @@ namespace StoryCoop {
                            "Потрібні VotV 0.9.0n і 18 ГБ. Кожна перевірка створює два тестові профілі. З’єднання лише на цьому ПК.")});
                 var select=new Panel{Left=22,Top=108,Width=566,Height=184,AutoScroll=true,BackColor=Color.FromArgb(29,38,47)};
                 f.Controls.Add(select);
-                var checks=Trial.Live.Select((t,i)=>new CheckBox{Left=8,Top=4+i*34,Width=529,Height=31,
-                    Checked=i==0,Enabled=HasMedia||t!=Trial.Tv&&t!=Trial.Radio,Text=t.Title[L.Index]}).ToArray();
+                bool crateOnly=String.Equals(System.IO.Path.GetFileName(Application.ExecutablePath),"TestCrates.exe",StringComparison.OrdinalIgnoreCase);
+                var available=crateOnly?Trial.Live.Where(t=>t.CrateClass!=null).ToArray():Trial.Live;
+                var checks=available.Select((t,i)=>new CheckBox{Left=8,Top=4+i*34,Width=529,Height=31,
+                    Checked=crateOnly||i==0,Enabled=HasMedia||t!=Trial.Tv&&t!=Trial.Radio,Text=t.Title[L.Index]}).ToArray();
                 select.Controls.AddRange(checks);
                 var shot=new CheckBox{Left=26,Top=299,Width=560,Height=34,Checked=true,ForeColor=Color.Aquamarine,
                     Text=T("Сохранить кадры обоих окон в Views.png","Save both game views to Views.png","Зберегти кадри обох вікон у Views.png")};
@@ -84,7 +86,7 @@ namespace StoryCoop {
                     Text=T("Только окна теста. Файлы останутся в LabData, без отправки в сеть. Не сворачивай игру. На некоторых видеокартах захват недоступен.",
                            "Only test windows. Files stay in LabData and are never uploaded. Keep both windows open. Some graphics drivers do not support capture.",
                            "Лише вікна тесту. Файли залишаться в LabData без надсилання в мережу. Не згортай гру. Деякі відеокарти не підтримують захоплення.")});
-                var other=new Button{Left=26,Top=413,Width=196,Height=40,Text=T("Другие тесты","Other tests","Інші тести"),DialogResult=DialogResult.Retry};
+                var other=new Button{Visible=!crateOnly,Left=26,Top=413,Width=196,Height=40,Text=T("Другие тесты","Other tests","Інші тести"),DialogResult=DialogResult.Retry};
                 var cancel=new Button{Left=294,Top=413,Width=135,Height=40,Text=T("Отмена","Cancel","Скасувати"),DialogResult=DialogResult.Cancel};
                 var run=new Button{Left=441,Top=413,Width=140,Height=40,BackColor=Color.Aquamarine,ForeColor=Color.Black,
                     Text=T("Запустить","Run tests","Запустити"),DialogResult=DialogResult.OK};
@@ -92,10 +94,10 @@ namespace StoryCoop {
                 foreach(var c in checks)c.CheckedChanged+=delegate{run.Enabled=checks.Any(x=>x.Enabled&&x.Checked);};
                 f.CancelButton=cancel;
                 var action=f.ShowDialog();
-                if(action==DialogResult.Retry)return new Trial[0];
+                if(action==DialogResult.Retry)return crateOnly?null:new Trial[0];
                 if(action!=DialogResult.OK)return null;
                 photos=shot.Checked;
-                return Trial.Live.Where((t,i)=>checks[i].Enabled&&checks[i].Checked).ToArray();
+                return available.Where((t,i)=>checks[i].Enabled&&checks[i].Checked).ToArray();
             }
         }
         [StructLayout(LayoutKind.Sequential)] struct Rect {public int Left,Top,Right,Bottom;}
