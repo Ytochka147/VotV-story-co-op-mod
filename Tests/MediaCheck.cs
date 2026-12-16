@@ -23,7 +23,7 @@ namespace StoryCoop {
             using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
             using(var g=new MediaSync{Cache=cache}){
                 h.Start("127.0.0.1",key,0);
-                g.Join("127.0.0.1",key,h.BoundPort,input,null);
+                g.JoinLibrary("127.0.0.1",key,h.BoundPort,input,null);
                 cabinet=g.Active;
                 LiveCheck.VerifyMedia(hostDir,cabinet);
                 Assert(LiveCheck.ModelHash(input)==LiveCheck.ModelHash(hostDir)&&LiveCheck.ModelHash(input)==LiveCheck.ModelHash(cabinet),"printer identity");
@@ -112,6 +112,17 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
+                string home=Path.Combine(root,"home"),local=Path.Combine(root,"local");
+                string assets=MediaFiles.Library(Path.Combine(local,"VotV","Assets"));
+                string profile=MediaFiles.Library(Path.Combine(home,"Profile","Assets"));
+                Seed(assets,false);
+                Seed(Path.Combine(home,"SharedAssets"),true);
+                Assert(MediaFiles.Personal(home,local)==assets,"empty profile masks original Assets");
+                Seed(profile,true);
+                Assert(MediaFiles.Personal(home,local)==profile,"user profile priority");
+                using(var dialog=new ContentChoice("cache",profile,true)){
+                    Assert(dialog.Source==profile&&!dialog.Receive,"selected source, native prompts by default");
+                }
                 string rendered;
                 LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
                 Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");
@@ -160,7 +171,7 @@ namespace StoryCoop {
                     bool failed=false;
                     try{guest.Join("127.0.0.1",Invitation.NewSecret(),port,b,null);}catch(Exception){failed=true;}
                     Assert(failed&&MediaFiles.Scan(a,null).Count==11,"wrong key");
-                    guest.Join("127.0.0.1",auth,port,b,null);
+                    guest.JoinLibrary("127.0.0.1",auth,port,b,null);
                     string remote=guest.Active;
                     Assert(guest.Count==22&&guest.CanPush&&MediaFiles.Digest(Path.Combine(a,"flags","Sample.png"))==orig,"two-way transfer");
                     Assert(!File.Exists(Path.Combine(remote,"radio","online.txt"))&&!File.Exists(Path.Combine(remote,"posters","private.sav")),"private files");
@@ -214,6 +225,10 @@ namespace StoryCoop {
                             Assert(MediaFiles.Digest(Path.Combine(reconnect.Active,"flags","Sample.png"))==orig,"rejoined repair");
                             host.AllowGuest=false;
                             File.Copy(Path.Combine(b,"posters","Sample.png"),Path.Combine(b,"posters","Denied.png"));
+                            reconnect.JoinLibrary("127.0.0.1",auth,port,Path.Combine(root,"never-scan"),null);
+                            Assert(!reconnect.CanPush&&reconnect.Count==24,"receive-only host still joins");
+                            reconnect.JoinLibrary("127.0.0.1",auth,port,b,null);
+                            Assert(!File.Exists(Path.Combine(a,"posters","Denied.png")),"automatic join obeys host policy");
                             bool denied=false;
                             try{reconnect.Join("127.0.0.1",auth,port,b,null);}catch(IOException){denied=true;}
                             Assert(denied&&!File.Exists(Path.Combine(a,"posters","Denied.png")),"guest opt-out");

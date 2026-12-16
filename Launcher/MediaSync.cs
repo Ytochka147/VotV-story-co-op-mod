@@ -255,10 +255,15 @@ namespace StoryCoop {
         internal void Join(string address,string secret,int port,string offer,Action<string> note){
             lock(Gate)Exchange(address,secret,port,offer,note,false);
         }
+        // A receive-only lobby is still a valid destination for a combined join.
+        // Never scan the selected folder until the server has authenticated and opted in.
+        internal void JoinLibrary(string address,string secret,int port,string offer,Action<string> note){
+            lock(Gate)Exchange(address,secret,port,offer,note,false,true);
+        }
         internal void CheckChanges(string address,string secret,int port){
             lock(Gate)Exchange(address,secret,port,null,null,true);
         }
-        void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll){
+        void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll,bool joining=false){
             if(closed)throw new ObjectDisposedException("MediaSync");
             using(var c=new TcpClient(AddressFamily.InterNetwork)){
                 peer=c;
@@ -271,6 +276,7 @@ namespace StoryCoop {
                     var mode=wire.Text();
                     if(poll&&mode=="same"){Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+Count;return;}
                     MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
+                    if(joining&&!CanPush)offer=null;
                     if(offer!=null&&!CanPush)throw new IOException(MediaFiles.T("Хост отключил отправку.","Guest uploads are disabled.","Хост вимкнув надсилання."));
                     var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
                     wire.Push(offer,local,note);

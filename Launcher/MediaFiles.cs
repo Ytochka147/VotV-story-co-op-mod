@@ -15,6 +15,27 @@ namespace StoryCoop {
         internal const long Max=2048L*1024*1024;
         internal static readonly UTF8Encoding Utf=new UTF8Encoding(false,true);
         internal static readonly string[] Dirs={"posters","rugs","flags","stickers","paintings/h","paintings/s","paintings/v","paintings/t","radio","tv","meshes/printer"};
+        // Do not propose a previous host's cache (or the persistent shared library) as a personal source.
+        internal static string Personal(string root,string local){
+            string profile=Path.Combine(root,"Profile","Assets");
+            string original=Path.Combine(local,"VotV","Assets");
+            return HasFiles(profile)||!Directory.Exists(original)&&Directory.Exists(profile)?profile:original;
+        }
+        static bool HasFiles(string root){
+            try{
+                foreach(var d in Dirs){
+                    string path=Plain(Path.Combine(root,d));
+                    if(!Directory.Exists(path))continue;
+                    if(d=="meshes/printer"){
+                        foreach(string sub in Directory.EnumerateDirectories(path)){
+                            if((File.GetAttributes(sub)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
+                            if(Directory.EnumerateFiles(sub).Any(f=>Allowed(d+"/"+Path.GetFileName(sub)+"/"+Path.GetFileName(f))))return true;
+                        }
+                    }else if(Directory.EnumerateFiles(path).Any(f=>Allowed(d+"/"+Path.GetFileName(f))))return true;
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+            return false;
+        }
         internal static void Require(bool ok){if(!ok)throw new InvalidDataException(T("Проверка контента не пройдена.","Content check failed.","Перевірку вмісту не пройдено."));}
         internal static string Hex(byte[] b){return BitConverter.ToString(b).Replace("-","").ToLowerInvariant();}
         internal static string Id(string x){using(var h=SHA256.Create())return Hex(h.ComputeHash(Utf.GetBytes(x)));}
@@ -108,7 +129,7 @@ namespace StoryCoop {
             foreach(string d in Dirs){
                 string folder=Plain(Path.Combine(root,d));if(!Directory.Exists(folder))continue;
                 foreach(string dir in d=="meshes/printer"?Directory.GetDirectories(folder):new[]{folder}){
-                    if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)continue;
+                    if((File.GetAttributes(dir)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
                     var batch=new List<Row>();bool invalid=false;
                     string model=d=="meshes/printer"?Path.GetFileName(dir):null;
                     var linked=model==null?null:new HashSet<string>(StringComparer.OrdinalIgnoreCase);
