@@ -1,31 +1,43 @@
-# StoryCoop 1.4.2 Lab4 · VotV 0.9.0n
+# StoryCoop 1.4.2 Lab5 · VotV 0.9.0n
 
 ## Русский
 
-Проверочная версия. Используйте один архив на обоих ПК. Предпочтителен запуск из новой папки. Для обычной игры откройте StoryCoop.exe. Для двух окон с новыми профилями откройте TestCoop.exe. Кнопка **ТВ, PNG, ящики** выбирает пять проверок. В них входят телевизор, радио, два деревянных ящика и смена PNG на плакате гостем. Нажмите **Запустить** и укажите оригинальный VotV.exe. Результаты и снимки смотрите в `LabData/Runs`. При проверке посадки сравните Seated.png во время посадки и Views.png после вставания. Если в мире нет нужного предмета, результат может остаться неполным.
+Установите один и тот же архив на оба ПК в отдельную папку. Для обычной игры откройте **StoryCoop.exe** и включите Custom Content. Хост подбирает свободный канал для включённого телевизора без канала. Выбранный вручную канал сохраняется. Радио ждёт запуска новой записи до 750 мс, если игра сначала сообщает паузу в начале дорожки. При проблемах проверьте локальный MP4 или MP3 в общем каталоге.
+
+Для проверки на одном ПК нужны VotV 0.9.0n и 18 ГБ. Закройте игру, откройте **TestCoop.exe** и нажмите **Запустить**. Выберите оригинальный VotV.exe. Кнопка **ТВ, радио, ящик** возвращает три исходных проверки с новыми профилями. Не сворачивайте окна. Результаты ищите в `LabData/Runs`.
+
+В `Results.txt` поля `hostStream` и `guestStream` показывают размер видео, число звуковых каналов и продвижение времени в миллисекундах. Для радио размер 0x0 ожидаем. У ТВ проверяется тестовый ролик 320×180. Сравните окна в `Views.png` и проверьте звук. Для большого ящика смотрите `hostControl`. BROKEN означает, что после действия хоста ящик исчез в двух последовательных проверках. STILL_PRESENT означает, что ящик остался. UNKNOWN означает, что данных недостаточно. Поля `hpBefore` и `hpAfter` показывают прочность, `controlAttempts` считает замахи. Снимок `HostStrike.png` и проверка прицела помогают заметить помехи. Сами по себе они не доказывают попадание.
 
 При подключении проверьте обе папки Assets. Отключите лишнюю перед отправкой. При выборе своей папки вторая отключается. Хост сохраняет принятый контент и может передать его следующим участникам. Модель принтера и облик игрока загружаются отдельно. Пакеты .pak в обмен не входят.
 
 Чтобы сменить модель, гость открывает **F1 → Внешний вид → Облики**. Для начала подойдёт встроенный `kerfur_omega`. **Ctrl+F9** открывает общий каталог, **Ctrl+Y** в меню ТВ или радио открывает импорт. Сначала проверьте локальный MP4. Для ссылок нужны дополнительные инструменты. В TestCoop доступны 31 проверка в новом мире и ещё 31 на копиях сохранения.
 
-Дополнительный StoryCoop-Update-1.4.2-Lab4.exe подходит для установок 1.1–1.4.2 с исходным b359 или bg447. Закройте игру. Сначала проверьте обновление на копии. Новая резервная копия появляется в Backups. Для отката запустите тот же файл ещё раз. Не удаляйте SC-Updates и не совмещайте откаты разных версий. Сохраните отдельную копию мира до игры в экспериментальной версии.
+Дополнительный StoryCoop-Update-1.4.2-Lab5.exe подходит для установок 1.1–1.4.2 с исходным b359 или bg447, а также для оригинальной Lab4. Закройте игру. Сначала проверьте обновление на копии. Новая резервная копия появляется в Backups. Для отката запустите тот же файл ещё раз. Не удаляйте SC-Updates и не совмещайте откаты разных версий. Сохраните отдельную копию мира до игры в экспериментальной версии.
 
 ## English
 
-Experimental test build. Use the same archive on both PCs. A fresh folder is recommended. Run StoryCoop.exe to play. For two local windows with fresh profiles open TestCoop.exe. **TV, PNG, crates** selects five checks for TV, radio, two wooden crates and a guest changing a poster PNG. Click **Run tests** and select the original VotV.exe. Results and images stay in `LabData/Runs`. Compare Seated.png while the guest is seated with Views.png after standing up. A missing target in a fresh world may leave a trial incomplete.
+Extract the same archive into a new folder on each PC. Open **StoryCoop.exe** to play and enable Custom Content. The host looks for a free channel on an unassigned, powered TV and preserves an existing choice. Radio allows up to 750 ms for a new selection to start when the first event is a pause at time zero. Try a local shared MP4 or MP3 first.
+
+For a local test you need VotV 0.9.0n and 18 GB. Close the game, open **TestCoop.exe**, click **Run tests** and select the original VotV.exe. **TV, radio, crate** restores the three default checks using fresh profiles. Keep both windows open. Find results under `LabData/Runs`.
+
+In `Results.txt`, `hostStream` and `guestStream` show video dimensions, audio channels and clock advance in milliseconds. Expect 0x0 for radio and 320×180 for the test video. Compare the windows in `Views.png` and check sound. For the large crate, `hostControl` shows BROKEN if it was absent on two consecutive checks after the host swung, STILL_PRESENT if it remained, or UNKNOWN for insufficient evidence. Read `hpBefore` and `hpAfter` for durability. The `controlAttempts` count refers to swings. `HostStrike.png` and sight checks can reveal obstructions. They cannot prove an impact.
 
 Check both Assets folders on join. Untick any unwanted source. Choosing a custom folder disables the secondary one. The host retains contributions and may share them in later games. Player skins and printer models load separately. Mod packages are excluded.
 
 On the guest PC open **F1 → Appearance → Skins** and try the built-in `kerfur_omega`. **Ctrl+F9** opens the shared library. Press **Ctrl+Y** in the TV or radio menu to import media. Try a local MP4 first. Links need additional tools. TestCoop offers 31 fresh-world trials and 31 on copies of a saved world.
 
-The optional StoryCoop-Update-1.4.2-Lab4.exe supports 1.1–1.4.2 installations using original b359 or bg447. Close the game and test the update on a copy first. Find the new backup under Backups. Run the same updater again for rollback. Keep SC-Updates and undo only one version at a time. Keep a separate world copy before playing with an experimental build.
+The optional StoryCoop-Update-1.4.2-Lab5.exe supports 1.1–1.4.2 installations using original b359 or bg447, plus the original Lab4. Close the game and test the update on a copy first. Find the new backup under Backups. Run the same updater again for rollback. Keep SC-Updates and undo only one version at a time. Keep a separate world copy before playing with an experimental build.
 
 ## Українська
 
-Тестова версія. Використовуйте той самий архів на обох ПК. Бажано розпакувати в нову теку. Для гри відкрийте StoryCoop.exe. Для двох вікон із новими профілями відкрийте TestCoop.exe. Кнопка **ТБ, PNG, ящики** вибирає п’ять перевірок. Це телевізор, радіо, два дерев’яні ящики й зміна PNG на плакаті гостем. Натисніть **Запустити** та виберіть оригінальний VotV.exe. Результати та знімки зберігаються в `LabData/Runs`. Порівняйте Seated.png, коли гість сидить, і Views.png після підйому. Якщо в новому світі немає потрібного предмета, перевірка може залишитися незавершеною.
+Розпакуйте той самий архів в окрему теку на кожному ПК. Для гри відкрийте **StoryCoop.exe** та увімкніть Custom Content. Хост шукає вільний канал для ввімкненого телевізора без каналу. Вибраний вручну канал зберігається. Радіо чекає на запуск нового запису до 750 мс, якщо гра спершу повідомляє про паузу на початку доріжки. Спочатку перевірте локальний MP4 або MP3 у спільній теці.
+
+Для перевірки на одному ПК потрібні VotV 0.9.0n та 18 ГБ. Закрийте гру, відкрийте **TestCoop.exe**, натисніть **Запустити** та виберіть оригінальний VotV.exe. Кнопка **ТБ, радіо, ящик** повертає три початкові перевірки з новими профілями. Не згортайте вікна. Результати шукайте в `LabData/Runs`.
+
+У `Results.txt` поля `hostStream` та `guestStream` показують розміри відео, кількість звукових каналів і зміну часу в мілісекундах. Для радіо очікується 0x0, для тестового відео 320×180. Порівняйте вікна у `Views.png` та перевірте звук. Для великого ящика дивіться `hostControl`. BROKEN означає, що після дії хоста ящик зник під час двох послідовних перевірок. STILL_PRESENT означає, що ящик лишився. UNKNOWN означає, що бракує даних. Поля `hpBefore` і `hpAfter` показують міцність, `controlAttempts` рахує замахи. Знімок `HostStrike.png` і перевірка прицілу допомагають помітити перешкоди. Самі по собі вони не підтверджують влучання.
 
 Під час входу перевірте обидві теки Assets. Зніміть позначку з непотрібної. Вибір власної теки вимикає другу. Хост зберігає отримані файли й може передати їх наступним учасникам. Образ гравця та модель принтера завантажуються окремо. Пакети .pak не передаються.
 
 Щоб змінити модель, гість відкриває **F1 → Вигляд → Образи**. Спробуйте вбудований `kerfur_omega`. **Ctrl+F9** відкриває спільну теку, а **Ctrl+Y** у меню телевізора або радіо відкриває імпорт. Спочатку перевірте локальний MP4. Для посилань потрібні додаткові інструменти. У TestCoop доступна 31 перевірка в новому світі й ще 31 на копіях збереження.
 
-Додатковий StoryCoop-Update-1.4.2-Lab4.exe підтримує версії 1.1–1.4.2 з оригінальним b359 або bg447. Закрийте гру та спочатку перевірте оновлення на копії. Резервна копія з’явиться в Backups. Для відкату ще раз запустіть той самий файл. Зберігайте SC-Updates і відкочуйте лише одну версію за раз. Перед грою з експериментальною збіркою збережіть окрему копію світу.
+Додатковий StoryCoop-Update-1.4.2-Lab5.exe підтримує версії 1.1–1.4.2 з оригінальним b359 або bg447 та оригінальну Lab4. Закрийте гру та спочатку перевірте оновлення на копії. Резервна копія з’явиться в Backups. Для відкату ще раз запустіть той самий файл. Зберігайте SC-Updates і відкочуйте лише одну версію за раз. Перед грою з експериментальною збіркою збережіть окрему копію світу.

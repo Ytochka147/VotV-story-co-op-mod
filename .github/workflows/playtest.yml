@@ -1,7 +1,7 @@
-name: Lab4 Windows package
+name: Lab5 packaging rehearsal
 on:
   push:
-    branches: [fix/storycoop-tv-playback]
+    branches: [fix/storycoop-lab4-followup]
     paths: ['Build/playtest.py', 'Build/Playtest.md', '.github/workflows/playtest.yml']
 permissions:
   contents: read
@@ -14,16 +14,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: StoryCoop-Lab3
-          path: incoming
-          run-id: 49711840906
-          github-token: ${{ github.token }}
       - name: Validate pinned binaries and prepare the isolated preview
         run: |
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip -OutFile old.zip -MaximumRetryCount 2
-          python Build/playtest.py incoming/StoryCoop-1.4.2-Lab3-Win64.zip d96ae7315a1e7d23842ed509defe3b6fb834b9daaf073e1eff024a0093ecee9c old.zip
+          Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab4/StoryCoop-1.4.2-Lab4-Win64.zip -OutFile lab4.zip -MaximumRetryCount 2
+          python Build/playtest.py lab4.zip 3b8941afce65dd19f51f7221e0d7eee0f6e6cb02aeb87996220b661dde3e8cb0 old.zip --dry-run
       - name: Compile the offline package and verify all embedded files
         working-directory: playtest
         run: |
@@ -31,62 +26,13 @@ jobs:
           ./Build.cmd
           if ($LASTEXITCODE) { throw 'Pack failed' }
           $expected = (Get-FileHash ../preview-module.dll).Hash
-          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab4-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
-          if ($actual -ne '50FC70C6182BB4897770B70EFC23427039FAFE135DF0349B42108678E7C1B923') { throw 'Unexpected Lab3 DLL' }
+          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab5-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
+          if ($actual -ne '50FC70C6182BB4897770B70EFC23427039FAFE135DF0349B42108678E7C1B923') { throw 'Unexpected rehearsal DLL' }
           if ($expected -ne $actual) { throw 'Wrong module' }
-          Write-Host "Lab4 native DLL SHA-256 $actual"
+          Write-Host "Rehearsal Lab4 DLL SHA-256 $actual"
       - name: Check upgrades, rollback and protection of worlds and identity
         working-directory: playtest
         run: ./Build/Make-Update.ps1
       - name: Decode transferred video and audio from the assembled ZIP
         working-directory: playtest
-        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab4-Win64.zip'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: StoryCoop-Lab4
-          path: |
-            playtest/Dist/StoryCoop-1.4.2-Lab4-Win64.zip*
-            playtest/Dist/StoryCoop-Update-1.4.2-Lab4.exe*
-          if-no-files-found: error
-          retention-days: 30
-          compression-level: 0
-  publish:
-    needs: package
-    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/fix/storycoop-tv-playback' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab4 playtest'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: StoryCoop-Lab4
-      - name: Check both downloads and publish an opt-in prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          sha256sum --check StoryCoop-1.4.2-Lab4-Win64.zip.sha256
-          sha256sum --check StoryCoop-Update-1.4.2-Lab4.exe.sha256
-          unzip -tq StoryCoop-1.4.2-Lab4-Win64.zip
-          cat > notes.md <<'END'
-          **[StoryCoop-1.4.2-Lab4-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab4/StoryCoop-1.4.2-Lab4-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · [RU / EN / UK](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2-Lab4/Build/Playtest.md)
-
-          **Русский.** Это тестовая сборка. Скачайте один и тот же ZIP на оба ПК, распакуйте в новую папку и запустите StoryCoop.exe. Нужна оригинальная игра. Включите Custom Content и проверьте, какие папки Assets будут переданы при подключении. Гость может выбрать «Только получить». Хост сохраняет принятые материалы. Передавайте код только знакомым.
-
-          Пересобран Multivoid bg447-dev. Хост ждёт подтверждения от плеера ТВ. Для плакатов, ковров, флагов и картин добавлен выбор гостем проверенного общего PNG. В 1.4.2 телевизор дважды показал Invalid channel. В Lab4 ещё нужны проверки в игре. В TestCoop.exe есть 31 проверка в новом мире и ещё 31 на копиях сохранения, включая отдельные сценарии для мебели, декора и ящиков. Полное прохождение не проверено.
-
-          **English.** Experimental build. Extract the same ZIP in a fresh folder on both PCs and run StoryCoop.exe with your original game. Enable Custom Content and review both Assets folders before sharing. Guests can receive only. Hosts retain contributions. Share codes privately.
-
-          Rebuilt Multivoid bg447-dev waits for TV playback confirmation and lets guests request verified shared PNGs for posters, rugs, flags and frames. Invalid channel occurred twice on 1.4.2. In-game verification on Lab4 is pending. TestCoop.exe offers 31 fresh-world trials and 31 on save copies. A complete story playthrough remains untested.
-
-          **Українська.** Це тестова збірка. Розпакуйте той самий ZIP у нову теку на обох ПК та запустіть StoryCoop.exe з оригінальною грою. Увімкніть Custom Content і перевірте обидві теки Assets перед передаванням. Гість може тільки отримувати файли. Хост зберігає надіслані матеріали. Надсилайте код лише знайомим.
-
-          Оновлений Multivoid bg447-dev очікує підтвердження відтворення на телевізорі. Гість може вибрати перевірені спільні PNG для плакатів, килимів, прапорів і картин. У 1.4.2 телевізор двічі показав Invalid channel. Lab4 ще треба перевірити в грі. TestCoop.exe має 31 перевірку в новому світі й ще 31 на копіях збереження. Повне проходження сюжету не перевірено.
-
-          **[StoryCoop-Update-1.4.2-Lab4.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab4/StoryCoop-Update-1.4.2-Lab4.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447). Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
-
-          Both packages are unsigned. The ZIP includes UE4SS and a modified Multivoid module. No game files or player saves are included. The previous stable release remains available [here](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2).
-          END
-          gh release create v1.4.2-Lab4 StoryCoop-1.4.2-Lab4-Win64.zip StoryCoop-1.4.2-Lab4-Win64.zip.sha256 StoryCoop-Update-1.4.2-Lab4.exe StoryCoop-Update-1.4.2-Lab4.exe.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StoryCoop 1.4.2 Lab4 · Co-op playtest" --notes-file notes.md
+        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab5-Win64.zip'

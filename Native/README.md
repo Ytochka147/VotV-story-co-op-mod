@@ -1,18 +1,18 @@
-# StoryCoop 1.4.2 · Lab4 follow-up
+# StoryCoop 1.4.2 · Lab5
 
-**RU** Тестовая сборка для двух окон. Распакуйте отдельно, откройте TestCoop.exe. Выберите ТВ, радио и смену PNG на плакате. Доступны ещё ковёр, флаг, картина, положение плаката, укладка и сворачивание ковра, падение диска. Обе стороны должны быть из одного архива. Результаты и снимки останутся в LabData. Не устанавливайте поверх своей партии.
+**RU** Тестовая сборка для двух окон. Распакуйте отдельно, откройте TestCoop.exe. По умолчанию выбраны ТВ, радио и большой деревянный ящик. Доступны ещё ковёр, флаг, картина, положение плаката, укладка и сворачивание ковра, падение диска. Обе стороны должны быть из одного архива. Результаты и снимки останутся в LabData. Не устанавливайте поверх своей партии.
 
 Для совместного выбора PNG включите общий каталог у обоих игроков и разрешите показ картинок в Multivoid. Для отправки файлов гостя хост разрешает их приём, гость выбирает папку. Выберите изображение в игре после обновления списка. Если в исходной папке имя содержит кириллицу или длиннее 60 символов, новая копия в общем каталоге получает короткое имя SC_. Исходник сохраняется.
 
-**EN** Test build for two game windows. Extract separately and open TestCoop.exe. Choose TV, radio and the PNG poster test. You can also check rugs, flags, frames, wall placement, rug deployment and removal, and a falling drive. Use the same build on both sides. Results and images stay in LabData. Keep your regular installation separate.
+**EN** Test build for two game windows. Extract separately and open TestCoop.exe. TV, radio and the large wooden crate are selected by default. You can also check rugs, flags, frames, wall placement, rug deployment and removal, and a falling drive. Use the same build on both sides. Results and images stay in LabData. Keep your regular installation separate.
 
 Enable the shared library on both sides and allow pictures in Multivoid. To send guest files the host permits contributions and the guest selects a folder. Pick an image in game after the list refreshes. New shared copies of long or non-ASCII names use an SC_ alias. The source stays intact.
 
-**UK** Тестова збірка для двох вікон гри. Розпакуйте окремо, відкрийте TestCoop.exe. Виберіть телевізор, радіо та зміну PNG на плакаті. Також можна перевірити килим, прапор, картину, розташування плаката, розгортання та згортання килима, падіння диска. Обидві сторони мають бути з одного архіву. Результати й знімки залишаться в LabData. Зберігайте основну гру окремо.
+**UK** Тестова збірка для двох вікон гри. Розпакуйте окремо, відкрийте TestCoop.exe. Стандартний набір охоплює ТБ, радіо та великий дерев’яний ящик. Також можна перевірити килим, прапор, картину, розташування плаката, розгортання та згортання килима, падіння диска. Обидві сторони мають бути з одного архіву. Результати й знімки залишаться в LabData. Зберігайте основну гру окремо.
 
 Увімкніть спільну теку в обох гравців і дозвольте показ зображень у Multivoid. Щоб передати файли гостя, хост дозволяє їх приймати, гість вибирає теку. Виберіть зображення в грі після оновлення списку. Копії файлів із довгими назвами або кирилицею отримують коротке ім’я SC_. Оригінал залишається в джерелі.
 
-## Lab4 follow-up · source checks
+## Lab5 · TV, radio and large crate
 
 **RU** Эта ветка содержит изменения после двух локальных прогонов. Новая логика радио ждёт команду воспроизведения новой записи до 750 мс. В тесте ящиков хост и гость получают отдельные цели сбоку от шлагбаума. При включённой записи кадров тест поворачивает камеры к телевизору, радио, изображению или предмету декора. Снимок может показать обратную сторону или препятствие. Сверяйте его с результатом в журнале.
 
