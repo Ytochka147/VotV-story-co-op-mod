@@ -58,6 +58,50 @@ patch("coop/dev/building_laid_drill_client.cpp", [
     ('    if (ArmOfWord(word) == Arm::Lights) {',
      '    if (CurrentArm() == Arm::Put) storycoop::FaceTestTarget(copy);'),
 ])
+# The observers are already positioned by these two upstream drills.
+# On a fresh screenshot run, choose a position that can see the subject.
+# Keep the stock locations on save-copy runs and when capture is off.
+def observer(relative, old, new):
+    patch(relative, [])
+    path = base / "src" / relative
+    source = path.read_text(encoding="utf-8")
+    if source.count(old) != 1:
+        raise SystemExit("Unexpected observer source " + relative)
+    path.write_text(source.replace(old, new), encoding="utf-8")
+
+
+observer("coop/dev/sit_probe.cpp",
+    '''            E::SetActorLocation(me, s_standAt);
+            UE_LOGI("[SIT] host: stands on side %d at (%.0f,%.0f,%.0f)", s_side, s_standAt.X, s_standAt.Y, s_standAt.Z);
+            g_placed = true;
+            static bool s_lit = false;
+            if (!s_lit) { s_lit = true; LightUp(me); }''',
+    '''            const float yaw = std::atan2(dirs[s_side].Y, dirs[s_side].X);
+            if (!storycoop::ShowTestTarget() ||
+                storycoop::ObserverSpot(me, body, FVector{at.X, at.Y, at.Z + 60.f}, yaw, 200.f, s_standAt)) {
+                E::SetActorLocation(me, s_standAt);
+                UE_LOGI("[SIT] host: stands on side %d at (%.0f,%.0f,%.0f)", s_side, s_standAt.X, s_standAt.Y, s_standAt.Z);
+                g_placed = true;
+                static bool s_lit = false;
+                if (!s_lit) { s_lit = true; LightUp(me); }
+            } else {
+                UE_LOGI("[SIT] host: observer stayed put, no clear angle");
+            }''')
+observer("harness/autotest/autotest_atv_passenger_01.cpp",
+    "        PlaceMe({at.X + std::cos(yaw) * 400.f, at.Y + std::sin(yaw) * 400.f, at.Z + 120.f}, 0.f);",
+    '''        if (storycoop::ShowTestTarget()) {
+            ue_wrap::FVector spot{}, seat{};
+            ue_wrap::FRotator unused{};
+            if (PS::BodyTransform(g_atv, seat, unused) &&
+                storycoop::ObserverSpot(Me(), g_atv, {seat.X, seat.Y, seat.Z + 45.f}, yaw, 250.f, spot)) {
+                PlaceMe(spot, 0.f);
+            } else {
+                UE_LOGI("atv-passenger: observer stayed put, no clear angle");
+            }
+        } else {
+            PlaceMe({at.X + std::cos(yaw) * 400.f, at.Y + std::sin(yaw) * 400.f, at.Z + 120.f}, 0.f);
+        }''')
+
 # Fresh Lab4 starts against a road barrier. Put the control and guest
 # target on opposite sides of the two players, not beyond that barrier.
 # Keep the real player action, normal hit test, break limits and verdicts.

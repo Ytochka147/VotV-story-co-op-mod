@@ -46,7 +46,7 @@ jobs:
           set "COMMON=/nologo /std:c++20 /utf-8 /permissive- /EHa /we4129 /I%ROOT%\include"
           cl %COMMON% /DSTORYCOOP_BG447 Native\playback_test.cpp /Fe:real-state.exe || exit /b 1
           real-state.exe || exit /b 1
-          cl %COMMON% /MP /c %ROOT%\src\coop\world\media_device_sync.cpp %ROOT%\src\coop\object_content\kinds\custom_picture_names.cpp %ROOT%\src\harness\autotest\autotest_media.cpp %ROOT%\src\harness\autotest\autotest_crowbar.cpp %ROOT%\src\coop\dev\picture_drill_client.cpp %ROOT%\src\coop\dev\picture_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_client.cpp %ROOT%\src\coop\dev\building_laid_drill_acts_host.cpp %ROOT%\src\coop\dev\building_laid_drill_client.cpp || exit /b 1
+          cl %COMMON% /MP /c %ROOT%\src\coop\world\media_device_sync.cpp %ROOT%\src\coop\object_content\kinds\custom_picture_names.cpp %ROOT%\src\harness\autotest\autotest_media.cpp %ROOT%\src\harness\autotest\autotest_crowbar.cpp %ROOT%\src\coop\dev\picture_drill_client.cpp %ROOT%\src\coop\dev\picture_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_client.cpp %ROOT%\src\coop\dev\building_laid_drill_acts_host.cpp %ROOT%\src\coop\dev\building_laid_drill_client.cpp %ROOT%\src\coop\dev\sit_probe.cpp %ROOT%\src\harness\autotest\autotest_atv_passenger_01.cpp || exit /b 1
   preview:
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/storycoop-tv-playback'
     needs: [state, check-sources]

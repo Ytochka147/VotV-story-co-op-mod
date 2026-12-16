@@ -76,7 +76,7 @@ namespace StoryCoop {
             Live=extra.ToArray();
         }
         public string CrateClass {get{return Tag!="crowbar"?null:Id=="wood_large"?"prop_container_oldCrate_C":"prop_container_crate_C";}}
-        public bool FocusTarget {get{return IsLive&&(this==Tv||this==Radio||SharedPick||Id=="lab_put"||Id=="lab_wallPoster");}}
+        public bool FocusTarget {get{return IsLive&&(this==Tv||this==Radio||SharedPick||Id=="lab_put"||Id=="lab_wallPoster"||Seating||Id=="lab_atv");}}
         public bool SharedPick {get{return Id.StartsWith("lab_pic_",StringComparison.Ordinal);}}
         public bool Seating {get{return Env=="SIT_PROBE";}}
         public string SeatKind {get{return !Seating?null:Id.StartsWith("lab_")?Id.Substring(4):Id;}}
@@ -89,6 +89,18 @@ namespace StoryCoop {
         public string Key;
         public int Passed,ModelBits,Done;
         public bool SeatInView {get{return t.Seating&&GuestReady&&WorldReady&&clientSat&&!clientUp&&attached&&attachId==chairId&&poses>=2;}}
+        // Keep only the current step on each side. A delayed log must not
+        // turn a dismount into a photograph of the passenger.
+        int hostRide,guestRide;
+        public int RideInView {get{return GuestReady&&WorldReady&&Stop==null&&hostRide==guestRide?hostRide:0;}}
+        void TrackRide(int side,string body){
+            if(!body.StartsWith("atv-passenger: STATE ",StringComparison.Ordinal))return;
+            string who=side==1?"host":"client";
+            int ride=0;
+            if(body.StartsWith("atv-passenger: STATE 2-client-boards "+who+" occupant=0 passenger=1 mineSitting=1 ",StringComparison.Ordinal))ride=1;
+            if(body.StartsWith("atv-passenger: STATE 7-host-boards "+who+" occupant=1 passenger=0 mineSitting=1 ",StringComparison.Ordinal))ride=2;
+            if(side==1)hostRide=ride;else guestRide=ride;
+        }
         public string ModelHash;
         public bool SharedTaken;
         public int MediaStep;
@@ -258,6 +270,7 @@ namespace StoryCoop {
             }else if(body.StartsWith("rig: READY joined"))GuestReady=true;
             if(t.Tag=="crowbar"){Crate(side,body);return;}
             if(t.Seating){Seat(side,body);return;}
+            if(t.Id=="lab_atv")TrackRide(side,body);
             if(side==1&&t.SharedPick&&body=="storycoop: shared picture accepted")SharedTaken=true;
             if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- step ",StringComparison.Ordinal)){
                 var step=Regex.Match(body,@" FAIL -- step ([1-9][0-9]?) \(");

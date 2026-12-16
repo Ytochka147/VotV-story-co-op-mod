@@ -1,4 +1,4 @@
-# StoryCoop 1.4.2 · Lab3
+# StoryCoop 1.4.2 · Lab4 follow-up
 
 **RU** Тестовая сборка для двух окон. Распакуйте отдельно, откройте TestCoop.exe. Выберите ТВ, радио и смену PNG на плакате. Доступны ещё ковёр, флаг, картина, положение плаката, укладка и сворачивание ковра, падение диска. Обе стороны должны быть из одного архива. Результаты и снимки останутся в LabData. Не устанавливайте поверх своей партии.
 
@@ -19,6 +19,14 @@ Enable the shared library on both sides and allow pictures in Multivoid. To send
 **EN** This branch follows two local batches. A radio may wait up to 750 ms for Play on a new selection. The crate drill uses separate lateral targets beside the gate. With capture enabled, the laboratory aims at the device, picture or placed piece. Check the image alongside the verdict. The camera may see an obstruction or the back of a piece.
 
 **UK** Ця гілка містить зміни після двох локальних серій. Радіо чекає до 750 мс на команду відтворення нової доріжки. У тесті ящиків хост і гість отримують окремі цілі обабіч шлагбаума. Під час знімання тест повертає камери до пристрою, зображення або предмета декору. Перевіряйте кадри разом із результатом тесту. Камера може бачити перешкоду або зворотний бік предмета.
+
+## Кадры посадки · Seat views · Кадри посадки
+
+**RU** В режиме снимков на новых профилях TestCoop сохраняет GuestRides.png и HostRides.png, когда оба окна подтверждают посадку. Имя указывает пассажира. После высадки водителя и при проверке мебели наблюдатель ищет свободную точку с обзором. Если её нет, он остаётся на месте. После вставания допускается одна повторная попытка сохранить Views.png. Результат игровой проверки от снимков не зависит.
+
+**EN** With screenshots on in a fresh test, TestCoop saves GuestRides.png and HostRides.png when both windows confirm boarding. The filename names the passenger. The dismounted driver and the furniture observer search for a clear view and stay put if none is found. TestCoop retries Views.png once after standing. Photos never award a pass.
+
+**UK** На нових профілях з увімкненими знімками TestCoop зберігає GuestRides.png і HostRides.png, коли обидва вікна підтверджують посадку. Назва вказує на пасажира. Після виходу водія та під час перевірки меблів спостерігач шукає вільне місце з оглядом. Якщо такого місця немає, він залишається на місці. Після вставання TestCoop може один раз повторити знімок Views.png. Знімки не впливають на результат перевірки.
 
 ## Changes
 

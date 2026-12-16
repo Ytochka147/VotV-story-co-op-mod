@@ -32,6 +32,24 @@ namespace StoryCoop {
             for(var p=new DirectoryInfo(path);p!=null;p=p.Parent)
                 if(p.Exists&&(p.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException(p.FullName);
         }
+        static void CheckRiders(Trial test,string head){
+            var v=new Verdict(test){GuestReady=true,WorldReady=true};
+            string state=head+"atv-passenger: STATE ";
+            string a=state+"2-client-boards host occupant=0 passenger=1 mineSitting=1 mineAttached=1";
+            string b=a.Replace("boards host","boards client");
+            v.Take(1,a);v.Take(2,a);
+            Check(v.RideInView==0,"ATV requires distinct observers");
+            v.Take(2,b);
+            Check(v.RideInView==(test.IsLive?1:0)&&!v.Complete,"ATV guest photo only");
+            v.Take(1,state+"4-host-off host occupant=255 passenger=1 mineSitting=0 mineAttached=0");
+            Check(v.RideInView==0,"ATV clear guest shot on dismount");
+            string c=state+"7-host-boards client occupant=1 passenger=0 mineSitting=1 mineAttached=1";
+            v.Take(2,c);v.Take(1,c.Replace("boards client","boards host").Replace("mineSitting=1","mineSitting=0"));
+            Check(v.RideInView==0,"ATV table alone cannot trigger a shot");
+            v.Take(1,c.Replace("boards client","boards host"));
+            Check(v.RideInView==(test.IsLive?2:0)&&!v.Complete,"ATV host photo only");
+            v.Stop="FAIL";Check(v.RideInView==0,"ATV stop ends photos");
+        }
         static void CheckSeating(Trial test,Verdict v,string head){
             string cls="prop_sit"+test.SeatKind+"_C";
             string check="[Lua] [StorySeat] check "+cls.ToLowerInvariant()+" samples=8 pose=1 collision=0 drift_mm=3";
@@ -130,6 +148,7 @@ namespace StoryCoop {
                     v.Take(1,head+"rig: READY peer-world-ready slot=1");
                     v.Take(2,head+"rig: READY joined");
                     Check(!v.Complete&&v.Passed==0,test.Id);
+                    if(test.Tag=="atv-passenger")CheckRiders(test,head);
                     if(test.Seating){CheckSeating(test,v,head);continue;}
                     if(test.CrateClass!=null){CheckCrate(test,head);continue;}
                     for(int side=1;side<=2;side++){
@@ -195,7 +214,7 @@ namespace StoryCoop {
                 Check(Trial.Live.Length==31&&Trial.List.Length==31,"scenario totals");
                 Check(Trial.Live.Count(t=>t.SharedPick)==4&&!Trial.List.Any(t=>t.IsLive),"fresh trials isolated");
                 var focus=Trial.Live.Where(LiveCheck.PlaytestSet).Select(t=>t.Id).ToArray();
-                Check(!Trial.List.Any(t=>t.FocusTarget)&&Trial.Live.Count(t=>t.FocusTarget)==8,"only capture views of fresh media, PNG and placement trials");
+                Check(!Trial.List.Any(t=>t.FocusTarget)&&Trial.Live.Count(t=>t.FocusTarget)==11,"only fresh media, PNG, decor, seating and ATV views");
                 Check(focus.SequenceEqual(new[]{"tv","radio","wood_large","wood_small","lab_pic_poster"})
                       &&!Trial.List.Any(LiveCheck.PlaytestSet),"five fresh Lab4 checks only");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
@@ -369,6 +388,7 @@ namespace StoryCoop {
             }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false,seated=false,triedSeat=false;
             bool triedStrike=false,strike=false;
+            int rideTried=0,rideSaved=0;
             double finishBy=t.Seconds;
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
             try{
@@ -379,14 +399,20 @@ namespace StoryCoop {
                     if(!indexed)indexed=IndexFixtures(markers);
                     if(t.IsLive&&capture&&!cancel&&!triedSeat&&result.SeatInView){
                         triedSeat=true;
-                        seated=LiveCheck.Save(a.Game,b.Game,dir,true);
+                        seated=LiveCheck.Save(a.Game,b.Game,dir,LiveCheck.Frame.Seated);
+                    }
+                    int ride=result.RideInView;
+                    if(capture&&!cancel&&ride!=0&&(rideTried&ride)==0){
+                        rideTried|=ride;
+                        var shot=ride==1?LiveCheck.Frame.GuestRides:LiveCheck.Frame.HostRides;
+                        if(LiveCheck.Save(a.Game,b.Game,dir,shot))rideSaved|=ride;
                     }
                     // Keep the first failure. The built-in crowbar scenario continues with
                     // a separate target for the guest and optionally a third world prop.
                     if(result.WaitForCratePeers)finishBy=Math.Min(finishBy,clock.Elapsed.TotalSeconds+150);
                     if(t.IsLive&&capture&&!cancel&&!triedStrike&&result.GuestStriking&&result.GuestReady&&result.WorldReady){
                         triedStrike=true;
-                        strike=LiveCheck.Save(a.Game,b.Game,dir,strike:true);
+                        strike=LiveCheck.Save(a.Game,b.Game,dir,LiveCheck.Frame.GuestStrike);
                     }
                     if((result.Stop!=null&&!result.WaitForCratePeers)||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
                     if(b.Game==null&&result.Key!=null&&result.HostReady&&result.Listening){
@@ -399,6 +425,12 @@ namespace StoryCoop {
                     // Wait for rendered frames only after the native judge has finished.
                     if(t.FocusTarget&&result.Complete)Thread.Sleep(550);
                     pair=LiveCheck.Save(a.Game,b.Game,dir);
+                    // The standing frame can be dark while the observer settles. Keep the
+                    // same visibility check and never overwrite an existing capture.
+                    if(!pair&&t.Seating&&!cancel&&!a.Game.HasExited&&!b.Game.HasExited){
+                        Thread.Sleep(650);
+                        pair=LiveCheck.Save(a.Game,b.Game,dir);
+                    }
                 }
             }finally{
                 // The live host resets JPL on a peer disconnect. For "late" it then
@@ -422,6 +454,8 @@ namespace StoryCoop {
             if(cancel)row+="  cancelled=True";
             if(result.MediaStep>0)row+="  step="+result.MediaStep;
             if(result.MediaState!=null)row+="  "+result.MediaState;
+            if(t.Id=="lab_atv")row+="  guestRide="+(!capture?"disabled":(rideSaved&1)!=0?"GuestRides.png":(rideTried&1)!=0?"unavailable":"unseen")
+                +"  hostRide="+(!capture?"disabled":(rideSaved&2)!=0?"HostRides.png":(rideTried&2)!=0?"unavailable":"unseen");
             if(t.IsLive)row+="  frames="+(!capture?"disabled":pair?"Views.png":"unavailable");
             Console.WriteLine(row);File.AppendAllText(Path.Combine(run,"Results.txt"),row+Environment.NewLine,Encoding.UTF8);
             if(a.Log!=null)CheckItems.Summary(dir,a.Log,"host");
@@ -450,7 +484,7 @@ namespace StoryCoop {
                         string log=Path.Combine(run,"Results.txt");
                         string detail=File.Exists(log)?File.ReadAllText(log):"";
                         string title=passed&&!cancel?"PASS":"INCOMPLETE / FAIL";
-                        if(capture&&detail.Contains("frames=unavailable"))
+                        if(capture&&(detail.Contains("frames=unavailable")||detail.Contains("seatedFrame=unavailable")||detail.Contains("Ride=unavailable")||detail.Contains("Ride=unseen")))
                             title+="  /  "+T("Сравнение кадров неполное","Frame comparison incomplete","Порівняння кадрів неповне");
                         MessageBox.Show(title+"\n\n"+detail+"\n"+run,"StoryCoop / TestCoop");
                         return passed&&!cancel?0:2;
