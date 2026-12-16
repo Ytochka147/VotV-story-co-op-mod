@@ -107,7 +107,19 @@ namespace StoryCoop {
         public string MediaState;
         // Never count a stream reported by another side, or a request to play.
         public bool RequireStreams;
-        string hostStream,guestStream;
+        string hostStream,guestStream,channel,streamProblem;
+        public string MediaNotes {get{return (t==Trial.Tv?"  autoChannel="+(channel??"unseen"):"")+(streamProblem??"");}}
+        void MediaReport(int side,string body){
+            if(body.StartsWith("storycoop: stream ",StringComparison.Ordinal)){StreamReport(side,body);return;}
+            if(t==Trial.Tv&&side==1&&body.StartsWith("storycoop: TV initial channel=",StringComparison.Ordinal)){
+                var match=Regex.Match(body,@"^storycoop: TV initial channel=([0-9]|1[0-5]) ready=([01])$");
+                if(match.Success)channel=match.Groups[1].Value+(match.Groups[2].Value=="1"?"/bound":"/pending");
+            }
+            if(!body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- stream ",StringComparison.Ordinal))return;
+            var failure=Regex.Match(body,@" -- stream (host|guest) video=(\d{1,5}x\d{1,5}) audio=(-?\d{1,3}) did not start or its clock stalled$");
+            if(failure.Success&&failure.Groups[1].Value==(side==1?"host":"guest"))
+                streamProblem="  streamFailure="+failure.Groups[1].Value+"/"+failure.Groups[2].Value+"/"+failure.Groups[3].Value+"ch";
+        }
         public string Streams {get{return "  hostStream="+(hostStream??"unknown")+"  guestStream="+(guestStream??"unknown");}}
         bool StreamsReady {get{return !RequireStreams||(t!=Trial.Tv&&t!=Trial.Radio)||hostStream!=null&&guestStream!=null;}}
         void StreamReport(int side,string body){
@@ -323,7 +335,7 @@ namespace StoryCoop {
             if(t.Seating){Seat(side,body);return;}
             if(t.Id=="lab_atv")TrackRide(side,body);
             if(side==1&&t.SharedPick&&body=="storycoop: shared picture accepted")SharedTaken=true;
-            if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("storycoop: stream ",StringComparison.Ordinal))StreamReport(side,body);
+            if(t==Trial.Tv||t==Trial.Radio)MediaReport(side,body);
             if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- step ",StringComparison.Ordinal)){
                 var step=Regex.Match(body,@" FAIL -- step ([1-9][0-9]?) \(");
                 if(step.Success)MediaStep=int.Parse(step.Groups[1].Value);

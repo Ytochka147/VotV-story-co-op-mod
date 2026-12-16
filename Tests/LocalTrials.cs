@@ -184,6 +184,12 @@ namespace StoryCoop {
                         v.Take(3-side,head+"chat: "+msg);
                     }
                     if(test==Trial.Tv||test==Trial.Radio){
+                        var failed=new Verdict(test);
+                        failed.Take(2,head+"rig: VERDICT "+test.Tag+" FAIL -- stream guest video=0x0 audio=0 did not start or its clock stalled");
+                        Check(failed.Stop=="FAIL"&&failed.MediaNotes.Contains("guest/0x0/0ch"),"missing guest stream diagnosed");
+                        v.Take(1,head+"storycoop: TV initial channel=0 ready=1");
+                        v.Take(2,head+"storycoop: TV initial channel=6 ready=1");
+                        Check(v.MediaNotes==(test==Trial.Tv?"  autoChannel=0/bound":""),"channel zero on host only");
                         Check(v.Complete,"older DLL reports state only");
                         v.RequireStreams=true;Check(!v.Complete,"state alone cannot pass Lab5");
                         string dims=test==Trial.Tv?"320x180":"0x0";
@@ -421,7 +427,7 @@ namespace StoryCoop {
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t){RequireStreams=LiveCheck.Lab5};bool closed=true,pair=false,seated=false,triedSeat=false;
-            bool triedStrike=false,strike=false,triedHostStrike=false,hostStrike=false;
+            bool triedStrike=false,strike=false,triedHostStrike=false,hostStrike=false,tvLater=false;
             int rideTried=0,rideSaved=0;
             double finishBy=t.Seconds;
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
@@ -463,6 +469,12 @@ namespace StoryCoop {
                     // Wait for rendered frames only after the native judge has finished.
                     if(t.FocusTarget&&result.Complete)Thread.Sleep(550);
                     pair=LiveCheck.Save(a.Game,b.Game,dir);
+                    // The first TV frame can show a paused picture even with an open player.
+                    // Preserve a second view, separately from the native timing verdict.
+                    if(t==Trial.Tv&&result.Complete&&!cancel){
+                        Thread.Sleep(1250);
+                        if(!cancel)tvLater=LiveCheck.Save(a.Game,b.Game,dir,LiveCheck.Frame.TvLater);
+                    }
                     // The standing frame can be dark while the observer settles. Keep the
                     // same visibility check and never overwrite an existing capture.
                     if(!pair&&t.Seating&&!cancel&&!a.Game.HasExited&&!b.Game.HasExited){
@@ -491,7 +503,8 @@ namespace StoryCoop {
             if(t.WaitBothDone)row+="  doneMask="+result.Done;
             if(t.Seating&&t.IsLive)row+="  seatedFrame="+(!capture?"disabled":seated?"Seated.png":"unavailable");
             if(cancel)row+="  cancelled=True";
-            if(t==Trial.Tv||t==Trial.Radio)row+=result.Streams;
+            if(t==Trial.Tv||t==Trial.Radio)row+=result.Streams+result.MediaNotes;
+            if(t==Trial.Tv&&capture&&outcome=="PASS")row+="  nextFrame="+(tvLater?"TvLater.png":"unavailable");
             if(result.MediaStep>0)row+="  step="+result.MediaStep;
             if(result.MediaState!=null)row+="  "+result.MediaState;
             if(t.Id=="lab_atv")row+="  guestRide="+(!capture?"disabled":(rideSaved&1)!=0?"GuestRides.png":(rideTried&1)!=0?"unavailable":"unseen")
@@ -524,7 +537,7 @@ namespace StoryCoop {
                         string log=Path.Combine(run,"Results.txt");
                         string detail=File.Exists(log)?File.ReadAllText(log):"";
                         string title=passed&&!cancel?"PASS":"INCOMPLETE / FAIL";
-                        if(capture&&(detail.Contains("frames=unavailable")||detail.Contains("hostFrame=unavailable")||detail.Contains("strikeFrame=unavailable")||detail.Contains("seatedFrame=unavailable")||detail.Contains("Ride=unavailable")||detail.Contains("Ride=unseen")))
+                        if(capture&&(detail.Contains("frames=unavailable")||detail.Contains("nextFrame=unavailable")||detail.Contains("hostFrame=unavailable")||detail.Contains("strikeFrame=unavailable")||detail.Contains("seatedFrame=unavailable")||detail.Contains("Ride=unavailable")||detail.Contains("Ride=unseen")))
                             title+="  /  "+T("Сравнение кадров неполное","Frame comparison incomplete","Порівняння кадрів неповне");
                         MessageBox.Show(title+"\n\n"+detail+"\n"+run,"StoryCoop / TestCoop");
                         return passed&&!cancel?0:2;

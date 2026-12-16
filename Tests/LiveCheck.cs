@@ -153,7 +153,7 @@ namespace StoryCoop {
             }
             return sheet;
         }
-        internal enum Frame { Views, Seated, HostStrike, GuestStrike, GuestRides, HostRides }
+        internal enum Frame { Views, TvLater, Seated, HostStrike, GuestStrike, GuestRides, HostRides }
         internal static bool Save(Process host,Process guest,string dir,Frame frame=Frame.Views){
             try{
                 IntPtr a=GameWindow(host),b=GameWindow(guest);Rect x,y;
