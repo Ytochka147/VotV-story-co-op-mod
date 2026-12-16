@@ -57,14 +57,27 @@ internal static class MediaRelease {
             if(oldHost)Check(!(bool)Get(guest,"Follows"),"no timer for 1.4.0");
             foreach(string item in new[]{@"tv\Clip.mp4",@"radio\Audio.mp3"})
                 Check(File.ReadAllBytes(Path.Combine(root,item)).SequenceEqual(File.ReadAllBytes(Path.Combine(cache,item))),"Mixed contents");
-            Console.WriteLine("OK / mixed library transfer, 1.4.0 "+(oldHost?"host":"guest")+" and 1.4.1");
+            Console.WriteLine("OK / mixed library transfer, 1.4.0 "+(oldHost?"host":"guest")+" and "+app.GetName().Version);
         }
     }
     [STAThread] static int Main(string[] args){
         string home=Directory.GetCurrentDirectory(),folder=Path.Combine(home,"pair");
         Directory.CreateDirectory(folder);
         app=Assembly.LoadFrom(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version.ToString()=="1.4.1.0","Version");
+        bool current=app.GetName().Version.ToString()=="1.4.2.0";
+        Check(current||app.GetName().Version.ToString()=="1.4.1.0","Version");
+        if(current){
+            string tools=Directory.CreateDirectory(Path.Combine(folder,"MediaTools","20261212")).FullName;
+            foreach(string exe in new[]{"ffmpeg.exe","ffprobe.exe"})File.Copy(exe,Path.Combine(tools,exe));
+            string source=Path.Combine(home,"source-legacy.mp4");
+            string output=Path.Combine(folder,"converted");
+            byte[] original=File.ReadAllBytes(source);
+            var name=(string)Kind("MediaFetch").GetMethod("LocalTv",Flags).Invoke(null,
+                new object[]{folder,output,source,new Action<string>(Console.WriteLine),System.Threading.CancellationToken.None});
+            Check(name.StartsWith("SC_TV_")&&File.ReadAllBytes(source).SequenceEqual(original),"TV input untouched");
+            File.Copy(Path.Combine(output,"tv",name),"converted.mp4");
+            File.Copy("converted.mp4","tv.mp4",true);
+        }
         var secret=(string)Kind("Invitation").GetMethod("NewSecret",Flags).Invoke(null,null);
         var host=Make("MediaSync");var guest=Make("MediaSync");
         using((IDisposable)host)using((IDisposable)guest){
@@ -75,10 +88,13 @@ internal static class MediaRelease {
             File.Copy("tv.mp4",Path.Combine(share,"tv","Clip.mp4"));File.Copy("radio.mp3",Path.Combine(offer,"radio","Audio.mp3"));
             Call(host,"Start","127.0.0.1",secret,47622);
             var port=Kind("MediaSync").GetProperty("BoundPort",Flags).GetValue(host,null);
-            Call(guest,"Join","127.0.0.1",secret,port,null,null);
-            Check((int)Get(guest,"Count")==1,"Join");
+            if(current)Call(guest,"JoinLibrary","127.0.0.1",secret,port,offer,null);
+            else {
+                Call(guest,"Join","127.0.0.1",secret,port,null,null);
+                Check((int)Get(guest,"Count")==1,"Join");
+                Call(guest,"Join","127.0.0.1",secret,port,offer,null);
+            }
             string copy=(string)Get(guest,"Active");
-            Call(guest,"Join","127.0.0.1",secret,port,offer,null);
             Check((int)Get(guest,"Count")==2,"Audio contribution");
             foreach(string item in new[]{@"tv\Clip.mp4",@"radio\Audio.mp3"}){
                 foreach(string map in item.EndsWith(".mp4")?new[]{"0:v:0","0:a:0"}:new[]{"0:a:0"}){
@@ -111,7 +127,16 @@ internal static class MediaRelease {
             for(int i=0;i<3;i++){
                 app.GetType("L",true).GetField("Index",Flags).SetValue(null,i);
                 Panel(s);
-                using(var dialog=(Form)Make("ContentChoice",share,offer))Check(dialog.Controls.OfType<CheckBox>().Count()==2,"Consent controls");
+                using(var dialog=(Form)(current?Make("ContentChoice",share,offer,false):Make("ContentChoice",share,offer)))
+                    Check(dialog.Controls.OfType<CheckBox>().Count()==2,"Consent controls");
+                if(current)using(var dialog=(Form)Make("ContentChoice",share,offer,true)){
+                    var boxes=dialog.Controls.OfType<CheckBox>().ToArray();
+                    var ok=dialog.Controls.OfType<Button>().Single(b=>b.DialogResult==DialogResult.OK);
+                    Check(boxes.Length==2&&boxes.Count(b=>b.Checked)==1,"trusted content not preauthorized");
+                    var label=ok.Text;
+                    boxes.Single(b=>b.Checked).Checked=false;
+                    Check(ok.Text!=label&&dialog.GetType().GetProperty("Source",Flags).GetValue(dialog,null)==null,"receive only");
+                }
             }
             Console.WriteLine("OK / released StoryCoop.exe, RU EN UK, TV, radio, shared library and host choices");
         }

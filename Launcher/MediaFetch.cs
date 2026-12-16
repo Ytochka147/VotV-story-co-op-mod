@@ -49,8 +49,8 @@ namespace StoryCoop {
             string path=MediaFiles.Plain(Path.Combine(dir,FileNames[i]));
             return File.Exists(path)&&MediaFiles.Digest(path)==ExeHashes[i];
         }
-        static void Tools(string dir,string temp,Action<string> note,CancellationToken cancel){
-            for(int i=0;i<3;i++){
+        static void Tools(string dir,string temp,Action<string> note,CancellationToken cancel,bool videoOnly=false){
+            for(int i=videoOnly?2:0;i<3;i++){
                 if(Ready(dir,i)&&(i!=2||Ready(dir,3)))continue;
                 string file=Path.Combine(temp,"bundle-"+i);
                 var request=(HttpWebRequest)WebRequest.Create(Sources[i]);
@@ -100,14 +100,37 @@ namespace StoryCoop {
                     throw new OperationCanceledException();
                 }
                 if(p.ExitCode!=0)throw new IOException(index==0?
-                    T("Нет доступной записи H.264/AAC. Проверь доступность видео или выбери свой MP4/MP3.","No compatible public stream. Check the video or add your own MP4/MP3.","Немає доступного запису. Перевір відео або додай власний MP4/MP3."):
+                    T("Не удалось получить запись с YouTube. Проверь доступность видео или выбери свой MP4/MP3.","No compatible public stream. Check the video or add your own MP4/MP3.","Немає доступного запису. Перевір відео або додай власний MP4/MP3."):
                     T("Файл не удалось подготовить.","Could not prepare the media file.","Не вдалося підготувати файл."));
             }
         }
         internal static string ConvertArgs(bool tv){
             return "-v error -nostdin -protocol_whitelist file -f mov -i source.mp4 "+
-                (tv?"-map 0:v:0 -map 0:a:0? -map_metadata -1 -c copy -movflags +faststart tv.mp4":
+                (tv?"-map 0:v:0 -map 0:a:0? -map_metadata -1 -map_chapters -1 "+
+                 "-vf \"scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2:reset_sar=1,format=yuv420p\" "+
+                 "-c:v libx264 -preset veryfast -threads 3 -crf 21 -fpsmax 30 -maxrate 1850k -bufsize 3700k "+
+                 "-c:a aac -ac 2 -ar 48000 -b:a 128k -movflags +faststart -fs 545259520 tv.mp4":
                 "-map 0:a:0 -map_metadata -1 -c:a libmp3lame -b:a 160k radio.mp3");
+        }
+        // Convert only a file explicitly selected here. The other player's
+        // downloads, the original and the rest of Assets are never transcoded.
+        internal static string LocalTv(string root,string output,string chosen,Action<string> note,CancellationToken token){
+            MediaFiles.Validate(chosen,"tv/source.mp4");
+            string tools=MediaFiles.Folder(Path.Combine(root,"MediaTools","20261212"));
+            string temp=MediaFiles.Folder(Path.Combine(root,".incoming-"+Guid.NewGuid().ToString("N")));
+            try{
+                Tools(tools,temp,note,token,true);
+                note(T("Готовлю копию H.264 для телевизора…","Preparing an H.264 copy for TV…","Готую копію H.264 для телевізора…"));
+                MediaFiles.CopyNew(chosen,Path.Combine(temp,"source.mp4"),MediaFiles.Digest(chosen));
+                Call(tools,temp,2,ConvertArgs(true),token);
+                string file=Path.Combine(temp,"tv.mp4");
+                MediaFiles.Validate(file,"tv/converted.mp4");
+                string digest=MediaFiles.Digest(file);
+                string name="tv/SC_TV_"+digest.Substring(0,16)+".mp4";
+                token.ThrowIfCancellationRequested();
+                MediaFiles.CopyNew(file,MediaFiles.At(output,name),digest);
+                return Path.GetFileName(name);
+            }finally{try{MediaFiles.ClearStage(temp);}catch(IOException){}catch(UnauthorizedAccessException){}}
         }
         internal static string Fetch(string root,string output,string url,bool tv,Action<string> note,CancellationToken token){
             var id=Parse(url);
@@ -117,7 +140,7 @@ namespace StoryCoop {
             try{
                 Tools(tools,temp,note,token);
                 note(T("Загрузка ролика…","Downloading media…","Завантаження відео…"));
-                string fmt=tv?"bv[ext=mp4][vcodec^=avc1][height<=720]+ba[ext=m4a][acodec^=mp4a]/b[ext=mp4][vcodec^=avc1][height<=720]":"ba[ext=m4a][acodec^=mp4a]/b[ext=mp4]";
+                string fmt=tv?"bv[ext=mp4][vcodec^=avc1][height<=720]+ba[ext=m4a][acodec^=mp4a]/b[ext=mp4][vcodec^=avc1][height<=720]/bv[ext=mp4][height<=720]+ba[ext=m4a]/b[ext=mp4][height<=720]":"ba[ext=m4a][acodec^=mp4a]/b[ext=mp4]";
                 Call(tools,temp,0,"--ignore-config --no-plugin-dirs --no-remote-components --no-js-runtimes --js-runtimes \"deno:"+
                     Path.Combine(tools,"deno.exe")+"\" --no-cache-dir --no-playlist --no-progress --no-warnings --socket-timeout 20 --retries 2 "+
                     "--max-filesize 384M --match-filter \"!is_live & duration <= 1800\" --ffmpeg-location \""+tools+

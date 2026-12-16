@@ -191,6 +191,18 @@ namespace StoryCoop {
             using(var dlg=new OpenFileDialog{Filter=ext+"|*."+ext,CheckFileExists=true,RestoreDirectory=true}){
                 if(dlg.ShowDialog(this)!=DialogResult.OK)return;
                 string path=dlg.FileName;
+                if(k==9){
+                    var prepare=MessageBox.Show(this,T(
+                        "Подготовить копию MP4 для телевизора? «Да» преобразует видео в H.264 до 720p и звук в AAC. При первом запуске загрузится FFmpeg с GitHub (114 МиБ). «Нет» отправит исходный MP4 без изменений.",
+                        "Prepare a TV copy? Yes converts video to H.264 up to 720p and audio to AAC. First use downloads FFmpeg from GitHub (114 MiB). No shares your MP4 unchanged.",
+                        "Підготувати копію MP4 для телевізора? «Так» перетворить відео на H.264 до 720p та звук на AAC. Першого разу завантажиться FFmpeg з GitHub (114 МіБ). «Ні» надішле оригінал MP4."),
+                        "StoryCoop / TV",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+                    if(prepare==DialogResult.Cancel)return;
+                    if(prepare==DialogResult.Yes){
+                        Run((stage,note)=>MediaFetch.LocalTv(current.Root,stage,path,note,stop.Token));
+                        return;
+                    }
+                }
                 Run(delegate(string stage,Action<string> note){
                     string name=MediaFiles.Dirs[k]+"/"+Path.GetFileName(path);
                     if(k==10){

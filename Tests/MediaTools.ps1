@@ -1,5 +1,7 @@
 # Windows CI only. No account, YouTube request, user media or game files.
+param([string]$Candidate = '')
 $ErrorActionPreference = 'Stop'
+if ($Candidate) { $Candidate = (Resolve-Path -LiteralPath $Candidate).Path }
 $root = Join-Path $env:RUNNER_TEMP ('story-media-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $root | Out-Null
 Push-Location -LiteralPath $root
@@ -41,11 +43,23 @@ try {
     }
     Test-ReleaseFile 'https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.0/StoryCoop-1.4.0-Win64.zip' '1290eaeb7aa27ba54786ad8b2bb3103edfb60e950b801bc11381c063fef55075' 'release.zip'
     [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $root 'release.zip'),(Join-Path $root 'package'))
-    Test-ReleaseFile 'https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-1.4.1-Win64.zip' '0ed621d70333940969c6b1ba5a41499e88c8177963eebaa30cf957b112ad2fac' 'current.zip'
+    if ($Candidate) {
+        Copy-Item -LiteralPath $Candidate -Destination 'current.zip'
+    } else {
+        Test-ReleaseFile 'https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-1.4.1-Win64.zip' '0ed621d70333940969c6b1ba5a41499e88c8177963eebaa30cf957b112ad2fac' 'current.zip'
+    }
+    .\ffmpeg.exe -v error -nostdin -f lavfi -i testsrc2=size=1920x1080:rate=40 -f lavfi -i sine=frequency=660 -t 1 -c:v mpeg4 -c:a aac source-legacy.mp4
+    if ($LASTEXITCODE) { throw 'Generate MPEG-4 Part 2 input' }
     [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $root 'current.zip'),(Join-Path $root 'current'))
     $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     & $compiler /nologo /target:exe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MediaRelease.exe (Join-Path $PSScriptRoot 'MediaRelease.cs')
     if ($LASTEXITCODE) { throw 'Fixture compile' }
     .\MediaRelease.exe .\current\StoryCoop.exe .\package\StoryCoop.exe
     if ($LASTEXITCODE) { throw 'Released build media test failed' }
+    if ($Candidate -or (Test-Path -LiteralPath converted.mp4)) {
+        $video = .\ffprobe.exe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt -of csv=p=0 converted.mp4
+        $audio = .\ffprobe.exe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 converted.mp4
+        if ($video -ne 'h264,1280,720,yuv420p' -or $audio -ne 'aac') { throw "TV conversion $video and $audio" }
+        Write-Output "OK / TV conversion via actual launcher / $video, $audio"
+    }
 } finally { Pop-Location }

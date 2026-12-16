@@ -23,6 +23,9 @@ jobs:
           ./TestCoop.exe --selftest
           if ($LASTEXITCODE) { throw 'Comparison failed' }
           Copy-Item -LiteralPath ModelCheck.png -Destination Dist/
+      - name: Run the packaged TV converter and decode both ends of a two-way join
+        shell: pwsh
+        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Win64.zip'
       - name: Build save-preserving update from this verified ZIP
         shell: pwsh
         run: ./Build/Make-Update.ps1
