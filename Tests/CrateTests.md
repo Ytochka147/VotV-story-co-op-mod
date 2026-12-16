@@ -2,17 +2,23 @@
 
 **Русский**
 
+После неудачи контрольного ящика у хоста тест ждёт результат гостя до 150 секунд в пределах общего тайм-аута. Первая ошибка остаётся в итогах. `controlAttempts` и `guestAttempts` показывают число вызовов игрового действия, включая промахи. `unknown` означает, что отчёта об этом этапе ещё нет. `crateDone=3` означает, что обе стороны завершили проверку. Если захват включён, ищите `GuestStrike.png` во время действий гостя и `Views.png` в конце.
+
 Поместите TestCrates.exe рядом с TestCoop.exe в отдельной тестовой папке StoryCoop 1.4.2. Сохраните оба файла под исходными именами. Запустите TestCrates.exe и выберите оригинальный VotV.exe версии 0.9.0n. Оба теста отмечены. На первом запуске нужны 18 ГБ для двух копий игры. Профили создаются заново в LabData. Личные сохранения не нужны. Не сворачивайте окна.
 
 Хост проверяет свой ящик, затем гость бьёт монтировкой по второму ящику. Для PASS нужны правильный тип, успешный контроль, совпадение числа ударов гостя у обоих участников, исчезновение обеих копий и завершение обоих сценариев без ошибок. Проверьте два результата в LabData/Runs. Показатель worldMask относится к дополнительному ящику из тестового мира. 0 означает отсутствие подтверждений дополнительной проверки, 3 означает оба подтверждения. Сценарий не проверяет молоток и содержимое ящика.
 
 **English**
 
+After a failed host control, the runner waits up to 150 seconds for peer results within the existing overall time limit. The failure stays recorded. `controlAttempts` and `guestAttempts` count executed actions including misses. `unknown` means no report for this stage. `crateDone=3` means both peers finished. When capture is enabled, look for `GuestStrike.png` during the guest action and `Views.png` at the end.
+
 Place TestCrates.exe beside TestCoop.exe in a separate StoryCoop 1.4.2 test folder. Keep both names. Run TestCrates.exe and select the original VotV.exe for 0.9.0n. Both checks are selected. First use needs 18 GB for two game copies. The runner creates fresh profiles under LabData. Personal saves are unnecessary. Keep the windows visible.
 
 The host breaks a control crate and the guest uses the in-game crowbar on a second one. A pass requires the requested class, a successful control, both copies disappearing, matching guest strike counts and clean completion on both ends. See both results in LabData/Runs. The optional worldMask refers to a third crate already in the test world. A value of 0 means no confirmation of that extra check, 3 means both sides confirmed it. The hammer and crate contents are outside this test.
 
 **Українська**
+
+Якщо хост не розбив контрольний ящик, програма чекає результат гостя до 150 секунд у межах загального ліміту часу. Помилка зберігається. `controlAttempts` і `guestAttempts` рахують виконані ігрові дії, включно з промахами. `unknown` означає відсутність звіту про цей етап. `crateDone=3` означає, що обидві сторони завершили перевірку. Якщо ввімкнено знімки, шукайте `GuestStrike.png` під час дії гостя й `Views.png` наприкінці.
 
 Покладіть TestCrates.exe поруч із TestCoop.exe в окремій тестовій теці StoryCoop 1.4.2. Залиште обидві назви. Запустіть TestCrates.exe й оберіть оригінальний VotV.exe версії 0.9.0n. Обидві перевірки позначено. Для першого запуску потрібно 18 ГБ на дві копії гри. Програма створює нові профілі в LabData. Особисті збереження не потрібні. Не згортайте вікна.
 

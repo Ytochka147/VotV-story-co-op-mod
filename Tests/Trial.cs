@@ -151,6 +151,22 @@ namespace StoryCoop {
         public bool CrateLoaded;
         public int ControlHits,HostReport,GuestHits,WorldReports;
         int crateDone,holds;
+        // A failed control and a failed client strike still have a peer stage.
+        // Keep the failure latched while reading the rest of the bounded drill.
+        bool observeAfterFailure,abortCrate;
+        public bool WaitForCratePeers {get{return Stop=="FAIL"&&observeAfterFailure&&!abortCrate&&crateDone!=3;}}
+        public bool GuestStriking {get;private set;}
+        public int ControlAttempts=-1,GuestAttempts=-1;
+        public string CrateDetail {
+            get {
+                return "  controlAttempts="+Count(ControlAttempts)+"  guestAttempts="+Count(GuestAttempts)
+                    +"  controlHits="+ControlHits+"  guestHits="+GuestHits+"  hostReport="+HostReport
+                    +"  worldMask="+WorldReports+"  crateDone="+crateDone;
+            }
+        }
+        static string Count(int n){return n<0?"unknown":n.ToString();}
+        static readonly Regex ControlRun=new Regex(@"^crowbar: (?:PASS|FAIL) 1: the host's own crowbar broke its target \((0|[1-9]|[1-3][0-9]|40) strikes ran\)$");
+        static readonly Regex GuestRun=new Regex(@"^crowbar: (?:PASS|FAIL) 2: the client's crowbar broke its copy of the target \((0|[1-9]|[1-3][0-9]|40) strikes ran\)$");
         const string Hits=@"([1-9]|[1-3][0-9]|40)";
         static int HitsIn(string s,string pattern){
             var m=Regex.Match(s,pattern);
@@ -158,17 +174,36 @@ namespace StoryCoop {
         }
         void Crate(int side,string body){
             if(!body.StartsWith("crowbar: ",StringComparison.Ordinal))return;
-            if(body.StartsWith("crowbar: FAIL ",StringComparison.Ordinal)||Regex.IsMatch(body,@"^crowbar: DONE fails=[1-9]\d*$")){
-                Stop="FAIL";return;
+            if(side==2&&GuestAttempts<0&&(holds&2)!=0&&body.StartsWith("crowbar: strike ",StringComparison.Ordinal))
+                GuestStriking=true;
+            bool failed=body.StartsWith("crowbar: FAIL ",StringComparison.Ordinal);
+            if(failed||body.StartsWith("crowbar: PASS ",StringComparison.Ordinal)){
+                var ran=(side==1?ControlRun:GuestRun).Match(body);
+                if(ran.Success){
+                    int count=int.Parse(ran.Groups[1].Value);
+                    if(side==1)ControlAttempts=count;
+                    else GuestAttempts=count;
+                }
+                if(failed){
+                    Stop="FAIL";
+                    if(ran.Success||side==1&&body.StartsWith("crowbar: FAIL 2: the client's crowbar broke the target on the host (",StringComparison.Ordinal)
+                        ||body.StartsWith("crowbar: FAIL 3: ",StringComparison.Ordinal))
+                        observeAfterFailure=true;
+                    else abortCrate=true; // Missing class, spawn or inventory. No valid next stage.
+                    return;
+                }
             }
             if(body=="crowbar: DONE fails=0")crateDone|=side;
+            else if(Regex.IsMatch(body,@"^crowbar: DONE fails=[1-9]\d*$")){
+                Stop="FAIL";crateDone|=side;observeAfterFailure=true;
+            }
             if(body.StartsWith("crowbar: PASS ",StringComparison.Ordinal)){
                 string msg=body.Substring("crowbar: PASS ".Length);
                 if(side==1){
                     const string cls="1: the target class is loaded: ";
                     if(msg.StartsWith(cls,StringComparison.Ordinal)){
                         CrateLoaded=msg.Substring(cls.Length).Equals(t.CrateClass,StringComparison.OrdinalIgnoreCase);
-                        if(!CrateLoaded&&Stop==null)Stop="INCOMPLETE";
+                        if(!CrateLoaded){abortCrate=true;if(Stop==null)Stop="INCOMPLETE";}
                     }
                     if(msg=="1: the host holds a crowbar")holds|=1;
                     if(msg.StartsWith("1: the host's own crowbar broke its target (",StringComparison.Ordinal))

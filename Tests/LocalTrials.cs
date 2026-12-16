@@ -64,6 +64,34 @@ namespace StoryCoop {
             string control="1: the host's own crowbar broke its target (4 strikes ran)";
             string host="2: the client's crowbar broke the target on the host (client says: gone after 3 strikes)";
             string guest="2: the client's crowbar broke its copy of the target (3 strikes ran)";
+            // Real Lab4 control failure. Both stages still report their own counts.
+            var stalled=new Verdict(test){GuestReady=true,WorldReady=true};
+            stalled.Take(1,head+pass+"1: the target class is loaded: "+test.CrateClass);
+            stalled.Take(1,head+pass+"1: the host holds a crowbar");
+            stalled.Take(1,"[12:00:00] [WARN ] crowbar: FAIL "+control.Replace("(4 ","(40 "));
+            Check(stalled.Stop=="FAIL"&&stalled.WaitForCratePeers&&!stalled.Complete&&
+                stalled.ControlAttempts==40&&stalled.ControlHits==0&&stalled.GuestAttempts==-1,"keep failed control");
+            stalled.Take(2,head+pass+"2: the client holds a crowbar");
+            stalled.Take(2,head+"chat: crowbar: strike 1: gone");
+            Check(!stalled.GuestStriking,"chat is not a strike");
+            stalled.Take(2,head+"crowbar: strike 1: health=50.0 unbreakable=0 resistance=1.00");
+            Check(stalled.GuestStriking,"capture guest during the drill");
+            stalled.Take(2,head+pass+guest);
+            stalled.Take(1,head+pass+host);
+            stalled.Take(1,head+"crowbar: DONE fails=1");
+            Check(stalled.WaitForCratePeers&&stalled.GuestAttempts==3&&stalled.HostReport==3&&stalled.GuestHits==3,"wait for guest DONE");
+            stalled.Take(2,head+"crowbar: DONE fails=0");
+            Check(stalled.Stop=="FAIL"&&!stalled.Complete&&!stalled.WaitForCratePeers&&
+                stalled.CrateDetail.Contains("controlAttempts=40  guestAttempts=3"),"guest success cannot clear control failure");
+            var standing=new Verdict(test);
+            standing.Take(2,head+"crowbar: FAIL "+guest.Replace("(3 ","(40 "));
+            Check(standing.WaitForCratePeers&&standing.GuestAttempts==40&&standing.GuestHits==0,"attempts are not breaks");
+            standing.Take(2,head+"crowbar: DONE fails=1");
+            standing.Take(1,head+"crowbar: DONE fails=1");
+            Check(!standing.WaitForCratePeers&&!standing.Complete&&standing.Stop=="FAIL","both failures end the run");
+            var noSpawn=new Verdict(test);
+            noSpawn.Take(1,head+"crowbar: FAIL 2: the host spawned the client's target ()");
+            Check(!noSpawn.WaitForCratePeers&&noSpawn.Stop=="FAIL","no target, no peer stage");
             foreach(string k in new[]{"ok","fallback","noGuest","chat","zero","mismatch","over","error","missingControl","wrongTool","unfinished","world","partialWorld"}){
                 var v=new Verdict(test){GuestReady=true,WorldReady=true};
                 v.Take(1,head+pass+"1: the target class is loaded: "+(k=="fallback"?"prop_snack_beer_C":test.CrateClass.ToLowerInvariant()));
@@ -336,18 +364,27 @@ namespace StoryCoop {
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false,seated=false,triedSeat=false;
+            bool triedStrike=false,strike=false;
+            double finishBy=t.Seconds;
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
             try{
                 a.Start(h,t,markers,true);
                 var clock=Stopwatch.StartNew();bool indexed=!t.SharedPick;
-                while(!cancel&&clock.Elapsed.TotalSeconds<t.Seconds){
+                while(!cancel&&clock.Elapsed.TotalSeconds<finishBy){
                     Thread.Sleep(350);a.Tail(result,1);b.Tail(result,2);
                     if(!indexed)indexed=IndexFixtures(markers);
                     if(t.IsLive&&capture&&!cancel&&!triedSeat&&result.SeatInView){
                         triedSeat=true;
                         seated=LiveCheck.Save(a.Game,b.Game,dir,true);
                     }
-                    if(result.Stop!=null||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
+                    // Keep the first failure. The built-in crowbar scenario continues with
+                    // a separate target for the guest and optionally a third world prop.
+                    if(result.WaitForCratePeers)finishBy=Math.Min(finishBy,clock.Elapsed.TotalSeconds+150);
+                    if(t.IsLive&&capture&&!cancel&&!triedStrike&&result.GuestStriking&&result.GuestReady&&result.WorldReady){
+                        triedStrike=true;
+                        strike=LiveCheck.Save(a.Game,b.Game,dir,strike:true);
+                    }
+                    if((result.Stop!=null&&!result.WaitForCratePeers)||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
                     if(b.Game==null&&result.Key!=null&&result.HostReady&&result.Listening){
                         var g=new Session{Root=Path.Combine(dir,"Guest"),Mode=Route.Join,Nick="LabGuest",Windowed=true,
                             Invite=new Invitation{Address="127.0.0.1",HostKey=result.Key,Secret=h.Secret,HostRest=parked}};
@@ -370,7 +407,8 @@ namespace StoryCoop {
                 t.Id,outcome,result.HostReady,result.GuestReady,result.WorldReady,result.Passed,t.Mask,parked,closed);
             if(t.IsPrint)row+="  modelHost="+((result.ModelBits&1)!=0)+"  modelGuest="+((result.ModelBits&2)!=0);
             if(t.SharedPick)row+="  sharedHost="+result.SharedTaken;
-            if(t.CrateClass!=null)row+="  crate="+result.CrateLoaded+"  controlHits="+result.ControlHits+"  guestHits="+result.GuestHits+"  hostReport="+result.HostReport+"  worldMask="+result.WorldReports;
+            if(t.CrateClass!=null)row+="  crate="+result.CrateLoaded+result.CrateDetail
+                +"  strikeFrame="+(!capture?"disabled":strike?"GuestStrike.png":triedStrike?"unavailable":"unseen");
             if(result.JoinReason!=null)row+="  joinReason="+result.JoinReason;
             if(t.WaitBothDone)row+="  doneMask="+result.Done;
             if(t.Seating&&t.IsLive)row+="  seatedFrame="+(!capture?"disabled":seated?"Seated.png":"unavailable");
