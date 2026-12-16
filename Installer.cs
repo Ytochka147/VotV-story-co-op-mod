@@ -8,7 +8,7 @@ using System.Reflection;
 using System.Collections.Generic;
 
 internal static class Pack {
-    const string Name="StoryCoop-1.4.1-Win64";
+    const string Name="StoryCoop-1.4.2-Win64";
     static readonly string Kit=AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Shared={"ItemCheck.cs","Language.cs","Translations.cs","Decor.cs"};
     static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaSync","MediaFetch","MediaPanel","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
@@ -28,7 +28,7 @@ internal static class Pack {
     }
     static void Verify(string stage) {
         var app=Assembly.Load(File.ReadAllBytes(P(stage,"StoryCoop.exe")));
-        Check(app.GetName().Version.ToString()=="1.4.1.0","Wrong launcher");
+        Check(app.GetName().Version.ToString()=="1.4.2.0","Wrong launcher");
         foreach(var f in new[]{"base.txt","mods.txt"}) {
             using(var src=app.GetManifestResourceStream(f))
             using(var copy=new MemoryStream()){

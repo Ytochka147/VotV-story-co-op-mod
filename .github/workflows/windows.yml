@@ -30,9 +30,9 @@ jobs:
         with:
           name: StoryCoop-Win64
           path: |
-            Dist/StoryCoop-1.4.1-Win64.zip*
+            Dist/StoryCoop-1.4.2-Win64.zip*
             Dist/ModelCheck.png
-            Dist/StoryCoop-Update-1.4.1.exe*
+            Dist/StoryCoop-Update-1.4.2.exe*
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -52,7 +52,7 @@ jobs:
           lua5.4 Tests/Furniture.lua
   release:
     needs: [verify, furniture]
-    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release StoryCoop 1.4.1 media'
+    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release StoryCoop 1.4.2 media'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -66,23 +66,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum --check StoryCoop-1.4.1-Win64.zip.sha256
-          sha256sum --check StoryCoop-Update-1.4.1.exe.sha256
-          unzip -tq StoryCoop-1.4.1-Win64.zip
+          sha256sum --check StoryCoop-1.4.2-Win64.zip.sha256
+          sha256sum --check StoryCoop-Update-1.4.2.exe.sha256
+          unzip -tq StoryCoop-1.4.2-Win64.zip
           cat > notes.md <<'END'
-          **[StoryCoop-1.4.1-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-1.4.1-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · bg447-dev
+          **[StoryCoop-1.4.2-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · bg447-dev
 
-          - [Русский](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.1/README_RU.md) — распакуйте ZIP в новую папку, запустите StoryCoop.exe и укажите оригинальный VotV.exe. Ранние версии не нужны.
-          - [English](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.1/README_EN.md) — extract the ZIP into a new folder, run StoryCoop.exe and select your original VotV.exe. No prior mod is required.
-          - [Українська](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.1/README_UK.md) — розпакуйте ZIP у нову папку, запустіть StoryCoop.exe та виберіть оригінальний VotV.exe. Попередні версії не потрібні.
+          - [Русский](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2/README_RU.md) — распакуйте ZIP в новую папку, запустите StoryCoop.exe и укажите оригинальный VotV.exe. Ранние версии не нужны.
+          - [English](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2/README_EN.md) — extract the ZIP into a new folder, run StoryCoop.exe and select your original VotV.exe. No prior mod is required.
+          - [Українська](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2/README_UK.md) — розпакуйте ZIP у нову папку, запустіть StoryCoop.exe та виберіть оригінальний VotV.exe. Попередні версії не потрібні.
 
-          **[StoryCoop-Update-1.4.1.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.1/StoryCoop-Update-1.4.1.exe)** · upgrade an installed 1.1–1.4.0 copy with save backup.
+          **[StoryCoop-Update-1.4.2.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-Update-1.4.2.exe)** · upgrade an installed 1.1–1.4.1 copy with save backup.
 
-          - New in 1.4.1: automatic library updates during play, damaged guest cache recovery and playlist refresh. Update both PCs.
-          - TestCoop.exe offers separate local tests for host and guest printing, pictures, TV and radio. Optional Views.png pairs only the two test windows. A missing capture is marked unavailable.
-          - Enable the shared library when hosting. Guest downloads it on joining via the new code, TCP 47622. Only invite trusted friends. Contributions remain in SharedAssets.
+          - Update both PCs. Enable Custom Content in VotV. With sharing enabled, the guest can send the selected Assets folder and receive the merged library in one step. Receive only is also available. TCP 47622. Only invite trusted friends. Contributions remain in SharedAssets.
+          - The launcher requests another import when the TV or radio list is incomplete. Changed pictures use the game's paint calls. A temporary continuous collision check covers eligible grabbed items.
+          - TestCoop.exe adds eight fresh-world checks for guest hits, close items, trash and crate placement. Reports now distinguish missed hits and incomplete join checks. Ghosts, tool damage to wooden crates, overlaps and floor clipping still need live confirmation.
           - Ctrl+F9 opens the shared library. Ctrl+Y opens the importer from the TV or radio menu. Refresh the device playlist to use the native player. Authorized files only. YouTube import uses optional external tools and may be unavailable.
           - ModelCheck.png shows a reference renderer after two-way loopback transfer, outside VotV. Experimental build. Game rendering, internet playback and full story progression still need live validation.
           END
-          gh release create v1.4.1 StoryCoop-1.4.1-Win64.zip StoryCoop-1.4.1-Win64.zip.sha256 StoryCoop-Update-1.4.1.exe StoryCoop-Update-1.4.1.exe.sha256 ModelCheck.png \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StoryCoop 1.4.1 · Shared library fixes and two-window tests" --notes-file notes.md
+          gh release create v1.4.2 StoryCoop-1.4.2-Win64.zip StoryCoop-1.4.2-Win64.zip.sha256 StoryCoop-Update-1.4.2.exe StoryCoop-Update-1.4.2.exe.sha256 ModelCheck.png \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StoryCoop 1.4.2 · Two-way join, media refresh and item checks" --notes-file notes.md

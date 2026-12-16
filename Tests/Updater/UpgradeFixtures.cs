@@ -56,11 +56,11 @@ namespace StoryCoop.Update {
             spec.Files[file]=Check.Bytes(content)+"|"+content.Length;
             f.Write(@"Game\"+file,content);
         }
-        static Folder Seed(string path,bool atv,bool host){
+        static Folder Seed(string path,bool atv,bool host,byte[] previous=null){
             Directory.CreateDirectory(path);var f=new Folder(path);
             byte[] tiny=new byte[220];for(int i=0;i<20;i++)tiny[40+i]=Convert.ToByte(spec.Footer.Substring(i*2,2),16);
             Game(f,GameSpec.Pak,tiny);Game(f,GameSpec.Shipping,new byte[]{9,8});Game(f,"VotV.exe",new byte[]{7,6});
-            f.Write(Package.Main,App);
+            f.Write(Package.Main,previous??App);
             if(atv)f.Write("StoryCoop_1.2.1.exe",App);
             f.Write(Package.StampFile,Check.Utf8.GetBytes(atv?Package.Stamp:"StoryCoop/0.9.0n/b359"));
             foreach(string prefix in new[]{"Payload\\",Package.Bin}){
@@ -121,7 +121,7 @@ namespace StoryCoop.Update {
             Assert(child.Hash(Package.Main)==Check.Bytes(App)&&Get(a).Action==Mode.Undo,"wrong installation");
             Expect(()=>job.Run(Quiet),"repeated install");
             VerifyLauncher(a,backup);
-            Console.WriteLine("OK / b359 host, original files intact, two worlds, child install isolated, real 1.4.1 list and restore");
+            Console.WriteLine("OK / b359 host, original files intact, two worlds, child install isolated, real 1.4.2 list and restore");
             File.AppendAllText(a.At(Sub),"later");var changed=a.Hash(Sub);
             string undo=Get(a).Run(Quiet);
             Assert(undo!=backup&&a.Hash(undo+@"\SaveGames\s_Pine_SUB_2.sav")==changed&&a.Hash(Sub)==changed,"lost progress on rollback");
@@ -136,21 +136,26 @@ namespace StoryCoop.Update {
             Expect(()=>Get(child).Run(Quiet),"modified file");
             Assert(child.Hash(Package.Main)==pkg.Content[Package.Main].Hash,"partial undo");
             Console.WriteLine("OK / ATV guest-only profile, local identity, rollback protects later mod edits");
-            var old=Seed(Path.Combine(folder,"shared"),true,true);
+            foreach(string version in new[]{"140","141"}){
+            string label=version=="140"?"1.4.0":"1.4.1";
+            var before=version=="140"?App:File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"TestLegacy141.exe"));
+            var old=Seed(Path.Combine(folder,"shared"+version),true,true,before);
             string picture=@"SharedAssets\posters\a.png",stale=@"GuestCache\example\tv\old.mp4";
             old.Write(picture,new byte[]{77});old.Write(stale,new byte[]{33});
-            string journal=@"SC-Updates\140-installed\changes.tsv";
+            string journal=@"SC-Updates\"+version+@"-installed\changes.tsv";
             old.Write(journal,new byte[]{9,9});
-            var original=new[]{World,Sub,Guest,Key,picture,stale,journal}.ToDictionary(path=>path,path=>old.Hash(path));
+            var original=new[]{World,Sub,Guest,Key,picture,stale,journal,@"Profile\Saved\SaveGames\data.sav"}.ToDictionary(path=>path,path=>old.Hash(path));
             var patch=Get(old);
-            Assert(patch.Label.Contains("1.4.0")&&patch.Action==Mode.Install,"1.4.0 upgrade offered");
+            Assert(patch.Label.Contains(label)&&patch.Action==Mode.Install,label+" upgrade offered");
             patch.Run(Quiet);
             Assert(Get(old).Action==Mode.Undo&&original.All(kv=>old.Hash(kv.Key)==kv.Value),"shared content preserved");
             Get(old).Run(Quiet);
             Assert(Get(old).Action==Mode.Install&&original.All(kv=>old.Hash(kv.Key)==kv.Value),"shared content after undo");
-            old.Fresh(@"SC-Updates\140-pending");
+            Assert(old.Hash(Package.Main)==Check.Bytes(before),"exact previous executable");
+            old.Fresh(@"SC-Updates\"+version+"-pending");
             Expect(()=>Get(old),"unfinished earlier update");
-            Console.WriteLine("OK / shared library and cache preserved on 1.4.0 update and undo, unfinished update refused");
+            Console.WriteLine("OK / shared library and cache preserved on "+label+" update and undo, unfinished update refused");
+            }
             Failures(folder);
         }
         static void Failures(string folder){
@@ -190,19 +195,19 @@ namespace StoryCoop.Update {
             Assert(afterSnapshot&&onRollback,"race injection did not run");
             Assert(Get(changed).Action==Mode.Install&&changed.Hash(Package.Main)==Check.Bytes(App),"launcher not restored");
             Assert(File.ReadAllBytes(changed.At(Sub)).SequenceEqual(newest),"last write lost");
-            string copy=Directory.GetDirectories(changed.At("Backups"),"*-SC141-*").Single();
+            string copy=Directory.GetDirectories(changed.At("Backups"),"*-SC142-*").Single();
             Assert(File.ReadAllBytes(Path.Combine(copy,@"SaveGames\s_Pine_SUB_2.sav")).SequenceEqual(before),"snapshot changed");
             Console.WriteLine("OK / two concurrent progress changes retained byte for byte, update stopped, original snapshot retained");
             var dirty=Seed(Path.Combine(folder,"refuse"),false,true);
             dirty.Fresh(Upgrade.Pending);
-            dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.4.1/1\r\n"+World+"\t-\t"+original+"\r\n"));
+            dirty.Write(Upgrade.Pending+Upgrade.PlanFile,Check.Utf8.GetBytes("StoryCoop/1.4.2/1\r\n"+World+"\t-\t"+original+"\r\n"));
             Expect(()=>Get(dirty),"illegal target");
             Assert(dirty.Hash(World)==original,"invalid journal");
             Expect(()=>new Package(new MemoryStream(new byte[5])),"truncated ZIP");
             Console.WriteLine("OK / lock refusal, partial update, crash recovery, wrong game, edited plan and truncated archive");
         }
         [STAThread] public static int Main(){
-            string folder=Path.Combine(Path.GetTempPath(),"sc141-"+Folder.Unique());
+            string folder=Path.Combine(Path.GetTempPath(),"sc142-"+Folder.Unique());
             if(Directory.Exists(folder))return 1;
             Directory.CreateDirectory(folder);
             try{
@@ -219,7 +224,7 @@ namespace StoryCoop.Update {
             }catch(Exception e){Console.Error.WriteLine(e);return 1;}
             finally{
                 if(Directory.Exists(folder)&&Path.GetDirectoryName(Path.GetFullPath(folder))==Path.GetTempPath().TrimEnd('\\')&&
-                    Path.GetFileName(folder).StartsWith("sc141-"))Directory.Delete(folder,true);
+                    Path.GetFileName(folder).StartsWith("sc142-"))Directory.Delete(folder,true);
             }
         }
     }

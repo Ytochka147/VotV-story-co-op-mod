@@ -112,6 +112,29 @@ internal static class CheckItems {
         new[]{"CMT","·","Хост принял результат операции с контейнером","container_act: slot=","commit -> done"},
         new[]{"TAKE_REQ","·","Контейнер разрешил изъятие","container_act: slot=","take -> grant"},
         new[]{"PUT_REQ","·","Контейнер разрешил вложение","container_act: slot=","put-record -> grant"},
+        new[]{"BIND_START","·","Сверка предметов после входа началась","join_membership_sweep: claim tracking ARMED",""},
+        new[]{"BIND_DONE","+","Сверка объектов с хостом завершена","join_membership_sweep: claim sweep --","unclaimed locals destroyed"},
+        new[]{"BIND_ABORT","!","Сверка объектов прервана, возможны лишние копии","join_membership_sweep: claim sweep ABORTED",""},
+        new[]{"BIND_GAP","!","Снимок мира не пришёл, сверка пропущена","join_membership_sweep: no snapshot bracket",""},
+        new[]{"BIND_KEEP","?","Остались неподтверждённые объекты","join_membership_sweep: completeness floor KEPT",""},
+        new[]{"BIND_MISS","?","Для записей хоста нет местной копии","join_membership_sweep:","keyless host row(s) hold no live actor"},
+        new[]{"PILE_AMBIG","?","Для кучи мусора есть несколько подходящих копий","[PILE] BIND SKIP eid=","native twins"},
+        new[]{"PILE_HOLD","?","Ком мусора пропущен при загрузке","trash_native_hold:","the load catch missed them"},
+        new[]{"PILE_ABSENT","!","Хост не находит выбранную кучу мусора","[GRAB-INTENT] DENIED eid=","eid unresolvable on the host"},
+        new[]{"PILE_LOCK","·","Мусор уже держит другой игрок","[GRAB-INTENT] DENIED eid=","already HELD"},
+        new[]{"PILE_ASK","·","Гость просит поднять мусор","[GRAB-INTENT] CLIENT SENT eid=","pending grab"},
+        new[]{"PILE_NO","?","Хост не подтвердил подбор мусора","[GRAB-INTENT] CLIENT grab REFUSED eid=",""},
+        new[]{"PILE_OK","+","Подбор мусора подтверждён","[GRAB-INTENT] CLIENT carry CONFIRMED eid=",""},
+        new[]{"HIT_LOST","!","Удар гостя потерян до привязки предмета","hit_target_prop: a swing at a prop not yet bound","is lost"},
+        new[]{"HIT_SEND","·","Гость отправил удар по предмету","hit_target_prop: sent eid=","seq="},
+        new[]{"HIT_GRANT","+","Хост передал гостю расчёт результата удара","hit_target_prop: elected slot ","for eid="},
+        new[]{"HIT_WAIT","·","Разрушение ожидает решения хоста","prop_damage_gate: a lethal ","awaiting its grant is held"},
+        new[]{"HIT_REPLAY","+","Урон применён после подтверждения","prop_damage_gate: the held impactDamage replays",""},
+        new[]{"BREAK_OK","+","Хост разбил контейнер и высыпал содержимое","container_break: slot ","broke '","host's copy breaks and spills"},
+        new[]{"BREAK_LOST","!","Запрос на разрушение не попал в очередь","container_break: this client's","is dropped"},
+        new[]{"PARK_WAKE","·","Предмет снова двигался, хост восстановил положение","prop_rest_park: a parked ","was simulating again"},
+        new[]{"MEDIA_OFF","?","Multivoid скрывает этот тип контента","content_policy: ","show=no"},
+        new[]{"MEDIA_ROW","!","Не удалось прочитать список ТВ или радио","media_device: the struct_tv layout did not resolve",""},
         new[]{"BREAK_NO","?","Отказ при разрушении контейнера","container_break: slot","is refused"},
         new[]{"RULE","·","Действие не подходит для состояния предмета","prop_act: slot ","-> wrong-family"},
         new[]{"NO_MONEY","·","Отказ заказа из-за недостатка средств","order_sync: REFUSING order","balance is short"},
@@ -129,7 +152,7 @@ internal static class CheckItems {
     };
     static readonly Regex lineFormat=new Regex(@"^\[(\d\d:\d\d:\d\d)\] \[(?:INFO |WARN |ERROR|DEBUG|TRACE|INFO|WARN|ERR  )\] (.+)$",RegexOptions.CultureInvariant);
     static readonly Regex entity=new Regex(@"\beid[= ](\d{1,10})\b");
-    static readonly Regex sequence=new Regex(@"\bseq (\d{1,10})\b");
+    static readonly Regex sequence=new Regex(@"\bseq[ =](\d{1,10})\b");
     static readonly Regex deviation=new Regex(@"(?:still off by |put at the host's rest, )(\d{1,8}(?:\.\d{1,3})?) cm");
     static readonly Regex delta=new Regex(@"\bpath=(?:hold-first-pose|release-pose|drive-end) moved=(\d{1,9}(?:\.\d{1,3})?) cm\b");
     static readonly Regex cap=new Regex(@"; refused (\d{1,12}) this session");
@@ -277,6 +300,13 @@ internal static class CheckItems {
         state.Take("[10:15:06] [INFO ] building_laid_ask: HOST slot 1's rug_C laid here from its record (seq 19)");
         var report=state.Report(1);
         Check(state.events==4 && !report.Contains("private") && report.Contains("31.4") && report.Contains("seq=19"),"summary");
+        var trace=new State();
+        trace.Take("[10:15:07] [INFO ] hit_target_prop: sent eid=41 seq=23 dmg=10.4");
+        trace.Take("[10:15:08] [WARN ] [GRAB-INTENT] DENIED eid=72 slot=1 -- eid unresolvable on the host (private)");
+        trace.Take("[10:15:09] [INFO ] chat: [GRAB-INTENT] CLIENT carry CONFIRMED eid=72");
+        trace.Take("[10:15:10] [INFO ] join_membership_sweep: claim sweep -- 100 in-universe actors live, 2 unclaimed locals destroyed (client adopts host world)");
+        string snapshot=trace.Report(1);
+        Check(trace.events==3&&trace.warnings==1&&snapshot.Contains("seq=23")&&snapshot.Contains("PILE_ABSENT")&&snapshot.Contains("BIND_DONE")&&!snapshot.Contains("private"),"binding");
         var sample=new State();
         sample.Take("[12:00:10] [INFO ] [PROP-CORRECT] eid=92 key='hidden' path=hold-first-pose moved=1234.5 cm (dz -1.0) body=awake");
         sample.Take("[12:00:11] [INFO ] [PROP-CORRECT] eid=93 key='hidden' path=hold-first-pose moved=100.0 cm (dz -1.0) body=awake");
@@ -316,7 +346,7 @@ internal static class CheckItems {
         var file="ItemSync-"+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")+"-"+side+".txt";
         using(var output=new FileStream(Path.Combine(folder,file),FileMode.CreateNew,FileAccess.Write,FileShare.None))
         using(var w=new StreamWriter(output,new UTF8Encoding(true))){
-            w.WriteLine("StoryCoop ATV 1.4.1 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
+            w.WriteLine("StoryCoop ATV 1.4.2 /   bg447-dev   /   "+side+"   /   "+DateTime.Now.ToString("yyyy-MM-dd HH:mm"));
             w.WriteLine(L.T("! — сбой или риск, ? — требует сверки, + — результат, · — наблюдение."));
             w.WriteLine(L.T("Отсутствие записей не доказывает синхронизацию. Сравнивай только одну партию."));
             w.WriteLine(L.T("Сдвиг при захвате — GRAB_BIG. Смещение после покоя — DRIFT или REST. Привязка модели — MISS и FOUND."));

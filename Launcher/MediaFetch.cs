@@ -54,7 +54,7 @@ namespace StoryCoop {
                 if(Ready(dir,i)&&(i!=2||Ready(dir,3)))continue;
                 string file=Path.Combine(temp,"bundle-"+i);
                 var request=(HttpWebRequest)WebRequest.Create(Sources[i]);
-                request.UserAgent="StoryCoop/1.4.1";request.Timeout=60000;request.ReadWriteTimeout=60000;
+                request.UserAgent="StoryCoop/1.4.2";request.Timeout=60000;request.ReadWriteTimeout=60000;
                 using(cancel.Register(request.Abort))
                 using(var reply=(HttpWebResponse)request.GetResponse())
                 using(var from=reply.GetResponseStream())

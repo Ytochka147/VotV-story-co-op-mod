@@ -60,6 +60,44 @@ namespace StoryCoop {
         public bool Voice=false,Windowed=false;
         public int Seats=2;
         public bool HostRest=true;
+        // Native log acknowledgements never supply an actor reference or a command.
+        // A visible mesh alone is not proof of a server binding.
+        internal string ItemHint="";
+        internal DateTime ItemUntil;
+        internal bool CheckingItems,IncompleteItems;
+        internal void CheckItemEvent(string line){
+            string help=null;int seconds=20;
+            if(Mode==Route.Join&&line.StartsWith("join_membership_sweep: ",StringComparison.Ordinal)){
+                if(line.StartsWith("join_membership_sweep: claim tracking ARMED",StringComparison.Ordinal)){
+                    CheckingItems=true;IncompleteItems=false;seconds=45;
+                    help=MediaFiles.T("Сверяю предметы с хостом. Дождись окончания перед подбором и ударами.",
+                        "Checking items with the host. Wait before grabbing or hitting them.",
+                        "Звіряю предмети з хостом. Зачекай перед підбором чи ударами.");
+                }else if(line.Contains("claim sweep ABORTED")||line.Contains("no snapshot bracket")||
+                         line.Contains("completeness floor KEPT")||line.Contains("sweep SKIPPED")){
+                    IncompleteItems=true;CheckingItems=false;seconds=60;
+                    help=MediaFiles.T("Сверка неполная. Если видишь лишние предметы, открой «Предметы» и перезайди по новому коду.",
+                        "Item check incomplete. If you see extra items, open Items and rejoin with a new code.",
+                        "Звірка неповна. Якщо бачиш зайві предмети, відкрий «Предмети» й увійди за новим кодом.");
+                }else if(line.StartsWith("join_membership_sweep: claim sweep -- ",StringComparison.Ordinal)){
+                    CheckingItems=false;
+                    if(!IncompleteItems){
+                        help=MediaFiles.T("Сверка с хостом завершена.","Host comparison finished.","Звірку з хостом завершено.");
+                        seconds=5;
+                    }
+                }
+            }else if(line.StartsWith("hit_target_prop: a swing at a prop not yet bound ",StringComparison.Ordinal)){
+                help=MediaFiles.T("Удар не дошёл до хоста. Дождись сверки предметов и повтори.",
+                    "Hit did not reach the host. Wait for the item check and try again.",
+                    "Удар не дійшов до хоста. Дочекайся звірки предметів і повтори.");
+            }else if(line.StartsWith("[GRAB-INTENT] CLIENT grab REFUSED eid=",StringComparison.Ordinal)||
+                     line.StartsWith("[GRAB-INTENT] DENIED eid=",StringComparison.Ordinal)&&line.Contains("eid unresolvable")){
+                help=MediaFiles.T("Хост отклонил подбор мусора. Сверьте кучу на обоих экранах и откройте «Предметы».",
+                    "Trash pickup denied. Check the pile on both screens and open Items.",
+                    "Хост відхилив підбір сміття. Звірте купу на обох екранах і відкрийте «Предмети».");
+            }
+            if(help!=null){ItemHint=help;ItemUntil=DateTime.UtcNow.AddSeconds(seconds);}
+        }
         public int LargeGrabs;
         public double LongestGrab;
         public DateTime LastGrabWarning;
@@ -169,6 +207,7 @@ namespace StoryCoop {
                 Ride.Observe(line);
                 if(line.Length<=19 || line[0]!='[' || line[9]!=']' || line[11]!='[' || line[17]!=']')continue;
                 string msg=line.Substring(19);
+                CheckItemEvent(msg);
                 if(msg.StartsWith("[PROP-CORRECT] ",StringComparison.Ordinal)){
                     double cm;
                     if(CheckItems.GrabShift(msg,out cm) && cm>100){
