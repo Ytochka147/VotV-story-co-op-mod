@@ -4,7 +4,10 @@
 
 namespace ue_wrap::media_device {
 enum class Apply { Done, Waiting, NoSuchTrack };
-struct State { std::uint64_t track; bool playing; int channel; };
+enum class Kind { Tv, Radio };
+Kind kind = Kind::Tv;
+Kind KindOf(void*) { return kind; }
+struct State { std::uint64_t track; bool playing; int channel; std::int64_t ticks = 0; };
 State actual{};
 Apply result = Apply::Done;
 bool readable = true;
@@ -38,7 +41,25 @@ int main() {
     assert(next(play) == Apply::Waiting);
     actual = {43, true, 1};
     assert(next(play) == Apply::Waiting);
+    using storycoop::DeferSelection;
+    using namespace std::chrono_literals;
+    const auto now = storycoop::MediaClock::time_point{} + 12s;
+    actual = channel;
+    const auto hold = DeferSelection(nullptr, pause, now);
+    assert(hold == now + 750ms);
+    assert(DeferSelection(nullptr, play, now + 250ms) <= now + 250ms);
+    assert(DeferSelection(nullptr, {42, false, 1, 200}, now) <= now);
+    assert(DeferSelection(nullptr, channel, now) <= now);
+    actual = play;
+    assert(DeferSelection(nullptr, pause, now) <= now);
+    actual = channel;
+    readable = false;
+    assert(DeferSelection(nullptr, pause, now) <= now);
+    readable = true;
+    kind = Kind::Radio;
+    assert(DeferSelection(nullptr, pause, now) <= now);
+    assert(next(play) == Apply::Done);
     actual = {42, true, -1};
     assert(next({42, true, -1}) == Apply::Done);
-    std::cout << "OK / channel, missing track, pending, stop, late Play, unreadable, stale track and radio\n";
+    std::cout << "OK / channel, missing track, pending, stop, late Play, unreadable, stale track, zero-time TV selection, real pause and unchanged radio\n";
 }

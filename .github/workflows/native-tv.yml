@@ -69,11 +69,11 @@ jobs:
           ./Build.cmd
           if ($LASTEXITCODE) { throw 'Preview build failed' }
           $hash = (Get-FileHash ../out/Release/main.dll).Hash
-          if ((Get-FileHash Dist/StoryCoop-1.4.2-TV1-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
+          if ((Get-FileHash Dist/StoryCoop-1.4.2-TV2-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StoryCoop-TV1
-          path: preview/Dist/StoryCoop-1.4.2-TV1-Win64.zip*
+          name: StoryCoop-TV2
+          path: preview/Dist/StoryCoop-1.4.2-TV2-Win64.zip*
           retention-days: 14
           if-no-files-found: error
           compression-level: 0
