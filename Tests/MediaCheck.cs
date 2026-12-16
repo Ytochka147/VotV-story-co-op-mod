@@ -138,6 +138,45 @@ namespace StoryCoop {
             }
             Console.WriteLine("OK / two personal Assets folders, repeat join, both host and guest, opt-out, no leftovers");
         }
+        // Use the packaged TCP code, including authentication and acknowledgements.
+        // Leave one authenticated client waiting on a transfer while three peers join.
+        static void ConcurrentGuests(string root){
+            string ip="127.0.0.1",secret=Invitation.NewSecret();
+            var active=MediaFiles.Library(Path.Combine(root,"Host"));
+            using(var h=new MediaSync{Active=active,AllowGuest=true})
+            using(var a=new MediaSync{Cache=Path.Combine(root,"A")})
+            using(var b=new MediaSync{Cache=Path.Combine(root,"B")})
+            using(var c=new MediaSync{Cache=Path.Combine(root,"C")})
+            using(var waiting=new System.Net.Sockets.TcpClient()){
+                var players=new[]{a,b,c};
+                var folders=new string[3];
+                var colors=new[]{Color.Teal,Color.Blue,Color.Orange,Color.Lime};
+                for(int i=0;i<4;i++){
+                    string folder=i==0?active:(folders[i-1]=MediaFiles.Library(Path.Combine(root,"offer"+i)));
+                    using(var picture=new Bitmap(40,40)){
+                        using(var g=Graphics.FromImage(picture))g.Clear(colors[i]);
+                        picture.Save(Path.Combine(folder,"posters","shared.png"),ImageFormat.Png);
+                    }
+                }
+                h.Start(ip,secret,0);int port=h.BoundPort;
+                waiting.ReceiveTimeout=10000;waiting.SendTimeout=10000;waiting.Connect(IPAddress.Loopback,port);
+                var hold=new MediaWire(waiting.GetStream(),secret,false);
+                hold.Say("sync");Assert(hold.Text()=="both","parallel server");
+                Action<Action<int>> parallel=delegate(Action<int> work){
+                    var jobs=Enumerable.Range(0,3).Select(i=>System.Threading.Tasks.Task.Run(()=>work(i))).ToArray();
+                    Assert(System.Threading.Tasks.Task.WaitAll(jobs,25000),"stalled client delayed other guests");
+                };
+                parallel(i=>players[i].JoinLibrary(ip,secret,port,folders[i],null));
+                parallel(i=>players[i].CheckChanges(ip,secret,port));
+                var rows=MediaFiles.Scan(active,null);
+                Assert(rows.Count==4&&rows.Select(x=>x.Hash).Distinct().Count()==4,"three colliding offers preserved");
+                foreach(var p in players)Assert(p.Revision==h.Revision&&MediaFiles.Manifest(MediaFiles.Scan(p.Active,null))==MediaFiles.Manifest(rows),"four libraries converge");
+                waiting.Close();
+                parallel(i=>players[i].JoinLibrary(ip,secret,port,folders[i],null));
+                Assert(MediaFiles.Scan(active,null).Count==4&&players.All(p=>p.Count==4),"concurrent rejoin idempotent");
+                Console.WriteLine("OK / four TCP libraries, three simultaneous guest uploads, colliding names, stalled connection and reconnect");
+            }
+        }
         internal static void Run(string temp){
             string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
@@ -145,6 +184,7 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
+                ConcurrentGuests(Path.Combine(root,"group"));
                 string home=Path.Combine(root,"home"),local=Path.Combine(root,"local");
                 string assets=MediaFiles.Library(Path.Combine(local,"VotV","Assets"));
                 string profile=MediaFiles.Library(Path.Combine(home,"Profile","Assets"));

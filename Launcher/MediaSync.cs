@@ -99,7 +99,8 @@ namespace StoryCoop {
         }
         internal int Tv,Radio;
         internal List<MediaFiles.Row> Verified;
-        internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count){
+        internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count,
+                             Func<string,List<MediaFiles.Row>,long,int> publish=null){
             int number;Check(int.TryParse(Text(),NumberStyles.None,CultureInfo.InvariantCulture,out number)&&number>=0&&number<=MediaFiles.Limit&&(allow||number==0));
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var rows=new List<MediaFiles.Row>();long total=0;
@@ -147,10 +148,10 @@ namespace StoryCoop {
                     Check(MediaFiles.Digest(p)==r.Hash);MediaFiles.Validate(p,r.Name);
                 }
                 if(fromGuest){
-                    var old=MediaFiles.Scan(dst,null);
-                    Check(old.Count+rows.Count(r=>!old.Any(o=>o.Name==r.Name&&o.Hash==r.Hash))<=MediaFiles.Limit);
-                    Check(old.Sum(r=>r.Size)+needed<=MediaFiles.Max);
-                    count=MediaFiles.Merge(stage,dst,rows);
+                    // Bytes are staged and verified in a private directory. Only the
+                    // local merge runs under the host's catalogue lock.
+                    Check(publish!=null);
+                    count=publish(stage,rows,needed);
                 }else {
                     for(int i=0;i<number;i++){
                         if(flags[i]==0)continue;
@@ -248,38 +249,75 @@ namespace StoryCoop {
         TcpListener server;
         volatile bool closed;
         volatile TcpClient peer;
+        // Three simultaneous guests plus one retry. Do not hold Gate while a
+        // remote player is waiting for input, receiving a film or sending a model.
+        const int WorkerCount=4;
+        readonly HashSet<TcpClient> clients=new HashSet<TcpClient>();
         internal void Start(string host,string secret,int port){
             var listener=new TcpListener(IPAddress.Parse(host),port);
             listener.Server.ExclusiveAddressUse=true;
-            listener.Start(3);server=listener;
-            var thread=new Thread(delegate(){
-                while(!closed){
-                    try{
-                        using(var c=listener.AcceptTcpClient()){
-                            if(closed)return;
-                            peer=c;c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
-                            var wire=new MediaWire(c.GetStream(),secret,true);
-                            c.ReceiveTimeout=180000;c.SendTimeout=180000;
-                            lock(Gate){
-                                if(wire.CanFollow){
-                                    string action=wire.Text();
-                                    if(action=="poll/"+Revision){wire.Say("same");continue;}
-                                    MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
-                                }
-                                wire.Say(AllowGuest?"both":"host");
-                                int received;wire.Pull(Active,true,AllowGuest,null,null,out received);
-                                var rows=MediaFiles.Scan(Active,null);Describe(rows);
-                                if(received>0)Changed();
-                                wire.Push(Active,rows,null);
-                                if(wire.CanFollow)wire.Say(Revision);
-                                Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+Count:
-                                    MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
-                            }
-                        }
-                    }catch(Exception){if(!closed)Status=MediaFiles.T("Обмен прерван","Transfer interrupted","Обмін перервано");}
-                    finally{peer=null;}
+            listener.Start(WorkerCount);server=listener;
+            for(int i=0;i<WorkerCount;i++){
+                var thread=new Thread(delegate(){Serve(listener,secret);});
+                thread.IsBackground=true;thread.Start();
+            }
+        }
+        void Serve(TcpListener listener,string secret){
+            while(!closed){
+                TcpClient client=null;
+                try{
+                    client=listener.AcceptTcpClient();
+                    lock(clients){
+                        if(closed)return;
+                        clients.Add(client);
+                    }
+                    ServePeer(client,secret);
+                }catch(Exception){
+                    if(!closed)Status=MediaFiles.T("Обмен прерван","Transfer interrupted","Обмін перервано");
+                }finally{
+                    if(client!=null){
+                        lock(clients)clients.Remove(client);
+                        client.Close();
+                    }
                 }
-            });thread.IsBackground=true;thread.Start();
+            }
+        }
+        void ServePeer(TcpClient c,string secret){
+            c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
+            var wire=new MediaWire(c.GetStream(),secret,true);
+            c.ReceiveTimeout=180000;c.SendTimeout=180000;
+            if(wire.CanFollow){
+                string action=wire.Text();
+                bool same;
+                lock(Gate)same=action=="poll/"+Revision;
+                if(same){wire.Say("same");return;}
+                MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
+            }
+            bool allow=AllowGuest;
+            wire.Say(allow?"both":"host");
+            int received;
+            string version=null;
+            List<MediaFiles.Row> snapshot=null;
+            wire.Pull(Active,true,allow,null,null,out received,delegate(string stage,List<MediaFiles.Row> rows,long needed){
+                lock(Gate){
+                    if(closed)throw new ObjectDisposedException("MediaSync");
+                    var old=MediaFiles.Scan(Active,null);
+                    MediaFiles.Require(old.Count+rows.Count(r=>!old.Any(o=>o.Name==r.Name&&o.Hash==r.Hash))<=MediaFiles.Limit);
+                    MediaFiles.Require(old.Sum(r=>r.Size)+needed<=MediaFiles.Max);
+                    int added=rows.Count==0?0:MediaFiles.Merge(stage,Active,rows);
+                    snapshot=added>0?MediaFiles.Scan(Active,null):old;
+                    Describe(snapshot);
+                    if(added>0)Changed();
+                    version=Revision;
+                    return added;
+                }
+            });
+            // Merge is append-only. A later guest may add a file after our snapshot.
+            // Send the matching revision, so the first guest polls for that addition.
+            wire.Push(Active,snapshot,null);
+            if(wire.CanFollow)wire.Say(version);
+            Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+snapshot.Count:
+                MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
         }
         internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
         internal void Join(string address,string secret,int port,string offer,Action<string> note){
@@ -335,6 +373,7 @@ namespace StoryCoop {
         }
         public void Dispose(){
             closed=true;if(server!=null)server.Stop();var p=peer;if(p!=null)p.Close();
+            lock(clients)foreach(var client in clients)client.Close();
             if(published)try{File.Delete(MediaFiles.Plain(PickFile));}
             catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
         }
