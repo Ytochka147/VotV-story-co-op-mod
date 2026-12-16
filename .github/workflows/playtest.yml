@@ -1,0 +1,42 @@
+name: Lab4 Windows package
+on:
+  push:
+    branches: [fix/storycoop-tv-playback]
+    paths: ['Build/playtest.py', 'Build/Playtest.md', '.github/workflows/playtest.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: StoryCoop-TV2
+          path: incoming
+          run-id: 49710754410
+          github-token: ${{ github.token }}
+      - name: Validate pinned binaries and prepare the isolated preview
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip -OutFile old.zip -MaximumRetryCount 2
+          python Build/playtest.py incoming/StoryCoop-1.4.2-TV2-Win64.zip f6c97dca974502a1bf1bf93448ad9f63d310d2dd5b45b0cfd7e3d747493099ec old.zip --dry-run
+      - name: Compile the offline package and verify all embedded files
+        working-directory: playtest
+        run: |
+          ./Build/Make-Fixtures.ps1
+          ./Build.cmd
+          if ($LASTEXITCODE) { throw 'Pack failed' }
+          $expected = (Get-FileHash ../preview-module.dll).Hash
+          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab4-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
+          if ($expected -ne $actual) { throw 'Wrong module' }
+          Write-Host "Lab4 native DLL SHA-256 $actual"
+      - name: Check upgrades, rollback and protection of worlds and identity
+        working-directory: playtest
+        run: ./Build/Make-Update.ps1
+      - name: Decode transferred video and audio from the assembled ZIP
+        working-directory: playtest
+        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab4-Win64.zip'

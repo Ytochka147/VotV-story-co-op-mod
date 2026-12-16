@@ -17,6 +17,7 @@ namespace StoryCoop {
         internal static readonly Trial Swing=new Trial("swing",new[]{"Удар гостя по банке • обе копии должны исчезнуть","Guest hits a can • both copies must disappear","Удар гостя по банці • обидві копії мають зникнути"},"JOIN_PROP_LOSS_DRILL","swing","JPL",3,480);
         internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio,
             Swing,
+            new Trial("printer-material",new[]{"3D-принтер • материал с именем модели","3D printer • material named after the model","3D-принтер • матеріал із назвою моделі"},"PRINTER_DRILL","host-print","printer-drill",1,430),
             new Trial("wood_large",new[]{"Большой деревянный ящик • монтировка гостя","Large wooden crate • guest crowbar","Великий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
             new Trial("wood_small",new[]{"Малый деревянный ящик • монтировка гостя","Small wooden crate • guest crowbar","Малий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
             new Trial("heldbreak",new[]{"Разрушение предмета в руках гостя","Breaking an item in the guest’s hands","Руйнування предмета в руках гостя"},"JOIN_PROP_LOSS_DRILL","heldbreak","JPL",3,480),

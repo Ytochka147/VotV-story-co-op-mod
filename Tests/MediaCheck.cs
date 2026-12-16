@@ -12,12 +12,14 @@ using System.Collections.Generic;
 namespace StoryCoop {
     internal static class MediaCheck {
         static void Assert(bool ok,string detail){if(!ok)throw new InvalidDataException("Media: "+detail);}
-        internal static void LiveFixture(string hostDir,string input,string cache,out string cabinet){
+        internal static void LiveFixture(string hostDir,string input,string cache,out string cabinet,bool namedMaterial=false){
             Seed(hostDir,false);Seed(input,true);LiveCheck.AddMedia(hostDir,input);
             string baseDir=Path.Combine(input,"meshes","printer");
             string model=MediaFiles.Folder(Path.Combine(baseDir,"mvtest"));
-            File.WriteAllText(Path.Combine(model,"mvtest.obj"),LiveCheck.Cube());
-            File.WriteAllText(Path.Combine(model,"mvtest.mtl"),File.ReadAllText(Path.Combine(baseDir,"Box","Box.mtl")).Replace("Box","mvtest"));
+            string material=namedMaterial?"mvtest":"paint";
+            File.WriteAllText(Path.Combine(model,"mvtest.obj"),LiveCheck.Cube().Replace("usemtl paint","usemtl "+material));
+            var mtl=File.ReadAllText(Path.Combine(baseDir,"Box","Box.mtl")).Replace("Box","mvtest");
+            File.WriteAllText(Path.Combine(model,"mvtest.mtl"),mtl.Replace("newmtl paint","newmtl "+material));
             File.Copy(Path.Combine(baseDir,"Box","diffuse_Box.png"),Path.Combine(model,"diffuse_mvtest.png"));
             var key=Invitation.NewSecret();
             using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
@@ -164,7 +166,13 @@ namespace StoryCoop {
                 string rendered;
                 LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
                 Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");
-                Console.WriteLine("OK / printer test data from guest in separate runtime folders");
+                string named;
+                LiveFixture(Path.Combine(root,"namedHost"),Path.Combine(root,"namedIn"),Path.Combine(root,"namedCache"),out named,true);
+                string m=Path.Combine(named,"meshes","printer","mvtest","mvtest.");
+                Assert(File.ReadAllLines(m+"obj").Contains("usemtl mvtest")&&File.ReadAllLines(m+"mtl").Contains("newmtl mvtest"),"named printer fixture");
+                Assert(LiveCheck.ModelHash(named)!=LiveCheck.ModelHash(rendered)&&MediaFiles.Digest(Path.Combine(named,"meshes","printer","mvtest","diffuse_mvtest.png"))==
+                    MediaFiles.Digest(Path.Combine(rendered,"meshes","printer","mvtest","diffuse_mvtest.png")),"same pixels, different materials");
+                Console.WriteLine("OK / printer test data from guest in separate runtime folders, A/B material names");
                 using(var blank=new Bitmap(960,540))
                 using(var test=new Bitmap(960,540)){
                     using(var g=Graphics.FromImage(test))

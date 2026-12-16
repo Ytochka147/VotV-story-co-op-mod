@@ -328,7 +328,7 @@ namespace StoryCoop {
             if(t.IsLive){
                 h.Mode=Route.Menu;
                 hostDir=Path.Combine(dir,"H");
-                MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir);
+                MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir,t.Id=="printer-material");
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false,seated=false,triedSeat=false;
