@@ -13,7 +13,18 @@ namespace StoryCoop {
         internal static readonly Trial Picture=new Trial("pictures",new[]{"Плакаты, ковры, флаги и рамки","Posters, rugs, flags and frames","Плакати, килими, прапори та рамки"},"PICTURE_DRILL","cross","picture-cross",2,550);
         internal static readonly Trial Tv=new Trial("tv",new[]{"Телевизор • каналы и время","TV • channels and playback time","Телевізор • канали й час"},"MEDIA_DEVICE_DRILL","tv","media-tv",1,600);
         internal static readonly Trial Radio=new Trial("radio",new[]{"Радио • дорожки и пауза","Radio • tracks and pause","Радіо • записи й пауза"},"MEDIA_DEVICE_DRILL","radio","media-radio",1,600);
-        internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio};
+        // These scenarios use the fork's own director and a fresh pair of worlds.
+        internal static readonly Trial Swing=new Trial("swing",new[]{"Удар гостя по банке • обе копии должны исчезнуть","Guest hits a can • both copies must disappear","Удар гостя по банці • обидві копії мають зникнути"},"JOIN_PROP_LOSS_DRILL","swing","JPL",3,480);
+        internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio,
+            Swing,
+            new Trial("heldbreak",new[]{"Разрушение предмета в руках гостя","Breaking an item in the guest’s hands","Руйнування предмета в руках гостя"},"JOIN_PROP_LOSS_DRILL","heldbreak","JPL",3,480),
+            new Trial("stack",new[]{"Три близких предмета • пропала средняя копия","Three close items • missing centre copy","Три сусідні предмети • зникла середня копія"},"JOIN_PROP_LOSS_DRILL","stack","JPL",3,480),
+            new Trial("twin",new[]{"Дубликат предмета на месте оригинала при входе","Replacement item at the same spot on join","Копія предмета на місці оригіналу під час входу"},"JOIN_PROP_LOSS_DRILL","twin","JPL",3,480),
+            new Trial("late",new[]{"Новый предмет сразу после входа","Item created just after joining","Новий предмет одразу після входу"},"JOIN_PROP_LOSS_DRILL","late","JPL",3,480),
+            new Trial("orphan",new[]{"Лишняя куча и ком мусора при входе","Extra trash pile and clump on join","Зайва купа та грудка сміття під час входу"},"PILE_ORPHAN_DRILL","1","pile-orphan",2,480),
+            new Trial("scoop",new[]{"Гость убирает кучу мусора • сверка результата","Guest clears a pile • compare counts","Гість прибирає купу сміття • звірка результату"},"CHIPSCRAP_DRILL","scoop","chipscrap",1,540),
+            new Trial("crate",new[]{"Гость отпускает ящик • проверить место остановки","Guest releases a crate • compare its final pose","Гість відпускає ящик • звірити місце зупинки"},"COAST_DRILL","unelected","coast-unelected",1,480),
+        };
         internal bool IsLive {get{return Array.IndexOf(Live,this)>=0;}}
         internal bool IsPrint {get{return Env=="PRINTER_DRILL";}}
         public static readonly Trial[] List={
@@ -133,6 +144,15 @@ namespace StoryCoop {
             string who=side==1?"host":"client";
             string prefix="rig: VERDICT "+t.Tag+" ";
             if(t.Tag=="atv-passenger")prefix="atv-passenger: VERDICT "+who+" ";
+            if(t.Tag=="JPL"){
+                prefix="[JPL-DRILL] "+who+" "+t.Value+" ";
+                if(side==2&&t==Trial.Swing){
+                    // The client logs the actual result, while only the host prints a swing verdict.
+                    if(Regex.IsMatch(body,@"^\[JPL-DRILL\] client swing: copy gone after [1-9][0-9]* swings$"))Passed|=2;
+                    if(body.StartsWith("[JPL-DRILL] client swing: copy stands after ",StringComparison.Ordinal))Stop="FAIL";
+                    if(body==prefix+"PASS")return;
+                }
+            }
             if(t.Tag=="CI")prefix="[CI-DRILL] "+who+" "+t.Value+" ";
             if(t.Tag=="throw"||t.Tag=="fall"){
                 prefix=t.Tag=="throw"?"[THROW-DRILL] ":"[FALL-DRILL] ";
@@ -148,7 +168,7 @@ namespace StoryCoop {
             string status=body.Substring(prefix.Length).Split(' ')[0].TrimEnd(':');
             if(status=="PASS")Passed|=side;
             else if(status=="FAIL")Stop="FAIL";
-            else if(status=="INVALID"||status=="ABORT")Stop="INCOMPLETE";
+            else if((status=="INVALID"||status=="ABORT"||status=="INCONCLUSIVE")&&Stop==null)Stop="INCOMPLETE";
         }
     }
 }

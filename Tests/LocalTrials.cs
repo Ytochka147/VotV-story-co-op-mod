@@ -79,6 +79,8 @@ namespace StoryCoop {
                         string who=side==1?"host":"client";
                         string msg="rig: VERDICT "+test.Tag+" PASS";
                         if(test.Tag=="atv-passenger")msg="atv-passenger: VERDICT "+who+" PASS -- 0 of 24 checks failed";
+                        if(test.Tag=="JPL")msg=test==Trial.Swing&&side==2?"[JPL-DRILL] client swing: copy gone after 3 swings":
+                            "[JPL-DRILL] "+who+" "+test.Value+" PASS";
                         if(test.Tag=="CI")msg="[CI-DRILL] "+who+" "+test.Value+" PASS";
                         if(test.Tag=="throw")msg="[THROW-DRILL] host DONE in session 1: the copy holds the thrower's 2 records, digest equal";
                         if(test.Tag=="fall")msg="[FALL-DRILL] client DONE in session 1: 0.1 cm from the host's final pose -- PASS";
@@ -95,6 +97,16 @@ namespace StoryCoop {
                     Check(v.Complete,test.Id);
                     v.GuestReady=false;Check(!v.Complete,test.Id);
                 }
+                var standing=new Verdict(Trial.Swing){GuestReady=true,WorldReady=true};
+                standing.Take(1,head+"[JPL-DRILL] host swing PASS");
+                standing.Take(2,head+"chat: [JPL-DRILL] client swing: copy gone after 4 swings");
+                standing.Take(2,head+"[JPL-DRILL] client swing PASS");
+                Check(!standing.Complete,"a host result cannot prove both copies disappeared");
+                standing.Take(2,head+"[JPL-DRILL] client swing: copy stands after 20 swings");
+                Check(standing.Stop=="FAIL","guest still sees copy");
+                var stalled=new Verdict(Trial.Swing);
+                stalled.Take(1,head+"[JPL-DRILL] host swing INCONCLUSIVE: no index");
+                Check(stalled.Stop=="INCOMPLETE","missing index");
                 var different=new Verdict(Trial.GuestPrint){ModelHash=hash};
                 different.Take(1,head+stamp+new string('1',16));Check(different.Stop=="FAIL","unexpected print");
                 var wrong=new Verdict(Trial.Tv){GuestReady=true,WorldReady=true};
@@ -158,6 +170,7 @@ namespace StoryCoop {
                 env["VOTVCOOP_LOG"]=leaf;
                 env["VOTVCOOP_CAN_DIR"]=markers;
                 env["VOTVCOOP_"+t.Env]=t.Value;
+                if(t.Tag=="JPL")env["VOTVCOOP_IMPACT_DAMAGE_PROBE"]="1";
                 if(t.Seating){
                     env["VOTVCOOP_SIT_PROBE_SEAT"]=t.Id;
                     if(host){

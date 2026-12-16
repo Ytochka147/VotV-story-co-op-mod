@@ -187,4 +187,32 @@ assert(left.repaints==2 and left.dynmat.texture==green and right.repaints==0)
 assert(denied.repaints==1)
 echo("OK / two posters, opposite changes, one repaint per change, native refusal, stock and UI guard")
 io.open=oldOpen
+
+-- Actual local handle only. Leave the other body, existing CCD, furniture
+-- and unrelated objects occupying an old address alone.
+local function grip(name,wasOn)
+    local item=object(name)
+    local part=object("mesh")
+    item.RootComponent=part
+    part.BodyInstance={bUseCCD=wasOn}
+    function part:IsSimulatingPhysics(bone) assert(bone=="None");return true end
+    function part:SetUseCCD(on,bone) assert(bone=="None");self.BodyInstance.bUseCCD=on end
+    me.grabbing_actor=item;me.grabbing_component=part
+    actors[name]={item};tick()
+    return part.BodyInstance
+end
+local function drop()
+    me.grabbing_actor=nil;me.grabbing_component=nil
+end
+local held=grip("prop_box_C",false)
+assert(held.bUseCCD);pump(34);assert(held.bUseCCD)
+drop();pump(8);assert(held.bUseCCD);pump(22);assert(not held.bUseCCD)
+local original=grip("prop_can_C",true);drop();pump(30);assert(original.bUseCCD)
+assert(not grip("prop_atv_C",false).bUseCCD)
+assert(not grip("prop_sitCouch_C",false).bUseCCD)
+local old=grip("prop_disk_C",false);assert(old.bUseCCD)
+local replacement=grip("prop_disk_C",true);drop();pump(40);assert(replacement.bUseCCD)
+actors.mainPlayer_C={me}
+assert(not grip("prop_box_C",false).bUseCCD)
+echo("OK / local held physics body, CCD through release, prior CCD preserved, replacement, solo, seat and ATV excluded")
 echo("OK / shared folder refresh after join, closed widget, new revision, invalid marker and private folder")

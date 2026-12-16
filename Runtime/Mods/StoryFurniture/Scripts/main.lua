@@ -60,6 +60,52 @@ local function keepSeated(body,seat,state)
     end
 end
 
+-- Use the engine's continuous collision detection on the movable body the
+-- local physics handle actually holds. Keep it through the first seconds of
+-- a fall. No level Z threshold, teleports, wake calls or collision overrides.
+local function protectDrop(me,state)
+    local a,part=me.grabbing_actor,me.grabbing_component
+    if not live(a) or not live(part) or a.bHidden then return end
+    local kind=class(a)
+    if not kind:match("^prop_[%w_]+_c$") or isSeat(kind) or kind:find("atv",1,true) then return end
+    if live(a:GetAttachParentActor()) or not live(a.RootComponent) then return end
+    local addr=part:GetAddress()
+    if addr~=a.RootComponent:GetAddress() or not part:IsSimulatingPhysics(FName("None")) then return end
+    local key=tostring(a:GetAddress()).."/"..tostring(addr).."/"..a:GetFName():ToString()
+    local saved=state.flying[key]
+    if saved then saved.ttl=24;return end
+    if state.nFlying>=16 or part.BodyInstance.bUseCCD~=false then return end
+    local record={ttl=24,cls=a:GetClass():GetFName():ToString(),actor=a:GetAddress(),component=addr}
+    part:SetUseCCD(true,FName("None"))
+    if part.BodyInstance.bUseCCD==true then
+        state.flying[key]=record
+        state.nFlying=state.nFlying+1
+        if not state.ccd then emit("Physics","continuous collision on grabbed body");state.ccd=true end
+    end
+end
+local function restoreDrop(key,record)
+    -- Re-resolve the exact same instance. No UE reference is kept in a timer.
+    for _,a in ipairs(FindAllOf(record.cls) or {}) do
+        if live(a) and a:GetAddress()==record.actor and live(a.RootComponent) then
+            local part=a.RootComponent
+            local addr=part:GetAddress()
+            if addr==record.component and key==tostring(record.actor).."/"..tostring(addr).."/"..a:GetFName():ToString() then
+                if part.BodyInstance.bUseCCD==true then part:SetUseCCD(false,FName("None")) end
+                return
+            end
+        end
+    end
+end
+local function releaseDrops(state)
+    for key,record in pairs(state.flying) do
+        record.ttl=record.ttl-1
+        if record.ttl<=0 then
+            pcall(restoreDrop,key,record)
+            state.flying[key]=nil
+            state.nFlying=state.nFlying-1
+        end
+    end
+end
 local function observe(state)
     local own,peer=nil,nil
     -- Do not retain UE objects across frames, travel, disconnects or garbage collection.
@@ -78,6 +124,7 @@ local function observe(state)
         end
     end
     if own and peer then
+        pcall(protectDrop,own,state)
         local parent=peer:GetAttachParentActor()
         if live(parent) and isSeat(class(parent)) then
             keepSeated(peer,parent,state)
@@ -96,7 +143,7 @@ local function refreshContent(state)
     if not io or not io.open then return end
     state.refreshIn=(state.refreshIn or 0)-1
     if state.refreshIn>0 then return end
-    state.refreshIn=state.id and 6 or 2
+    state.refreshIn=(state.id or state.nFlying>0) and 6 or 2
     local f=io.open("StoryCoop.media","rb")
     if not f then return end
     local stamp=f:read(33)
@@ -158,13 +205,14 @@ local epoch=0
 local function start()
     epoch=epoch+1
     local generation=epoch
-    local state={}
+    local state={flying={},nFlying=0}
     local function step()
         if generation~=epoch then return end
+        releaseDrops(state)
         pcall(refreshContent,state)
         local ok=pcall(observe,state)
         if not ok and not state.warned then state.warned=true;emit("Seat","read unavailable") end
-        ExecuteWithDelay(state.id and 250 or 850,function()
+        ExecuteWithDelay((state.id or state.nFlying>0) and 250 or 850,function()
             if generation==epoch then ExecuteInGameThread(step) end
         end)
     end

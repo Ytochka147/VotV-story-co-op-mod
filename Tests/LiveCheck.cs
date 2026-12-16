@@ -72,9 +72,11 @@ namespace StoryCoop {
                     Text=T("Нужны VotV 0.9.0n и 18 ГБ. Каждая проверка создаёт два тестовых профиля. Подключение только на этом ПК.",
                            "Requires VotV 0.9.0n and 18 GB. Each test uses two fresh profiles and a local connection on this PC.",
                            "Потрібні VotV 0.9.0n і 18 ГБ. Кожна перевірка створює два тестові профілі. З’єднання лише на цьому ПК.")});
-                var checks=Trial.Live.Select((t,i)=>new CheckBox{Left=26,Top=115+i*34,Width=555,Height=31,
+                var select=new Panel{Left=22,Top=108,Width=566,Height=184,AutoScroll=true,BackColor=Color.FromArgb(29,38,47)};
+                f.Controls.Add(select);
+                var checks=Trial.Live.Select((t,i)=>new CheckBox{Left=8,Top=4+i*34,Width=529,Height=31,
                     Checked=i==0,Enabled=HasMedia||t!=Trial.Tv&&t!=Trial.Radio,Text=t.Title[L.Index]}).ToArray();
-                f.Controls.AddRange(checks);
+                select.Controls.AddRange(checks);
                 var shot=new CheckBox{Left=26,Top=299,Width=560,Height=34,Checked=true,ForeColor=Color.Aquamarine,
                     Text=T("Сохранить кадры обоих окон в Views.png","Save both game views to Views.png","Зберегти кадри обох вікон у Views.png")};
                 f.Controls.Add(shot);
