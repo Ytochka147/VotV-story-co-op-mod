@@ -20,19 +20,21 @@ namespace StoryCoop {
             var share=new MediaSync{NoticeFile=Path.Combine(session.Bin,"StoryCoop.media")};session.Share=share;
             try{
                 share.PickFile=Path.Combine(session.Bin,"sc-picks-"+Guid.NewGuid().ToString("N")+".idx");
-                var input=MediaFiles.Personal(setup.Root,Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+                var local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                var input=MediaFiles.Personal(setup.Root,local);
+                var extra=MediaFiles.OtherPersonal(setup.Root,local,input);
                 if(session.IsHost){
                     share.Active=Path.Combine(setup.Root,"SharedAssets");
-                    using(var choice=new ContentChoice(share.Active,input)){
+                    using(var choice=new ContentChoice(share.Active,input,false,extra)){
                         if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
-                        input=choice.Source;share.AllowGuest=choice.Receive;
+                        input=choice.Source;extra=choice.Extra;share.AllowGuest=choice.Receive;
                     }
                     var address=network.Text.Trim();
                     await Task.Run(delegate{
                         MediaFiles.Library(share.Active);
                         if(input!=null&&Directory.Exists(input)){
                             progress.Report(MediaText("Проверяю файлы…","Checking files…","Перевіряю файли…"));
-                            MediaFiles.Merge(input,share.Active,MediaFiles.Scan(input,progress.Report));
+                            MediaFiles.ImportPersonal(input,extra,share.Active,progress.Report);
                         }
                         var files=MediaFiles.Scan(share.Active,null);share.Describe(files);
                         share.Status=MediaText("Общий каталог","Shared library","Спільна тека")+" · "+files.Count;
@@ -41,13 +43,13 @@ namespace StoryCoop {
                 }else {
                     var inv=session.Invite;
                     share.Cache=Path.Combine(setup.Root,"GuestCache",MediaFiles.Id(inv.HostKey).Substring(0,12));
-                    using(var choice=new ContentChoice(share.Cache,input,true)){
+                    using(var choice=new ContentChoice(share.Cache,input,true,extra)){
                         if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
-                        input=choice.Source;
+                        input=choice.Source;extra=choice.Extra;
                         if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     }
                     progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
-                    await Task.Run(()=>share.JoinLibrary(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report));
+                    await Task.Run(()=>share.JoinLibrary(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
                 start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=share.Active;
@@ -89,14 +91,17 @@ namespace StoryCoop {
 
     internal sealed class ContentChoice:Form {
         string selected;
-        readonly CheckBox copy=new CheckBox(),accept=new CheckBox();
+        readonly CheckBox copy=new CheckBox(),accept=new CheckBox(),both=new CheckBox();
+        readonly string secondary;
+        internal string Extra {get{return copy.Checked&&both.Enabled&&both.Checked?secondary:null;}}
         internal string Source {get{return copy.Checked?selected:null;}}
         internal bool Receive {get{return accept.Checked;}}
         static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
-        internal ContentChoice(string path,string input,bool guest=false){
-            selected=input;
+        internal ContentChoice(string path,string input,bool guest=false,string extra=null){
+            selected=input;secondary=extra;
+            int dy=extra==null?0:60;
             Text="StoryCoop   /   "+T("Общий каталог","Shared library","Спільна тека");
-            Font=new Font("Segoe UI",10);ClientSize=new Size(604,322);FormBorderStyle=FormBorderStyle.FixedDialog;
+            Font=new Font("Segoe UI",10);ClientSize=new Size(604,322+dy);FormBorderStyle=FormBorderStyle.FixedDialog;
             StartPosition=FormStartPosition.CenterParent;MaximizeBox=MinimizeBox=false;
             BackColor=Color.FromArgb(18,30,44);ForeColor=Color.WhiteSmoke;
             Controls.Add(new Label{Left=20,Top=15,Width=562,Height=66,Text=guest?T(
@@ -112,13 +117,24 @@ namespace StoryCoop {
             var info=new Label{Left=39,Top=151,Width=434,Height=25,AutoEllipsis=true,Text=selected};Controls.Add(info);
             var browse=new Button{Left=482,Top=145,Width=96,Height=35,Text="…",ForeColor=Color.Black,BackColor=Color.Gainsboro};
             browse.Click+=delegate{using(var box=new FolderBrowserDialog{SelectedPath=selected,Description="VotV / Assets"}){
-                if(box.ShowDialog(this)==DialogResult.OK){selected=info.Text=box.SelectedPath;copy.Checked=true;}
+                if(box.ShowDialog(this)==DialogResult.OK){
+                    selected=info.Text=box.SelectedPath;
+                    both.Checked=false;both.Enabled=false;copy.Checked=true;
+                }
             }};Controls.Add(browse);
-            accept.SetBounds(18,191,565,39);accept.Checked=!guest;
+            if(extra!=null){
+                both.SetBounds(18,183,565,28);
+                both.Text=T("Также включить файлы из обычной игры","Also include the original game’s Assets folder","Також додати файли зі звичайної гри");
+                both.Checked=true;both.Enabled=copy.Checked;Controls.Add(both);
+                Controls.Add(new TextBox{Left=39,Top=214,Width=525,Height=25,ReadOnly=true,
+                    Text=extra,BorderStyle=BorderStyle.None,ForeColor=Color.LightSteelBlue,BackColor=BackColor});
+                copy.CheckedChanged+=delegate{both.Enabled=copy.Checked&&String.Equals(selected,input,StringComparison.OrdinalIgnoreCase);};
+            }
+            accept.SetBounds(18,191+dy,565,39);accept.Checked=!guest;
             accept.Text=guest?T("Доверять контенту Multivoid до закрытия игры (без запросов)","Trust Multivoid content until the game exits (skip prompts)","Довіряти вмісту Multivoid до закриття гри (без запитів)"):T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
-            Controls.Add(new Button{Left=20,Top=250,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.Cancel,
+            Controls.Add(new Button{Left=20,Top=250+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.Cancel,
                 ForeColor=Color.Black,BackColor=Color.Gainsboro});
-            var go=new Button{Left=280,Top=250,Width=298,Height=44,Text=T("Открыть общий каталог","Enable shared library","Увімкнути спільну теку"),
+            var go=new Button{Left=280,Top=250+dy,Width=298,Height=44,Text=T("Открыть общий каталог","Enable shared library","Увімкнути спільну теку"),
                 DialogResult=DialogResult.OK,ForeColor=Color.Black,BackColor=Color.Aquamarine};Controls.Add(go);
             if(guest){
                 Action update=delegate{

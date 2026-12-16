@@ -21,6 +21,13 @@ namespace StoryCoop {
             string original=Path.Combine(local,"VotV","Assets");
             return HasFiles(profile)||!Directory.Exists(original)&&Directory.Exists(profile)?profile:original;
         }
+        // Show both personal libraries only when both contain eligible files. Never add
+        // a cache from another host or the persistent shared library as a second source.
+        internal static string OtherPersonal(string root,string local,string primary){
+            var original=Path.Combine(local,"VotV","Assets");
+            return String.Equals(primary,Path.Combine(root,"Profile","Assets"),StringComparison.OrdinalIgnoreCase)
+                &&!String.Equals(primary,original,StringComparison.OrdinalIgnoreCase)&&HasFiles(primary)&&HasFiles(original)?original:null;
+        }
         static bool HasFiles(string root){
             try{
                 foreach(var d in Dirs){
@@ -183,6 +190,14 @@ namespace StoryCoop {
             try{
                 File.Copy(source,temp,false);Require(Digest(temp)==digest);File.Move(temp,target);
             }finally{if(File.Exists(temp))File.Delete(temp);}
+        }
+        internal static void ImportPersonal(string primary,string extra,string target,Action<string> note){
+            if(primary==null)return;
+            foreach(string src in new[]{primary,extra}){
+                if(src==null||!Directory.Exists(Plain(src)))continue;
+                if(String.Equals(Plain(src).TrimEnd(Path.DirectorySeparatorChar),Plain(target).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase))continue;
+                Merge(src,target,Scan(src,note));
+            }
         }
         // Import a complete model folder as a unit. Never overwrite another author's model or texture.
         internal static int Merge(string source,string target,List<Row> rows){

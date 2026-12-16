@@ -105,6 +105,37 @@ namespace StoryCoop {
                 img.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ModelCheck.png"),ImageFormat.Png);
             }
         }
+        static void CheckBoth(string root,string profile,string original){
+            var before=MediaFiles.Manifest(MediaFiles.Scan(profile,null))+MediaFiles.Manifest(MediaFiles.Scan(original,null));
+            string hostDir=MediaFiles.Library(Path.Combine(root,"bothHost"));
+            string cache=Path.Combine(root,"bothGuest");
+            string expected=MediaFiles.Library(Path.Combine(root,"bothExpected"));
+            MediaFiles.ImportPersonal(profile,original,expected,null);
+            var expectedRows=MediaFiles.Scan(expected,null);
+            var manifest=MediaFiles.Manifest(expectedRows);
+            Assert(expectedRows.Count==22,"both sources with colliding files");
+            MediaFiles.ImportPersonal(profile,original,expected,null);
+            Assert(MediaFiles.Manifest(MediaFiles.Scan(expected,null))==manifest,"second import created duplicates");
+            string secret=Invitation.NewSecret();
+            using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
+            using(var g=new MediaSync{Cache=cache}){
+                h.Start("127.0.0.1",secret,0);
+                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                Assert(g.Count==22&&manifest==MediaFiles.Manifest(MediaFiles.Scan(g.Active,null))&&
+                       manifest==MediaFiles.Manifest(MediaFiles.Scan(hostDir,null)),"guest sent both libraries to host");
+                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                Assert(g.Count==22&&Directory.GetDirectories(cache,".incoming-*").Length==0,"no temporary folders");
+                Assert(before==MediaFiles.Manifest(MediaFiles.Scan(profile,null))+MediaFiles.Manifest(MediaFiles.Scan(original,null)),"source changed");
+            }
+            string locked=MediaFiles.Library(Path.Combine(root,"receiveOnly"));
+            using(var h=new MediaSync{Active=locked,AllowGuest=false})
+            using(var g=new MediaSync{Cache=Path.Combine(root,"lockedGuest")}){
+                h.Start("127.0.0.1",secret,0);
+                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                Assert(!g.CanPush&&g.Count==0&&MediaFiles.Scan(locked,null).Count==0,"host opted out");
+            }
+            Console.WriteLine("OK / two personal Assets folders, repeat join, both host and guest, opt-out, no leftovers");
+        }
         internal static void Run(string temp){
             string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
@@ -118,11 +149,18 @@ namespace StoryCoop {
                 Seed(assets,false);
                 Seed(Path.Combine(home,"SharedAssets"),true);
                 Assert(MediaFiles.Personal(home,local)==assets,"empty profile masks original Assets");
+                Assert(MediaFiles.OtherPersonal(home,local,assets)==null,"no second source");
                 Seed(profile,true);
                 Assert(MediaFiles.Personal(home,local)==profile,"user profile priority");
                 using(var dialog=new ContentChoice("cache",profile,true)){
                     Assert(dialog.Source==profile&&!dialog.Receive,"selected source, native prompts by default");
                 }
+                var second=MediaFiles.OtherPersonal(home,local,profile);
+                Assert(second==assets,"both VotV asset folders must be visible");
+                using(var dialog=new ContentChoice("cache",profile,true,second)){
+                    Assert(dialog.Source==profile&&dialog.Extra==assets&&!dialog.Receive,"separate native prompt and both sources");
+                }
+                CheckBoth(root,profile,assets);
                 string rendered;
                 LiveFixture(Path.Combine(root,"live"),Path.Combine(root,"offer"),Path.Combine(root,"got"),out rendered);
                 Assert(File.Exists(Path.Combine(rendered,"meshes","printer","mvtest","mvtest.obj")),"printer model transfer");

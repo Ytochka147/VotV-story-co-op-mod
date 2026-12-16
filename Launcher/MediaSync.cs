@@ -287,13 +287,13 @@ namespace StoryCoop {
         }
         // A receive-only lobby is still a valid destination for a combined join.
         // Never scan the selected folder until the server has authenticated and opted in.
-        internal void JoinLibrary(string address,string secret,int port,string offer,Action<string> note){
-            lock(Gate)Exchange(address,secret,port,offer,note,false,true);
+        internal void JoinLibrary(string address,string secret,int port,string offer,Action<string> note,string extra=null){
+            lock(Gate)Exchange(address,secret,port,offer,note,false,true,extra);
         }
         internal void CheckChanges(string address,string secret,int port){
             lock(Gate)Exchange(address,secret,port,null,null,true);
         }
-        void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll,bool joining=false){
+        void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll,bool joining=false,string extra=null){
             if(closed)throw new ObjectDisposedException("MediaSync");
             using(var c=new TcpClient(AddressFamily.InterNetwork)){
                 peer=c;
@@ -308,8 +308,18 @@ namespace StoryCoop {
                     MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
                     if(joining&&!CanPush)offer=null;
                     if(offer!=null&&!CanPush)throw new IOException(MediaFiles.T("Хост отключил отправку.","Guest uploads are disabled.","Хост вимкнув надсилання."));
-                    var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
-                    wire.Push(offer,local,note);
+                    // Merge into a private, per-join staging directory only after
+                    // authentication and host opt-in. The wire still sees one manifest.
+                    string scratch=null;
+                    try{
+                        if(joining&&CanPush&&offer!=null&&extra!=null){
+                            scratch=MediaFiles.Folder(Path.Combine(Cache,".incoming-"+Guid.NewGuid().ToString("N")));
+                            MediaFiles.ImportPersonal(offer,extra,scratch,note);
+                            offer=scratch;
+                        }
+                        var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
+                        wire.Push(offer,local,note);
+                    }finally{if(scratch!=null)MediaFiles.ClearStage(scratch);}
                     int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;
                     if(wire.CanFollow){
                         string version=wire.Text();MediaFiles.Require(Regex.IsMatch(version,@"\A[0-9a-f]{32}\z"));
