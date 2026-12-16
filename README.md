@@ -1,10 +1,10 @@
-# StoryCoop 1.4.2 Lab4 · Voices of the Void 0.9.0n
+# StoryCoop 1.4.2 Lab6 · Voices of the Void 0.9.0n
 
-**[Lab4 · Тестовая сборка / Playtest / Тестова збірка](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab4)** · [RU / EN / UK](Build/Playtest.md)
+**[Lab6 · До 4 игроков / Up to 4 players / До 4 гравців](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab6)** · [RU / EN / UK](Build/Playtest.md)
 
-Use the same Lab4 package on both PCs. The **Lab4 Windows package** workflow uses the rebuilt Multivoid module. The standard Windows workflow uses the original bg447 module.
+Use the same Lab6 download on every PC. Choose **Create or continue → Seats incl. host → 4 players** for a party of three or four. Send one private code to your guests on the same LAN or VPN. Choose **2 players** for a duo. Each player keeps their own identity and installation. This preview reuses the Lab5 native module.
 
-## StoryCoop 1.4.2 · Previous release
+## StoryCoop 1.4.2 · Previous stable release
 
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
@@ -20,19 +20,19 @@ Use the same Lab4 package on both PCs. The **Lab4 Windows package** workflow use
 
 ## Shared library
 
-Ctrl+F9 • двусторонний обмен / shared library / спільна тека. Ctrl+Y • TV / Radio. TCP 47622 for files, UDP 47621 for game traffic. Both players need the same version. With a shared invitation, the guest can send a personal Assets folder at join or select **Receive only**. Incoming files stay on the host. The guest checks for additions every five seconds during play. TestCoop.exe offers 13 fresh-world tests with optional captures and 31 additional tests on copies of existing worlds. [Reference comparison](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/ModelCheck.png) renders transferred test models outside the game.
+Ctrl+F9 • двусторонний обмен / shared library / спільна тека. Ctrl+Y • TV / Radio. TCP 47622 for files, UDP 47621 for game traffic. All players need the same version. With a shared invitation, the guest can send a personal Assets folder at join or select **Receive only**. Incoming files stay on the host. The guest checks for additions every five seconds during play. TestCoop.exe offers a separate four-window connection check, 31 two-window fresh-world tests with optional captures and 31 additional tests on copies of existing worlds. [Reference comparison](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/ModelCheck.png) renders transferred test models outside the game.
 
 ## Guest model
 
-**F1 → Внешний вид → Облики** · **F1 → Appearance → Skins** · **F1 → Вигляд → Образи**. The guest chooses their own skin. Built-in models require no extra downloads. Both players need the same optional skin pack. StoryCoop never transfers .pak files through a join code.
+**F1 → Внешний вид → Облики** · **F1 → Appearance → Skins** · **F1 → Вигляд → Образи**. The guest chooses their own skin. Built-in models require no extra downloads. Install the same optional skin pack on every PC. StoryCoop never transfers .pak files through a join code.
 
 ## Test coverage
 
-The Windows build exercises the actual packaged converter and launcher, authenticated two-way transfer, media decode, cache repair and updater rollback. Lua tests simulate game objects. Live crate damage, extra trash, intersections, falling through terrain, in-world playback, visual parity and the complete story still need in-game checks.
+The seats job compiles the original Multivoid player limit and admission routines with simulated connections. The Windows build exercises the actual packaged converter and launcher, authenticated two-way transfer, media decode, cache repair and updater rollback. Lua tests simulate game objects. Live crate damage, extra trash, intersections, falling through terrain, in-world playback, visual parity and the complete story still need in-game checks.
 
 ## For developers
 
-For Lab4 use [the Lab4 workflow](.github/workflows/playtest.yml). In a clean checkout run `python Build/playtest.py <lab-archive> <verified-sha256> <original-1.4.2-zip>`. Supply either the native preview archive from the [pinned source build](.github/workflows/native-tv.yml) or the published Lab4 ZIP with its matching SHA-256. Only the rebuilt module is reused. The original 1.4.2 archive supplies upgrade fixtures. Run `Build/Make-Fixtures.ps1`, `Build.cmd` and `Build/Make-Update.ps1` inside the newly staged `playtest` directory. The regular root build uses the upstream module and cannot validate the Lab4 picker.
+For Lab6 use [the playtest workflow](.github/workflows/playtest.yml). In a clean checkout put the published 1.4.2, Lab4 and Lab5 ZIP files in the root under `old.zip`, `lab4.zip` and `lab5.zip`. Run `python Build/playtest.py lab5.zip old.zip`. The script verifies the three archives, reuses the exact Lab5 module and takes updater fixtures from the original packages. Run `Build/Make-Fixtures.ps1`, `Build.cmd` and `Build/Make-Update.ps1` inside the new `playtest` directory. The regular root build uses the upstream module.
 
 The compiled download includes [Multivoid bg447-dev](https://github.com/Ghezra/Multivoid/releases/tag/bg447-dev), UE4SS, the StoryIcons, StoryPosition and StoryFurniture scripts, and three launcher languages. Each player supplies their own game. Multiplayer and the additional seat checks are experimental. Offline tests cover fixtures and simulated actors. Real sessions require VotV.
 

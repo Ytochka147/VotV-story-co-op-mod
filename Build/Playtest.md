@@ -12,9 +12,13 @@
 
 Это предварительная версия. Полное прохождение вчетвером ещё не проверено. Перед обновлением сделайте копию мира.
 
-**Медиа и диагностика**
+**Проверка на одном ПК**
 
-Установите один и тот же архив на каждый ПК в отдельную папку. Для обычной игры откройте **StoryCoop.exe** и включите Custom Content. Хост подбирает свободный канал для включённого телевизора без канала. Выбранный вручную канал сохраняется. Радио ждёт запуска новой записи до 750 мс, если игра сначала сообщает паузу в начале дорожки. При проблемах проверьте локальный MP4 или MP3 в общем каталоге.
+В **TestCoop.exe** нажмите **4 игрока**. Это отдельный тест для мощного ПК. Для четырёх копий нужно около 36 ГБ на диске и достаточно оперативной памяти для четырёх окон VotV. Закройте игру и укажите исходный VotV.exe. Тест создаёт новый мир и четыре отдельных профиля в LabData. Подключение идёт через 127.0.0.1. Личные сохранения не нужны. В `LabData/Runs/…/Results.txt` результат PASS требует трёх подключённых гостей, трёх разных профилей и пяти секунд одновременного присутствия в мире. При включённых снимках ищите пары кадров в `four/Guest*/Views.png`. Проверка входа не оценивает прохождение заданий.
+
+**Медиа и диагностика в двух окнах**
+
+Для обмена файлами включите **Custom Content** и проверьте, какие папки Assets будут доступны всем игрокам. Гость может выбрать **Только получить**. Хост подбирает свободный канал для включённого телевизора без канала. Выбранный вручную канал сохраняется. Радио ждёт запуска новой записи до 750 мс, если игра сначала сообщает паузу в начале дорожки. При проблемах проверьте локальный MP4 или MP3 в общем каталоге.
 
 Для проверки на одном ПК нужны VotV 0.9.0n и 18 ГБ. Закройте игру, откройте **TestCoop.exe** и нажмите **Запустить**. Выберите оригинальный VotV.exe. Кнопка **ТВ, радио, ящик** возвращает три исходных проверки с новыми профилями. Не сворачивайте окна. Результаты ищите в `LabData/Runs`.
 
@@ -38,9 +42,13 @@
 
 This is a preview. A live four-player story playthrough remains unverified. Back up the world before upgrading.
 
-**Media and diagnostics**
+**Local four-player test**
 
-Extract the same archive into a new folder on each PC. Open **StoryCoop.exe** to play and enable Custom Content. The host looks for a free channel on an unassigned, powered TV and preserves an existing choice. Radio allows up to 750 ms for a new selection to start when the first event is a pause at time zero. Try a local shared MP4 or MP3 first.
+In **TestCoop.exe** select **4 players**. This optional test needs about 36 GB of disk space for four game copies and enough memory to run four VotV windows. Close VotV and select the original VotV.exe. TestCoop creates a fresh world and four separate profiles under LabData. Clients connect via 127.0.0.1. No personal saves are needed. PASS in `LabData/Runs/…/Results.txt` requires three connected guests with three distinct profiles and five seconds together in the world. Optional paired screenshots appear in `four/Guest*/Views.png`. This checks joining only.
+
+**Media and two-window diagnostics**
+
+Enable **Custom Content** for media sharing. Review which Assets folders will be shared with everyone. Guests may choose **Receive only**. The host looks for a free channel on an unassigned, powered TV and preserves an existing choice. Radio allows up to 750 ms for a new selection to start when the first event is a pause at time zero. Try a local shared MP4 or MP3 first.
 
 For a local test you need VotV 0.9.0n and 18 GB. Close the game, open **TestCoop.exe**, click **Run tests** and select the original VotV.exe. **TV, radio, crate** restores the three default checks using fresh profiles. Keep both windows open. Find results under `LabData/Runs`.
 
@@ -64,9 +72,13 @@ The optional StoryCoop-Update-1.4.2-Lab6.exe supports 1.1–1.4.2 installations 
 
 Це попередня версія. Повне проходження вчотирьох ще не перевірено. Перед оновленням зробіть копію світу.
 
-**Медіа та діагностика**
+**Перевірка на одному ПК**
 
-Розпакуйте той самий архів в окрему теку на кожному ПК. Для гри відкрийте **StoryCoop.exe** та увімкніть Custom Content. Хост шукає вільний канал для ввімкненого телевізора без каналу. Вибраний вручну канал зберігається. Радіо чекає на запуск нового запису до 750 мс, якщо гра спершу повідомляє про паузу на початку доріжки. Спочатку перевірте локальний MP4 або MP3 у спільній теці.
+У **TestCoop.exe** натисніть **4 гравці**. Для цієї окремої перевірки потрібно близько 36 ГБ на диску для чотирьох копій та достатньо оперативної пам’яті для чотирьох вікон VotV. Закрийте гру та виберіть оригінальний VotV.exe. Перевірка створює новий світ і чотири окремі профілі в LabData. Гості з’єднуються через 127.0.0.1. Особисті збереження не потрібні. У `LabData/Runs/…/Results.txt` результат PASS вимагає трьох підключених гостей, трьох різних профілів і п’яти секунд разом у світі. Якщо ввімкнено знімки, порівняйте кадри в `four/Guest*/Views.png`. Перевірка входу не оцінює проходження завдань.
+
+**Медіа й діагностика у двох вікнах**
+
+Для обміну файлами увімкніть **Custom Content** і перевірте, які теки Assets будуть доступні всім. Гість може вибрати **Лише отримати**. Хост шукає вільний канал для ввімкненого телевізора без каналу. Вибраний вручну канал зберігається. Радіо чекає на запуск нового запису до 750 мс, якщо гра спершу повідомляє про паузу на початку доріжки. Спочатку перевірте локальний MP4 або MP3 у спільній теці.
 
 Для перевірки на одному ПК потрібні VotV 0.9.0n та 18 ГБ. Закрийте гру, відкрийте **TestCoop.exe**, натисніть **Запустити** та виберіть оригінальний VotV.exe. Кнопка **ТБ, радіо, ящик** повертає три початкові перевірки з новими профілями. Не згортайте вікна. Результати шукайте в `LabData/Runs`.
 

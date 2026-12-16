@@ -1,16 +1,24 @@
-# StoryCoop 1.4.2 · Lab5
+# StoryCoop 1.4.2 · Lab6
+
+**RU** Для четырёх мест используется тот же модуль Multivoid, что и в Lab5. В TestCoop отдельная кнопка «4 игрока» проверяет вход трёх гостей.
+
+**EN** The four-seat mode uses the exact Lab5 Multivoid module. The separate 4 players button in TestCoop checks admission for three guests.
+
+**UK** Для чотирьох місць використовується той самий модуль Multivoid, що й у Lab5. Окрема кнопка «4 гравці» в TestCoop перевіряє вхід трьох гостей.
+
+## Парные проверки · Two-window checks · Парні перевірки
 
 **RU** Тестовая сборка для двух окон. Распакуйте отдельно, откройте TestCoop.exe. По умолчанию выбраны ТВ, радио и большой деревянный ящик. Доступны ещё ковёр, флаг, картина, положение плаката, укладка и сворачивание ковра, падение диска. Обе стороны должны быть из одного архива. Результаты и снимки останутся в LabData. Не устанавливайте поверх своей партии.
 
-Для совместного выбора PNG включите общий каталог у обоих игроков и разрешите показ картинок в Multivoid. Для отправки файлов гостя хост разрешает их приём, гость выбирает папку. Выберите изображение в игре после обновления списка. Если в исходной папке имя содержит кириллицу или длиннее 60 символов, новая копия в общем каталоге получает короткое имя SC_. Исходник сохраняется.
+Для совместного выбора PNG включите общий каталог у всех игроков и разрешите показ картинок в Multivoid. Для отправки файлов гостя хост разрешает их приём, гость выбирает папку. Выберите изображение в игре после обновления списка. Если в исходной папке имя содержит кириллицу или длиннее 60 символов, новая копия в общем каталоге получает короткое имя SC_. Исходник сохраняется.
 
 **EN** Test build for two game windows. Extract separately and open TestCoop.exe. TV, radio and the large wooden crate are selected by default. You can also check rugs, flags, frames, wall placement, rug deployment and removal, and a falling drive. Use the same build on both sides. Results and images stay in LabData. Keep your regular installation separate.
 
-Enable the shared library on both sides and allow pictures in Multivoid. To send guest files the host permits contributions and the guest selects a folder. Pick an image in game after the list refreshes. New shared copies of long or non-ASCII names use an SC_ alias. The source stays intact.
+Enable the shared library on every PC and allow pictures in Multivoid. To send guest files the host permits contributions and the guest selects a folder. Pick an image in game after the list refreshes. New shared copies of long or non-ASCII names use an SC_ alias. The source stays intact.
 
 **UK** Тестова збірка для двох вікон гри. Розпакуйте окремо, відкрийте TestCoop.exe. Стандартний набір охоплює ТБ, радіо та великий дерев’яний ящик. Також можна перевірити килим, прапор, картину, розташування плаката, розгортання та згортання килима, падіння диска. Обидві сторони мають бути з одного архіву. Результати й знімки залишаться в LabData. Зберігайте основну гру окремо.
 
-Увімкніть спільну теку в обох гравців і дозвольте показ зображень у Multivoid. Щоб передати файли гостя, хост дозволяє їх приймати, гість вибирає теку. Виберіть зображення в грі після оновлення списку. Копії файлів із довгими назвами або кирилицею отримують коротке ім’я SC_. Оригінал залишається в джерелі.
+Увімкніть спільну теку в усіх гравців і дозвольте показ зображень у Multivoid. Щоб передати файли гостя, хост дозволяє їх приймати, гість вибирає теку. Виберіть зображення в грі після оновлення списку. Копії файлів із довгими назвами або кирилицею отримують коротке ім’я SC_. Оригінал залишається в джерелі.
 
 ## Lab5 · TV, radio and large crate
 

@@ -1,6 +1,8 @@
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
-# StoryCoop 1.4.2 for Voices of the Void 0.9.0n
+# [StoryCoop Lab6](Build/Playtest.md) for Voices of the Void 0.9.0n
+
+Install [Lab6](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab6) on each PC for groups of three or four. The downloads below are for the previous stable release 1.4.2.
 
 ## Update an existing game
 
@@ -8,7 +10,7 @@
 
 This single offline file contains the 1.4.2 release for installed StoryCoop 1.1.x b359 and ATV 1.2.x–1.4.1 bg447.
 
-1. The host saves with F5. Both players close VotV, StoryCoop and TestCoop.
+1. The host saves with F5. All players close VotV, StoryCoop and TestCoop.
 2. Each player opens the updater on their own PC and selects the **StoryCoop.exe** used for the previous session. If you played ATV, select the launcher inside **StoryCoop-ATV**. **StoryCoop_1.2.1.exe** also works.
 3. The host checks the most recent world and the world count. Zero worlds is normal for a guest. Click **Update to 1.4.2** and wait for confirmation.
 4. Open **StoryCoop.exe** in that same folder. The host selects the saved world, clicks **Continue story** and sends a fresh invite. No import is needed.
@@ -21,14 +23,14 @@ If you also have a clean 1.4.2 installation, select the old folder with the desi
 
 [**Download the Windows x64 build**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip.sha256)
 
-Two-player story co-op. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
+Lab6 supports two to four players. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
 
 ## First launch on each PC
 
 1. Extract the entire archive into a new writable folder with a short path such as `D:\StoryCoop130`. Keep your old installation and saves.
 2. Run **StoryCoop.exe** and select a language. Click **VotV.exe…** and choose the original **VotV.exe**. On the first game launch StoryCoop checks and copies files into Game. Your original installation stays intact.
 3. The host can select **Import world** and choose the main story file `s_name.sav` to copy the world and its sublevels. A new installation creates a separate profile. Importing an old world leaves the personal identity and earlier guest inventory in the old installation. Keep it until you have checked your progress.
-4. Send your friend the ZIP download link. Keep your installed folder, keys and saves private.
+4. Send each friend the ZIP download link. Keep your installed folder, keys and saves private.
 
 ## Language
 
@@ -36,9 +38,9 @@ Choose **Русский**, **English** or **Українська** at the top ri
 
 ## Host and join
 
-1. Use the same LAN or VPN, for example Radmin VPN. The host opens **Create or continue**, selects a story world and the host IPv4 on that network, then clicks **Continue story**. UDP 47621 needs to be reachable between PCs. A 127.x address works only on the same PC.
+1. Use the same LAN or VPN, for example Radmin VPN. The host opens **Create or continue**, sets **Seats incl. host** to 4 for three or four people or 2 for a duo, selects a story world and the host IPv4 on that network, then clicks **Continue story**. UDP 47621 needs to be reachable between PCs. A 127.x address works only on the same PC.
 2. For a new campaign choose **New world → Create world in VotV**. Start a single-player story world with a name of 1–24 Latin letters, digits, hyphens or underscores. Press F5, exit and resume the world from this launcher.
-3. Once loaded, the host clicks **Copy code** and sends it privately. It contains the password. The guest selects **Join by code**, pastes the entire invitation with Ctrl+V and clicks **Connect**. Use a fresh code for each session. b359 and bg447 cannot join each other.
+3. Once loaded, the host clicks **Copy code** and privately sends the same code to each guest. It contains the password. The guest selects **Join by code**, pastes the entire invitation with Ctrl+V and clicks **Connect**. Use a fresh code for each session. b359 and bg447 cannot join each other.
 4. **Use host item positions · test** is enabled by default. A VOTVBG447H invitation asks the guest to keep eligible resting items in the host position. To compare ordinary bg447 physics, uncheck it before hosting again and share the new VOTVBG447 code. This is an experiment. Drift can still occur.
 5. Use the same local copy next time. Guest inventory and position depend on the host world and player identity. Press F5 before exiting. New backups appear under **Backups**. Use **Restore** to create a new slot.
 
@@ -52,7 +54,7 @@ Before an important save, both players should get off, stand still and wait for 
 
 When a guest sits, the host attaches the remote model to its seat. StoryFurniture checks the pose and disables collision on that model while attached. Sit near a wall, try another cushion, then stand. Check that the host sees the guest sitting and the couch stays in place. This still needs in-game verification.
 
-To check poster placement and other decor, both players press **Ctrl+F8** after placing the objects. Open **CheckItems.exe** and select both `Reports\Decor-…-host.txt` and `Decor-…-guest.txt` from the same session. See [item and furniture checks](StoryCoop_ItemSync_EN.md).
+To check poster placement and other decor, the host and each guest press **Ctrl+F8** after placing the objects. Compare one guest at a time in **CheckItems.exe**. Select both `Reports\Decor-…-host.txt` and `Decor-…-guest.txt` from the same session. See [item and furniture checks](StoryCoop_ItemSync_EN.md).
 
 ## Testing on one PC
 
@@ -68,9 +70,9 @@ The ZIP includes the unsigned third-party [Multivoid bg447-dev](https://github.c
 
 ## Shared assets, television and radio
 
-1. Enable Custom Content in the world. Both players need 1.4.2. When hosting, review the Assets folder and permissions, then enable the shared library. Supported files go into SharedAssets beside the launcher. Guest contributions are optional. Files remain available to future sessions. Share the fresh VOTVBG447HC or VOTVBG447C code only with a trusted friend.
+1. Enable Custom Content in the world. All players need the same version. When hosting, review the Assets folder and permissions, then enable the shared library. Supported files go into SharedAssets beside the launcher. Guest contributions are optional. Files remain available to future sessions. Share the fresh VOTVBG447HC or VOTVBG447C code only with guests you trust.
 2. The guest reviews their personal **Assets** folder and selects **Receive and share all**. Use **…** to change folders. Clear the send checkbox for **Receive only**. A host who disables uploads also gets a receive-only connection. The guest downloads the merged library to **GuestCache** before joining. Files use TCP 47622 and the game uses UDP 47621. The launcher leaves firewall settings unchanged.
-3. Press **Ctrl+F9** in game to select a category and file. During play you can add a single file to the host library here. With 1.4.2 on both PCs, the guest checks every five seconds for additions made through the host launcher. Close the device menu and reopen it once the download finishes. If necessary use **Ctrl+F9 → Sync** and refresh the device list manually. Accept the trusted host’s picture prompt. Use windowed mode if needed.
+3. Press **Ctrl+F9** in game to select a category and file. During play you can add a single file to the host library here. Each guest checks the host library every five seconds for new files from other players. Close the device menu and reopen it once the download finishes. If necessary use **Ctrl+F9 → Sync** and refresh the device list manually. Accept the trusted host’s picture prompt. Use windowed mode if needed.
 4. Open the powered TV or radio menu. Press **Ctrl+Y**, paste a single YouTube link with Ctrl+V, select YouTube and confirm. When SC_… appears, close the dialog, refresh and select that entry. VotV plays the MP4 on the TV surface or the MP3 on the radio. Use native playback controls. Only download and share authorized recordings. First use downloads SHA-256 verified yt-dlp, Deno and FFmpeg from GitHub (about 180 MiB). Public recordings up to 30 minutes only. Live, private, login and protected streams are unsupported. Service changes may prevent import. You can also select your own H.264/AAC MP4 or MP3.
 
 PNG covers posters, rugs, flags, stickers and four frame types. Select meshes/printer/Name/Name.obj for a printer model. It includes a same-name MTL and the folder’s PNGs. The launcher skips models with missing material or texture files referenced by OBJ or MTL. Changing printer settings in `properties.cfg` no longer duplicates the model. External references, arbitrary files and online.txt are excluded. Clashing names receive distinct names. Limit 2048 files and 2 GiB total. Per file limits are 512 MiB MP4, 128 MiB MP3, 32 MiB PNG or OBJ, 1 MiB MTL.
@@ -79,18 +81,18 @@ When rejoining with a damaged guest cache, the launcher downloads a fresh copy i
 
 ### Missing files and playback
 
-- Enable **Custom Content** for both players. Accept the Multivoid picture request from a trusted host. The extra trust checkbox applies until the game process exits. Leave it clear to answer prompts manually.
+- Enable **Custom Content** on every PC. Accept the Multivoid picture request from a trusted host. The extra trust checkbox applies until the game process exits. Leave it clear to answer prompts manually.
 - The host keeps contributions in **SharedAssets** for future games. The launcher suggests a populated **Profile/Assets** or **%LOCALAPPDATA%/VotV/Assets**. Check the source before sharing. Previous guest caches are never proposed automatically.
 - If an MP4 appears in the list but will not play, check TV power. Open **Ctrl+F9 → TV → Choose file**, select your MP4 and choose **Yes** to make a copy with H.264 video up to 720p and AAC audio. First use downloads FFmpeg from GitHub (about 114 MiB). The original is preserved. Choose the **SC_TV_…** entry on the TV.
 - Close the device menu. The mod retries failed imports up to four total attempts and asks the game to repaint changed decor. Different files of the same name get separate entries. Pick the new entry on the intended poster, leave a neighbouring poster unchanged and compare both screens.
 
 ### Changing the guest model
 
-On the guest PC open **F1 → Appearance → Skins** and select a model. Try the built-in **kerfur_omega**. For an external skin, install the same trusted pack on both PCs under `Game/VotV/Content/Paks/LogicMods/multivoid/` inside the StoryCoop folder before starting the game. Restart and click **Refresh list**. A host missing the pack sees the default model. Sharing excludes .pak files. Printer OBJ files cannot serve as player skins.
+On the guest PC open **F1 → Appearance → Skins** and select a model. Try the built-in **kerfur_omega**. For an external skin, install the same trusted pack on each PC under `Game/VotV/Content/Paks/LogicMods/multivoid/` inside the StoryCoop folder before starting the game. Restart and click **Refresh list**. A host missing the pack sees the default model. Sharing excludes .pak files. Printer OBJ files cannot serve as player skins.
 
 ### Compare two game windows
 
-Open **TestCoop.exe**, select the tests, click **Run tests** and pick the original **VotV.exe**. Allow 18 GB and use a short ASCII path. Each test uses fresh profiles under LabData. The 13 tests on this screen use fresh worlds. Scroll down for the item scenarios.
+Open **TestCoop.exe**, select the tests, click **Run tests** and pick the original **VotV.exe**. Allow 18 GB and use a short ASCII path. Each test uses fresh profiles under LabData. The 31 tests on this screen use fresh worlds. Scroll down for the item scenarios.
 
 - Eight new checks cover a guest striking a can, breaking a held prop, a stack of three cans, a replacement at the same spot, a late spawn, extra trash on join, clearing a pile and releasing a crate. Breaking a wooden crate with a hammer or crowbar still needs a separate live test.
 
