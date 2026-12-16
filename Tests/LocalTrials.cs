@@ -150,12 +150,86 @@ namespace StoryCoop {
                 }
             }
         }
+        static void StringField(BinaryWriter w,string s){w.Write(s.Length+1);w.Write(Encoding.ASCII.GetBytes(s+"\0"));}
+        static byte[] WorldFile(){
+            using(var f=new MemoryStream())using(var w=new BinaryWriter(f)){
+                w.Write(0x53415647);w.Write(new byte[18]);StringField(w,"UE4");w.Write(0);w.Write(0);
+                StringField(w,"/Game/main/saveSlot.saveSlot_C");
+                StringField(w,"savedtime");StringField(w,"StructProperty");
+                w.Write(12);w.Write(0);StringField(w,"IntVector");w.Write(new byte[16]);w.Write((byte)0);
+                w.Write(17);w.Write(3);w.Write(19);StringField(w,"None");w.Write(0);return f.ToArray();
+            }
+        }
+        static void GroupCheck(string temp){
+            string root=Path.Combine(temp,"four");Check(!Directory.Exists(root),"group fixture");
+            var worlds=new Worlds(root);
+            Directory.CreateDirectory(worlds.Saves);
+            try{
+                File.WriteAllBytes(worlds.WorldFile("Pine"),WorldFile());
+                var host=new Session{Root=root,Nick="Pilot",Slot="Pine",Mode=Route.Continue,Seats=4};
+                Directory.CreateDirectory(host.Bin);
+                var env=host.Prepare().EnvironmentVariables;
+                Check(env["VOTVCOOP_NET_MAX_PLAYERS"]=="4"&&env["VOTVCOOP_NET_LOBBY_PASSWORD"]==host.Secret&&
+                    env["VOTVCOOP_NET_LOBBY_LOCKED"]=="1"&&env["VOTVCOOP_NET_TOPOLOGY"]=="lan","group host");
+                string code=new Invitation{Address="127.0.0.1",HostKey="gen:"+new string('a',64),Secret=host.Secret,HostRest=true,Content=true}.Encode();
+                string path=Path.Combine(worlds.Players,"s_Pine");Directory.CreateDirectory(path);
+                for(int i=1;i<=3;i++){
+                    var inv=Invitation.Decode(code);
+                    var guest=new Session{Root=Path.Combine(root,"Player"+i),Mode=Route.Join,Invite=inv,Nick="Guest"+i};
+                    var join=guest.Prepare().EnvironmentVariables;
+                    Check(inv.Content&&inv.HostRest&&join["VOTVCOOP_NET_JOIN_PASSWORD"]==host.Secret&&
+                          join["VOTVCOOP_NET_PEER"]=="127.0.0.1"&&join["VOTVCOOP_JOIN_AT_HOST"]=="0","one invitation");
+                    File.WriteAllText(Path.Combine(path,i.ToString("x32")+".json"),"synthetic profile "+i);
+                }
+                Action<string> note=delegate(string body){
+                    File.AppendAllText(host.Log,"[09:12:34] [INFO ] "+body+"\n",new UTF8Encoding(false));host.ReadLog();
+                };
+                note("net: session started role=host topology=lan");
+                note("player_limit: this server seats 4 player(s) (net.max_players)");
+                note("rig: READY hosting");
+                foreach(int i in new[]{3,1,2,2}){
+                    note("net: peer slot "+i+" CONNECTED (host, h=0x00)");
+                    note("player_inventory: sent slot "+i+" guid="+i.ToString("x32")+" its per-player inventory (200-byte blob)");
+                    note("rig: READY peer-world-ready slot="+i);
+                }
+                Check(host.Peers==3&&host.Connected&&host.EffectiveSeats==4&&!host.CanAdjustDuoPose,"three independent peers");
+                note("puppet_seat: slot 1 seated on ATV (attached)");
+                note("puppet_seat: slot 2 seated on chair:8 (attached)");
+                note("net: peer slot 2 closed (oldState=1 end=2)");
+                note("net: peer slot 2 closed (oldState=1 end=2)");
+                note("chat: rig: READY peer-world-ready slot=2");
+                note("rig: READY peer-world-ready slot=0");note("rig: READY peer-world-ready slot=21");
+                Check(host.Peers==2&&host.Connected&&host.Ride.Admitted&&host.Ride.PeerSeated&&!host.Ride.Expired,"independent disconnect");
+                note("puppet_seat: slot 1 released (detached)");
+                Check(!host.Ride.PeerSeated,"independent release");
+                note("net: peer slot 2 CONNECTED (host, h=0x02)");
+                note("rig: READY peer-world-ready slot=2");
+                note("player_inventory: the host's world was saved to 's_Pine' -- 3 changed profile(s) cut to disk");
+                Check(host.Peers==3&&host.SaveCount==1&&host.Positions.SavedPoint==null,"rejoin and safe save");
+                worlds.Checkpoint("Pine");
+                string restored=worlds.Import(worlds.Archive().Single().FilePath);
+                Check(restored=="Pine_2","restore separate world");
+                for(int i=1;i<=3;i++)Check(File.ReadAllText(Path.Combine(worlds.Players,"s_"+restored,i.ToString("x32")+".json"))=="synthetic profile "+i,"restore group profiles");
+                note("player_limit: this server seats 2 player(s) (net.max_players)");
+                Check(host.EffectiveSeats==2&&!host.CanAdjustDuoPose&&host.Peers==3,"lower limit must not remove peers");
+                note("net: session ended");
+                Check(!host.Connected&&!host.Ride.Admitted&&host.Peers==0,"disconnect cleanup");
+                var duo=new Session{Root=root,Mode=Route.Continue,Nick="Duo",Slot="Pine"};
+                Check(duo.Prepare().EnvironmentVariables["VOTVCOOP_NET_MAX_PLAYERS"]=="2"&&duo.CanAdjustDuoPose,"duo retained");
+                duo.Seats=3;bool refused=false;
+                try{duo.Prepare();}catch(InvalidDataException){refused=true;}
+                Check(refused,"unsupported token would silently fall back to two");
+                Console.WriteLine("OK / four seats, one private code, three guest profiles, rejoin, save and restore, duo retained");
+            }finally{
+                if(Path.GetDirectoryName(Path.GetFullPath(root))==Path.GetFullPath(temp))Directory.Delete(root,true);
+            }
+        }
         static void Offline(){
             var root=Path.Combine(Path.GetTempPath(),"sc-test-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             try{
                 MediaCheck.Run(root);LocaleCheck.Validate();GuestFix.TestPose();InstallCheck.Run(root);
-                Launcher.LanguageSmokeTest(root);
+                Launcher.LanguageSmokeTest(root);GroupCheck(root);
                 for(L.Index=0;L.Index<3;L.Index++)AtvCheck.SelfTest(root);
                 L.Index=1;
                 const string head="[12:00:00] [INFO ] ";

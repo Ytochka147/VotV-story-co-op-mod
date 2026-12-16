@@ -107,33 +107,43 @@ local function releaseDrops(state)
     end
 end
 local function observe(state)
-    local own,peer=nil,nil
-    -- Do not retain UE objects across frames, travel, disconnects or garbage collection.
+    local own,remote=nil,{}
+    -- Keep actor references for this frame only. Avoid touching incomplete
+    -- worlds with more than one local pawn during a level transition.
     for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
-        if live(p) and not p.bHidden then
+        if live(p) then
             if p:IsLocallyControlled() then
                 if own then return end
                 own=p
-            else
-                if peer then return end
-                peer=p
+            elseif not p.bHidden then
+                remote[#remote+1]=p
             end
-        elseif live(p) and p:IsLocallyControlled() then
-            if own then return end
-            own=p
         end
     end
-    if own and peer then
+    local previous,current=state.seats or {},{}
+    if own and #remote>0 then
         pcall(protectDrop,own,state)
-        local parent=peer:GetAttachParentActor()
-        if live(parent) and isSeat(class(parent)) then
-            keepSeated(peer,parent,state)
-            return
+        for _,peer in ipairs(remote) do
+            -- A passenger and a seated guest may be present simultaneously.
+            -- One disappearing actor must not interrupt another chair.
+            pcall(function()
+                local id=peer:GetAddress()
+                if not id or current[id] then return end
+                local parent=peer:GetAttachParentActor()
+                if live(parent) and isSeat(class(parent)) then
+                    local sample=previous[id] or {}
+                    keepSeated(peer,parent,sample)
+                    current[id]=sample
+                end
+            end)
         end
     end
-    -- Detachment and restoring collision are native responsibilities.
-    if state.id then emit("Seat","released") end
-    state.id=nil
+    -- The game restores collision only after the actual detachment.
+    for id in pairs(previous) do
+        if not current[id] then emit("Seat","released") end
+    end
+    state.seats=current
+    state.anySeated=next(current)~=nil
 end
 
 local watchPictures
@@ -143,7 +153,7 @@ local function refreshContent(state)
     if not io or not io.open then return end
     state.refreshIn=(state.refreshIn or 0)-1
     if state.refreshIn>0 then return end
-    state.refreshIn=(state.id or state.nFlying>0) and 6 or 2
+    state.refreshIn=(state.anySeated or state.nFlying>0) and 6 or 2
     local f=io.open("StoryCoop.media","rb")
     if not f then return end
     local stamp=f:read(33)
@@ -212,7 +222,7 @@ local function start()
         pcall(refreshContent,state)
         local ok=pcall(observe,state)
         if not ok and not state.warned then state.warned=true;emit("Seat","read unavailable") end
-        ExecuteWithDelay((state.id or state.nFlying>0) and 250 or 850,function()
+        ExecuteWithDelay((state.anySeated or state.nFlying>0) and 250 or 850,function()
             if generation==epoch then ExecuteInGameThread(step) end
         end)
     end

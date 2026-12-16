@@ -15,6 +15,9 @@ namespace StoryCoop {
                 L.Save(root,i);L.Index=(i+1)%3;L.Read(root);
                 if(L.Index!=i)throw new InvalidDataException("language.txt");
                 using(var first=new Launcher(root)){
+                    if(first.HostSeats!=4||first.capacity.Items.Count!=2||first.capacity.Text!=L.T("4 игрока"))
+                        throw new InvalidDataException("four seats by default");
+                    first.capacity.SelectedIndex=0;
                     titles.Add(first.tabs[0].Text);
                     first.Switch(1);first.nick.Text="Pilot";first.joinCode.Text="sample";
                     first.hostRest.Checked=false;first.voice.Checked=true;first.windowed.Checked=true;
@@ -23,7 +26,7 @@ namespace StoryCoop {
                     L.Index=i;L.Read(root);
                     using(var next=new Launcher(root)){
                         first.RestoreInputs(next);
-                        if(next.tab!=1||next.nick.Text!="Pilot"||next.joinCode.Text!="sample"||next.hostRest.Checked||
+                        if(next.HostSeats!=2||next.capacity.Text!=L.T("2 игрока")||next.tab!=1||next.nick.Text!="Pilot"||next.joinCode.Text!="sample"||next.hostRest.Checked||
                             !next.voice.Checked||!next.windowed.Checked||next.tabs[0].Text==first.tabs[0].Text||
                             next.language.SelectedIndex!=(i+1)%3||next.go.Text!=L.T("Подключиться"))
                             throw new InvalidDataException("language / launcher state");
@@ -31,6 +34,17 @@ namespace StoryCoop {
                 }
             }
             if(titles.Count!=3)throw new InvalidDataException("tabs");
+            string prefs=Path.Combine(root,"preferences.txt");
+            if(File.Exists(prefs))throw new InvalidDataException("expected private scratch directory");
+            try{
+                foreach(string limit in new[]{"","2","4","16"}){
+                    File.WriteAllLines(prefs,new[]{"Pilot","127.0.0.1","off","","windowed",limit});
+                    using(var launch=new Launcher(root)){
+                        if(launch.HostSeats!=(limit=="2"?2:4)||!launch.windowed.Checked)throw new InvalidDataException("capacity preference");
+                        launch.SetBusy(true);if(launch.capacity.Enabled)throw new InvalidDataException("limit changed during game");
+                    }
+                }
+            }finally{File.Delete(prefs);}
             File.Delete(Path.Combine(root,"language.txt"));
             Console.WriteLine("OK / launcher language switch, preferences and inputs");
         }

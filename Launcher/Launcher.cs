@@ -16,7 +16,8 @@ namespace StoryCoop {
         readonly Worlds worlds;
         readonly Timer timer=new Timer();
         readonly TextBox nick=new TextBox(),joinCode=new TextBox(),slot=new TextBox();
-        readonly ComboBox language=new ComboBox();
+        readonly ComboBox language=new ComboBox(),capacity=new ComboBox();
+        int HostSeats {get{return capacity.SelectedIndex==0?2:4;}}
         internal Action<Launcher> RestoreInputs;
         readonly ComboBox select=new ComboBox(),network=new ComboBox();
         readonly CheckBox voice=new CheckBox(),windowed=new CheckBox();
@@ -64,7 +65,7 @@ namespace StoryCoop {
             MaximizeBox=false;AutoScaleMode=AutoScaleMode.None;BackColor=Ink;ForeColor=Chalk;
             ClientSize=new Size(734,602);Font=Face(10,false);
             TextAt(this,"VOICES OF THE VOID    /    0.9.0n",26,13,390,21,9,Green,true);
-            TextAt(this,L.T("Сюжет вдвоём  ·  ATV"),24,32,418,45,22,Chalk,true);
+            TextAt(this,L.T("Сюжетный кооператив"),24,32,494,45,21,Chalk,true);
             TextAt(this,"STORYCOOP ATV   1.4.2    /    bg447",386,12,322,25,9,Muted,true).TextAlign=ContentAlignment.MiddleRight;
             Pick(this,language,531,44,177,"Язык / Language / Мова");
             language.Items.AddRange(L.Names);
@@ -76,9 +77,9 @@ namespace StoryCoop {
                 var name=nick.Text;var code=joinCode.Text;var address=network.Text;
                 var world=select.SelectedIndex==0?null:(string)select.SelectedItem;
                 bool mic=voice.Checked,small=windowed.Checked,rest=hostRest.Checked;
-                int page=tab;string source=srcPath;
+                int page=tab,limit=capacity.SelectedIndex;string source=srcPath;
                 RestoreInputs=delegate(Launcher view){
-                    view.nick.Text=name;view.joinCode.Text=code;view.network.Text=address;
+                    view.capacity.SelectedIndex=limit;view.nick.Text=name;view.joinCode.Text=code;view.network.Text=address;
                     view.voice.Checked=mic;view.windowed.Checked=small;view.hostRest.Checked=rest;view.srcPath=source;
                     if(world==null)view.select.SelectedIndex=0;
                     else if(view.select.Items.Contains(world))view.select.SelectedItem=world;
@@ -115,11 +116,14 @@ namespace StoryCoop {
             hostRest.Text=L.T("Предметы по хосту  ·  тест");
             hostRest.Checked=true;hostRest.ForeColor=Green;hostRest.Font=Face(9.5f,true);
             Put(host,hostRest,18,142,303,32);
-            TextAt(host,L.T("F5 сохраняет мир. Код после загрузки."),349,144,318,29,9,Muted);
+            TextAt(host,L.T("Мест с хостом"),349,142,156,32,10,Chalk,true);
+            Pick(host,capacity,509,146,154,L.T("Мест с хостом"));
+            capacity.Items.AddRange(new[]{L.T("2 игрока"),L.T("4 игрока")});
+            capacity.SelectedIndex=1;
             TextAt(guest,L.T("Код приглашения"),16,13,630,25,11,Chalk,true);
             Input(guest,joinCode,18,49,645,L.T("Код VOTVBG447H или VOTVBG447"),150);
             joinCode.UseSystemPasswordChar=true;
-            TextAt(guest,L.T("Вставь код целиком с помощью Ctrl + V. Оба игрока должны быть в одной локальной или виртуальной сети. При новом запуске хост выдаёт новый код."),16,84,648,82,10,Muted);
+            TextAt(guest,L.T("Вставь код целиком через Ctrl + V. Все игроки должны быть в одной сети LAN или VPN. Хост и до трёх гостей используют один код на партию."),16,84,648,82,10,Muted);
             TextAt(menu,L.T("Обычный запуск с установленными модами"),16,12,651,36,13,Chalk,true);
             TextAt(menu,L.T("Для ручной настройки открой Multiplayer в главном меню VotV. Здесь действуют параметры самого Multivoid, включая видимость лобби.\r\n\r\nДля закрытой партии по коду выбери одну из первых двух вкладок."),16,53,648,113,10,Muted);
             ActionAt(this,go,L.T("Создать мир"),26,412,396,47,StartGame);Style(go,Green,Ink);
@@ -171,7 +175,7 @@ namespace StoryCoop {
             for(int j=0;j<3;j++)Style(tabs[j],i==j?Green:Field,i==j?Ink:Chalk);
             host.Visible=i==0;guest.Visible=i==1;menu.Visible=i==2;
             SlotState();Footer();UpdateAtvPanel();
-            Notify(L.T("Готово к запуску"),i==0?L.T("Выбери адрес, доступный другу. Код содержит пароль и действует до конца сеанса."):i==1?L.T("Подключайся только к знакомому хосту. Мир загрузится с его компьютера."):L.T("Сохранения кооператива хранятся отдельно от одиночной игры."),false);
+            Notify(L.T("Готово к запуску"),i==0?L.T("Выбери размер группы и общий адрес LAN или VPN. Один код подходит всем гостям до закрытия мира."):i==1?L.T("Подключайся только к знакомому хосту. Мир загрузится с его компьютера."):L.T("Сохранения кооператива хранятся отдельно от одиночной игры."),false);
         }
         void Notify(string msg,string hint,bool alert) {
             state.ForeColor=alert?Gold:Green;state.Text=msg;note.Text=hint;
@@ -194,6 +198,7 @@ namespace StoryCoop {
             if(v.Length>=3)voice.Checked=v[2]=="on";
             if(v.Length>=4 && File.Exists(Path.Combine(v[3],"VotV.exe")))srcPath=v[3];
             if(v.Length>=5)windowed.Checked=v[4]=="windowed";
+            if(v.Length>=6&&v[5]=="2")capacity.SelectedIndex=0;
         }
         void ChooseSource(){
             if(setup.Installed){

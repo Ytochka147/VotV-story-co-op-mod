@@ -11,7 +11,7 @@ namespace StoryCoop {
         void SetBusy(bool value) {
             busy=value;
             foreach(var b in tabs)b.Enabled=!value;
-            foreach(Control c in new Control[]{go,import,restore,browse,select,slot,nick,voice,windowed,joinCode,hostRest,language})c.Enabled=!value;
+            foreach(Control c in new Control[]{go,import,restore,browse,select,slot,nick,voice,windowed,joinCode,hostRest,language,capacity})c.Enabled=!value;
             if(!value){copy.Enabled=false;SlotState();Footer();}
             else go.Text=L.T("Подготовка…");
         }
@@ -28,11 +28,11 @@ namespace StoryCoop {
             try{
                 if(Running())throw new IOException(L.T("Эта копия VotV уже запущена."));
                 if(!setup.Installed && srcPath.Length==0){ChooseSource();if(srcPath.Length==0)return;}
-                session=new Session{Root=setup.Root,HostRest=hostRest.Checked,Nick=nick.Text.Trim(),Voice=voice.Checked,Windowed=windowed.Checked,
+                session=new Session{Root=setup.Root,Seats=tab==0?HostSeats:2,HostRest=hostRest.Checked,Nick=nick.Text.Trim(),Voice=voice.Checked,Windowed=windowed.Checked,
                     Mode=tab==0?(select.SelectedIndex==0?Route.New:Route.Continue):tab==1?Route.Join:Route.Menu};
                 if(session.Mode==Route.New && !CreateThroughGame()){session=null;return;}
                 if(session.IsHost) {
-                    if(!Invitation.ValidAddress(network.Text.Trim()))throw new Exception(L.T("Выбери IPv4 компьютера, по которому к тебе подключится друг."));
+                    if(!Invitation.ValidAddress(network.Text.Trim()))throw new Exception(L.T("Выбери IPv4 своего компьютера в общей сети."));
                     session.Slot=select.SelectedIndex==0?slot.Text.Trim():(string)select.SelectedItem;
                 }
                 if(tab==1)session.Invite=Invitation.Decode(joinCode.Text);
@@ -40,7 +40,7 @@ namespace StoryCoop {
                 SetBusy(true);
                 Notify(L.T("Подготовка игры"),L.T("Первое копирование может занять несколько минут."),false);
                 var progress=new Progress<string>(text=>{if(busy && game==null)state.Text=text;});
-                string[] prefs={session.Nick,network.Text.Trim(),session.Voice?"on":"off",srcPath,session.Windowed?"windowed":"default"};
+                string[] prefs={session.Nick,network.Text.Trim(),session.Voice?"on":"off",srcPath,session.Windowed?"windowed":"default",HostSeats.ToString()};
                 await Task.Run(delegate{
                     setup.Prepare(srcPath,((IProgress<string>)progress).Report);
                     Catalog.SeedNew(worlds.Saves);
@@ -76,7 +76,7 @@ namespace StoryCoop {
                 if(!CanCopyAtv())return;
                 var code=new Invitation{HostRest=session.HostRest,Content=session.Share!=null,Address=network.Text.Trim(),HostKey=session.HostKey,Secret=session.Secret}.Encode();
                 Clipboard.SetText(code);
-                Notify(L.T("Код скопирован"),L.T("Отправь его другу лично. В коде есть адрес и пароль этой партии."),false);
+                Notify(L.T("Код скопирован"),L.T("Отправь этот код каждому гостю лично. В нём есть адрес и пароль партии."),false);
                 copied=DateTime.UtcNow;
             }catch(Exception e){Notify(L.T("Не удалось скопировать код"),e.Message,true);}
         }
@@ -94,7 +94,7 @@ namespace StoryCoop {
             try{
                 string slotName=session.Slot;
                 var day=await Task.Run(()=>{
-                    pendingFix=session.Ride.SeatedAtSave ? null : GuestFix.Prepare(worlds,slotName,session.Positions);
+                    pendingFix=!session.CanAdjustDuoPose || session.Ride.SeatedAtSave ? null : GuestFix.Prepare(worlds,slotName,session.Positions);
                     return worlds.Checkpoint(slotName,pendingFix);
                 });
                 saveHandled=savePending;lastSave=day.TimeLabel;saveWarning=null;
@@ -125,7 +125,7 @@ namespace StoryCoop {
                     string backup=null;
                     try{session.ReadLog();session.ReadIcons();}catch(IOException){}catch(UnauthorizedAccessException){}
                     await RecordDay(true);
-                    if(session.IsHost && pendingFix!=null){
+                    if(session.CanAdjustDuoPose && pendingFix!=null){
                         try{await Task.Run(()=>pendingFix.Apply(worlds.Saves,worlds.Players,worlds.Backups));}
                         catch(Exception e){saveWarning=L.T("Проверь позицию гостя. ")+e.Message;}
                     }
@@ -157,14 +157,19 @@ namespace StoryCoop {
                     if(creatingStory)Notify(L.T("Новый сюжетный мир"),L.T("После сохранения закрой игру. Затем выбери свой мир и нажми «Продолжить сюжет»."),false);
                     else Notify(L.T("Запуск через меню игры"),session.CatalogLoading?wait:L.T("Для настройки сетевой партии открой Multiplayer."),false);
                 }else if(session.Ready) {
-                    string status=session.IsHost?(session.Connected?L.T("Друг вошёл в мир"):L.T("Мир открыт для друга")):L.T("Подключено к хосту");
-                    string help=session.IsHost?(session.Connected?L.T("Сохраняй мир по F5 перед выходом."):session.HostRest?L.T("Предметы по хосту включены. Отправь другу код VOTVBG447H."):L.T("Скопируй код и передай его другу лично.")):session.Parked?L.T("Предметы по хосту включены. Хост сохраняет мир и твой инвентарь."):L.T("Обычная физика bg447. Хост сохраняет мир и твой инвентарь.");
-                    if(session.IsHost && network.Text.Trim().StartsWith("127."))help=L.T("Адрес 127.x работает только на этом ПК. Для друга выбери свой IPv4 в LAN или VPN.");
+                    string status=session.IsHost?String.Format(L.T("В мире  {0} / {1}"),session.Peers+1,session.EffectiveSeats):L.T("Подключено к хосту");
+                    string help=session.IsHost?(session.Peers+1>=session.EffectiveSeats?
+                        L.T("Все места заняты. Перед выходом сохрани мир по F5."):
+                        L.T("Код один для всех гостей. Передай его лично каждому. F5 сохраняет мир и профили игроков.")):
+                        session.Parked?L.T("Предметы по хосту включены. Хост сохраняет мир и твой инвентарь."):L.T("Обычная физика bg447. Хост сохраняет мир и твой инвентарь.");
+                    if(session.IsHost && network.Text.Trim().StartsWith("127."))help=L.T("Адрес 127.x работает только на этом ПК. Для других игроков выбери свой IPv4 в LAN или VPN.");
                     if(lastSave!=null && session.Connected)help=pendingFix==null?
                         L.T("Мир сохранён. Первая копия за игровой день доступна через «Из копии»."):
                         L.T("Мир сохранён. Уточнённая позиция гостя применится после выхода хоста.");
                     if(session.CatalogReady)status+=L.T("   ·   Значки готовы");
-                    Notify(status,saveWarning??(session.CatalogLoading?wait:help),saveWarning!=null);
+                    bool changed=session.IsHost&&session.EffectiveSeats!=session.Seats;
+                    if(changed)help=L.T("Лимит мест в игре изменился. Проверь настройки хоста в Multivoid.");
+                    Notify(status,saveWarning??(session.CatalogLoading?wait:help),saveWarning!=null||changed);
                 }else if((DateTime.UtcNow-launched).TotalMinutes>2.5) {
                     Notify(L.T("Ожидание затянулось"),L.T("Проверь окно игры, версию 0.9.0n, адрес сети и доступность порта 47621 UDP."),true);
                 }else Notify(session.IsHost?L.T("Загрузка сюжетного мира…"):session.Ride.Admitted?L.T("Получение мира хоста…"):L.T("Подключение к хосту…"),

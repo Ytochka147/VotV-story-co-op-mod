@@ -58,7 +58,13 @@ namespace StoryCoop {
         public Route Mode;
         public Invitation Invite;
         public bool Voice=false,Windowed=false;
+        // bg447 accepts 2 or 4 here. Three players share a four-seat session.
         public int Seats=2;
+        internal int EffectiveSeats {get{return Ride.ServerSeats>0?Ride.ServerSeats:Seats;}}
+        internal int Peers {get{return Ride.InWorld;}}
+        // The extra F5 position sample is anonymous. A group must always use
+        // Multivoid's own GUID-keyed profiles, even after guests disconnect.
+        internal bool CanAdjustDuoPose {get{return IsHost&&Seats==2&&EffectiveSeats==2&&!Ride.OtherSlotSeen;}}
         public bool HostRest=true;
         // Native log acknowledgements never supply an actor reference or a command.
         // A visible mesh alone is not proof of a server binding.
@@ -115,7 +121,8 @@ namespace StoryCoop {
             if(Windowed)start.Arguments+=" -windowed -ResX=960 -ResY=540 -ForceRes";
             foreach(var k in start.EnvironmentVariables.Keys.Cast<string>().Where(k=>k.StartsWith("VOTVCOOP_",StringComparison.OrdinalIgnoreCase)).ToArray()) start.EnvironmentVariables.Remove(k);
             Action<string,string> set=(k,v)=>start.EnvironmentVariables["VOTVCOOP_"+k]=v;
-            set("NET_NICK",Nick);set("NET_MAX_PLAYERS",Seats.ToString());
+            if(Seats!=2&&Seats!=4)throw new InvalidDataException(L.T("Выбери 2 или 4 места с учётом хоста."));
+            set("NET_NICK",Nick);set("NET_MAX_PLAYERS",Seats==4?"4":"2");
             set("VOICE_ENABLED",Voice?"1":"0");set("VOICE_MODE","ptt");set("UI_LANGUAGE",L.Tag);
             set("NET_ALLOW_OTHER_BUILDS","0");set("NET_ALLOW_PLAYER_CHEATS","0");set("WORLD_SLEEP_SPEEDUP","everyone");
             start.EnvironmentVariables.Remove("SHIMLOADER_MOD_DIR");
@@ -181,20 +188,20 @@ namespace StoryCoop {
                     }
                     if((IsHost||Mode==Route.Join&&Invite!=null)&&lines[i].Contains("[StoryDecor]"))
                         Decoration.Take(lines[i],Root,IsHost,IsHost?Secret:Invite.Secret);
-                    if(IsHost && Seats==2 && lines[i].Contains("[StoryPosition]")) Positions.ObserveLocal(lines[i]);
+                    if(CanAdjustDuoPose && lines[i].Contains("[StoryPosition]")) Positions.ObserveLocal(lines[i]);
                     if(lines[i].Contains("[StoryIcons] waiting")){CatalogLoading=true;CatalogReady=false;}
                     if(lines[i].Contains("[StoryIcons] catalog ready")){CatalogReady=true;CatalogLoading=false;}
                 }
             }
         }
         public bool Listening, Ready, Connected, Began, Disconnected, Failed, Saved;
-        public int Peers,SaveCount;
+        public int SaveCount;
         public string LastError="";
         public void ReadLog() {
             if(!File.Exists(Log))return;
             string block;
             using(var f=new FileStream(Log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)) {
-                if(f.Length<offset){offset=0;remainder="";}
+                if(f.Length<offset){offset=0;remainder="";Ride.ResetPeers();if(IsHost)Connected=false;}
                 f.Position=offset;
                 var b=new byte[Math.Min(2097152L,f.Length-offset)];
                 int n=f.Read(b,0,b.Length);
@@ -230,16 +237,16 @@ namespace StoryCoop {
                 if(line.Contains("net: session started role=")){Began=true;Disconnected=false;Failed=false;}
                 if(line.Contains("rig: READY hosting"))Ready=true;
                 if(line.Contains("rig: READY joined")){Ready=true;Connected=true;}
-                if(line.Contains("rig: READY peer-world-ready slot=")){Peers++;Connected=true;}
-                if(line.Contains("net: peer slot ") && line.Contains(" closed ")){Peers=Math.Max(0,Peers-1);Connected=Peers>0;}
+                if(IsHost)Connected=Peers>0;
+                else if(msg.StartsWith("net: peer slot 0 closed ",StringComparison.Ordinal))Connected=false;
                 bool recorded=line.Contains("player_inventory: the host's world was saved to 's_"+Slot+"'");
-                if(IsHost && Seats==2)Positions.Observe(line,recorded);
+                if(CanAdjustDuoPose)Positions.Observe(line,recorded);
                 if(recorded){
                     Ride.SeatedAtSave=Ride.PeerSeated || Ride.Passenger;
                     Saved=true;SaveCount++;
                 }
                 if(line.Contains("net: session ended") || line.Contains("coop state torn down")){
-                    Disconnected=true;Ready=false;Listening=false;Connected=false;Peers=0;
+                    Disconnected=true;Ready=false;Listening=false;Connected=false;Ride.ResetPeers();
                 }
                 if(line.Contains(" -- START FAILED") || line.Contains("net: refusing to start") || line.Contains("host listen failed") || line.Contains("Listen socket creation failed") || line.Contains("host-with-save FAILED") || line.Contains("host identity MISMATCH")){
                     Failed=true;LastError=L.T("Подключение не удалось. Проверь код и совместимость версий.");

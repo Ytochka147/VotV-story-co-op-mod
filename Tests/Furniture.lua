@@ -58,7 +58,20 @@ assert(table.concat(lines):find("samples=8 pose=1 collision=0 drift_mm=5",1,true
 guest.parent=nil;guest.collides=true;guest.Mesh.anim.isOnAtv=false;guest.mesh_playerVisible.anim.isOnAtv=false
 tick();assert(guest.collides and not guest.Mesh.anim.isOnAtv and lines[#lines]:find("released"))
 guest.parent=object("prop_atv_C");tick();assert(guest.collides and not guest.Mesh.anim.isOnAtv)
-guest.parent=sofa;actors.mainPlayer_C={me,guest,pawn()};tick();assert(guest.collides)
+local second,third=pawn(),pawn()
+guest.parent=sofa;second.parent=object("prop_sitChair_C");third.parent=object("prop_atv_C")
+actors.mainPlayer_C={second,me,third,guest};tick()
+assert(not guest.collides and not second.collides and third.collides and me.collides)
+assert(guest.Mesh.anim.isOnAtv and second.Mesh.anim.isOnAtv and not third.Mesh.anim.isOnAtv)
+third.parent=sofa;second.collides=true;second.Mesh.anim.isOnAtv=false
+actors.mainPlayer_C={third,me,guest,second};tick()
+assert(not guest.collides and not second.collides and not third.collides and second.Mesh.anim.isOnAtv)
+second.dead=true;guest.parent=nil;guest.collides=true;guest.Mesh.anim.isOnAtv=false
+third.Mesh.anim.isOnAtv=false;third.collides=true;tick()
+assert(guest.collides and not guest.Mesh.anim.isOnAtv and not third.collides and third.Mesh.anim.isOnAtv)
+guest.parent=sofa;guest.collides=true;third.localPlayer=true;tick()
+assert(guest.collides and me.collides)
+echo("OK / four players, three seats, independent release, ATV excluded and reordered peers")
 actors.mainPlayer_C={guest};tick();assert(guest.collides)
 actors.mainPlayer_C={me,guest};guest.bHidden=true;tick();assert(guest.collides)
 guest.bHidden=false;guest.parent=object("prop_sitChair_C");me.bHidden=true

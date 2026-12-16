@@ -12,20 +12,67 @@ using System.Threading.Tasks;
 
 namespace StoryCoop {
     internal sealed class AtvSession {
-        public bool Passenger, Expired, Admitted, PeerSeated, SeatedAtSave;
+        public bool Passenger, Expired, SeatedAtSave;
+        readonly HashSet<int> admitted=new HashSet<int>(),seated=new HashSet<int>(),ready=new HashSet<int>();
+        public bool Admitted {get{return admitted.Count!=0;}}
+        public bool PeerSeated {get{return seated.Count!=0;}}
+        internal int InWorld {get{return ready.Count;}}
+        internal bool OtherSlotSeen {get;private set;}
+        internal int ServerSeats {get;private set;}
+        static readonly Regex LimitLine=new Regex(@"^player_limit: this server seats (2|4|8|16) player\(s\) \(net\.max_players\)\s*$");
+        static readonly Regex PeerLine=new Regex(@"^net: peer slot ([0-9]|1[0-5]) (CONNECTED|closed) \(");
+        static readonly Regex SeatedLine=new Regex(@"^puppet_seat: slot ([1-9]|1[0-5]) (seated on |released\b)");
+        static readonly Regex ReadyLine=new Regex(@"^rig: READY peer-world-ready slot=([1-9]|1[0-5])(?:\s|$)");
+        internal void ResetPeers(){
+            admitted.Clear();seated.Clear();ready.Clear();Passenger=false;Hint="";
+        }
+        // Slot numbers may be reused. A duplicate ready message cannot reserve a
+        // second seat, and one disconnect must not remove the other guests.
+        void ObservePeers(string body){
+            Match m;
+            if(body.StartsWith("player_limit: ",StringComparison.Ordinal)){
+                m=LimitLine.Match(body);
+                if(m.Success)ServerSeats=int.Parse(m.Groups[1].Value);
+                return;
+            }
+            if(body.StartsWith("rig: READY peer-world-ready ",StringComparison.Ordinal)){
+                m=ReadyLine.Match(body);
+                if(m.Success){
+                    int slot=int.Parse(m.Groups[1].Value);
+                    admitted.Add(slot);ready.Add(slot);OtherSlotSeen|=slot>1;Error="";
+                }
+                return;
+            }
+            if(body.StartsWith("puppet_seat: ",StringComparison.Ordinal)){
+                m=SeatedLine.Match(body);
+                if(m.Success){
+                    int slot=int.Parse(m.Groups[1].Value);
+                    if(m.Groups[2].Value=="released")seated.Remove(slot);
+                    else seated.Add(slot);
+                }
+                return;
+            }
+            if(!body.StartsWith("net: peer slot ",StringComparison.Ordinal))return;
+            m=PeerLine.Match(body);if(!m.Success)return;
+            int id=int.Parse(m.Groups[1].Value);
+            if(m.Groups[2].Value=="CONNECTED"){
+                admitted.Add(id);OtherSlotSeen|=id>1;Error="";
+            }else{
+                admitted.Remove(id);seated.Remove(id);ready.Remove(id);
+                var reason=Regex.Match(body,@"\[(MV-[A-Z]\d{2,3})\]");
+                Error=reason.Success?reason.Groups[1].Value:"";
+            }
+        }
         bool Started;
         public string Hint="";
         public string Error="";
         public void Observe(string line) {
             if(line.Length<20 || line[0]!='[' || line[9]!=']' || line[11]!='[' || line[17]!=']')return;
-            if(line.IndexOf("net: session started role=",19,StringComparison.Ordinal)==19)Started=true;
-            if(line[19]=='p'){
-                if(line.IndexOf("puppet_seat: slot 1 seated on ",19,StringComparison.Ordinal)==19)PeerSeated=true;
-                if(line.IndexOf("puppet_seat: slot 1 released",19,StringComparison.Ordinal)==19)PeerSeated=false;
-                return;
-            }
+            if(line.IndexOf("net: session started role=",19,StringComparison.Ordinal)==19){Started=true;ResetPeers();}
+            if(line[19]=='p'||line[19]=='r'||line[19]=='n')ObservePeers(line.Substring(19));
+            if(line.IndexOf("net: all peers gone",19,StringComparison.Ordinal)==19)ResetPeers();
             if(line.IndexOf("coop state torn down",19,StringComparison.Ordinal)==19 && Admitted){
-                Expired=true;Admitted=false;Passenger=false;PeerSeated=false;Hint="";
+                Expired=true;ResetPeers();
             }
             if(line[19]!='a' && line[19]!='n' && line[19]!='h' && line[19]!='c')return;
             if(line.IndexOf("atv_passenger: ",19,StringComparison.Ordinal)==19) {
@@ -41,20 +88,12 @@ namespace StoryCoop {
                 }
                 return;
             }
-            if(line.IndexOf("net: peer slot ",19,StringComparison.Ordinal)==19){
-                if(line.Contains(" CONNECTED (")){Admitted=true;Error="";}
-                if(line.Contains(" closed ")){
-                    var m=Regex.Match(line,@"\[(MV-[A-Z]\d{2,3})\]");
-                    Error=m.Success?m.Groups[1].Value:"";
-                    Admitted=false;PeerSeated=false;
-                }
-            }
             if(line.IndexOf("net: session stopped",19,StringComparison.Ordinal)==19 ||
                line.IndexOf("net: session ended",19,StringComparison.Ordinal)==19 ||
                Started && (line.IndexOf("host_session_settings: HOST accepted",19,StringComparison.Ordinal)==19 ||
                line.IndexOf("config: SET net.lobby_password=",19,StringComparison.Ordinal)==19 ||
                line.IndexOf("config: SET net.lobby_locked=",19,StringComparison.Ordinal)==19)){
-                Expired=true;Admitted=false;Passenger=false;PeerSeated=false;Hint="";
+                Expired=true;ResetPeers();
             }
         }
         public static string Clean(string text){
