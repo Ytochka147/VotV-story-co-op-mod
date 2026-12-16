@@ -82,13 +82,31 @@ namespace StoryCoop {
             string control="1: the host's own crowbar broke its target (4 strikes ran)";
             string host="2: the client's crowbar broke the target on the host (client says: gone after 3 strikes)";
             string guest="2: the client's crowbar broke its copy of the target (3 strikes ran)";
+            const string health="health=50.0 unbreakable=0 resistance=1.00";
+            foreach(string k in new[]{"ok","still","missing","zero","wrong","guest","chat","noTool","noBefore","unstable"}){
+                var obs=new Verdict(test);
+                obs.Take(1,head+pass+"1: the target class is loaded: "+(k=="wrong"?"prop_snack_beer_C":test.CrateClass));
+                if(k!="noTool")obs.Take(1,head+pass+"1: the host holds a crowbar");
+                if(k!="noBefore")obs.Take(1,head+"crowbar: before first strike "+health);
+                obs.Take(1,head+"crowbar: aim 1 sight=target range_cm=137");
+                obs.Take(1,head+"crowbar: aim 2 sight=blocked range_cm=136");
+                Check(obs.HostStriking==(k!="wrong"&&k!="noTool"&&k!="noBefore"),"host photo prerequisites");
+                if(k!="missing")obs.Take(k=="guest"?2:1,head+(k=="chat"?"chat: ":"")+"crowbar: host control end "+(k=="still"?health:"gone"));
+                obs.Take(1,head+(k=="still"||k=="unstable"?"crowbar: FAIL ":pass)+(k=="zero"?control.Replace("(4 ","(0 "):control));
+                string expected=k=="ok"?"BROKEN":k=="still"?"STILL_PRESENT":"UNKNOWN";
+                Check(!obs.HostStriking&&obs.HostControl==expected&&!obs.Complete,"host result "+k);
+                if(k=="ok"){
+                    obs.Take(2,head+"crowbar: FAIL 2: missed");
+                    Check(obs.HostControl=="BROKEN"&&obs.Stop=="FAIL"&&obs.CrateDetail.Contains("firstRangeCm=137  aimTarget=1  aimBlocked=1"),"host result survives guest failure");
+                }
+            }
             // Real Lab4 control failure. Both stages still report their own counts.
             var stalled=new Verdict(test){GuestReady=true,WorldReady=true};
             stalled.Take(1,head+pass+"1: the target class is loaded: "+test.CrateClass);
             stalled.Take(1,head+pass+"1: the host holds a crowbar");
             stalled.Take(1,"[12:00:00] [WARN ] crowbar: FAIL "+control.Replace("(4 ","(40 "));
             Check(stalled.Stop=="FAIL"&&stalled.WaitForCratePeers&&!stalled.Complete&&
-                stalled.ControlAttempts==40&&stalled.ControlHits==0&&stalled.GuestAttempts==-1,"keep failed control");
+                stalled.HostControl=="UNKNOWN"&&stalled.ControlAttempts==40&&stalled.ControlHits==0&&stalled.GuestAttempts==-1,"keep failed control");
             stalled.Take(2,head+pass+"2: the client holds a crowbar");
             stalled.Take(2,head+"chat: crowbar: strike 1: gone");
             Check(!stalled.GuestStriking,"chat is not a strike");
@@ -165,6 +183,22 @@ namespace StoryCoop {
                         if(test.Mask==3&&side==1)Check(!v.Complete,test.Id);
                         v.Take(3-side,head+"chat: "+msg);
                     }
+                    if(test==Trial.Tv||test==Trial.Radio){
+                        Check(v.Complete,"older DLL reports state only");
+                        v.RequireStreams=true;Check(!v.Complete,"state alone cannot pass Lab5");
+                        string dims=test==Trial.Tv?"320x180":"0x0";
+                        string observation=" video="+dims+" audio=1 advance_ms=250";
+                        string h=head+"storycoop: stream host",g=head+"storycoop: stream guest";
+                        v.Take(1,h+observation);
+                        v.Take(1,g+observation);v.Take(2,h+observation);
+                        v.Take(2,head+"chat: storycoop: stream guest"+observation);
+                        v.Take(2,g+observation.Replace("250","249"));
+                        v.Take(2,g+observation.Replace("audio=1","audio=0"));
+                        v.Take(2,g+observation.Replace(dims,test==Trial.Tv?"0x0":"320x180"));
+                        Check(!v.Complete&&v.Streams.Contains("guestStream=unknown"),"needs second player and live tracks");
+                        v.Take(2,g+observation);
+                        Check(v.Streams.Contains("guestStream="+dims+"/1ch/250ms"),"decoder evidence in report");
+                    }
                     if(test.WaitBothDone){
                         v.Take(2,head+"chat: [JPL-DRILL] client DONE");
                         v.Take(1,head+"[JPL-DRILL] host DONE");
@@ -215,8 +249,8 @@ namespace StoryCoop {
                 Check(Trial.Live.Count(t=>t.SharedPick)==4&&!Trial.List.Any(t=>t.IsLive),"fresh trials isolated");
                 var focus=Trial.Live.Where(LiveCheck.PlaytestSet).Select(t=>t.Id).ToArray();
                 Check(!Trial.List.Any(t=>t.FocusTarget)&&Trial.Live.Count(t=>t.FocusTarget)==11,"only fresh media, PNG, decor, seating and ATV views");
-                Check(focus.SequenceEqual(new[]{"tv","radio","wood_large","wood_small","lab_pic_poster"})
-                      &&!Trial.List.Any(LiveCheck.PlaytestSet),"five fresh Lab4 checks only");
+                Check(focus.SequenceEqual(new[]{"tv","radio","wood_large"})
+                      &&!Trial.List.Any(LiveCheck.PlaytestSet),"three fresh Lab5 checks only");
                 var fail=new Verdict(Trial.List[0]);fail.Take(1,head+"rig: VERDICT building-laid FAIL -- missing");
                 Check(fail.Stop=="FAIL","FAIL");
                 Console.WriteLine("OK / 3 languages / "+(Trial.List.Length+Trial.Live.Length)+" verdict parsers / no game started");
@@ -386,8 +420,8 @@ namespace StoryCoop {
                 MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir,t.Id=="printer-material");
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
-            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false,seated=false,triedSeat=false;
-            bool triedStrike=false,strike=false;
+            var a=new Peer();var b=new Peer();var result=new Verdict(t){RequireStreams=LiveCheck.Lab5};bool closed=true,pair=false,seated=false,triedSeat=false;
+            bool triedStrike=false,strike=false,triedHostStrike=false,hostStrike=false;
             int rideTried=0,rideSaved=0;
             double finishBy=t.Seconds;
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
@@ -410,6 +444,10 @@ namespace StoryCoop {
                     // Keep the first failure. The built-in crowbar scenario continues with
                     // a separate target for the guest and optionally a third world prop.
                     if(result.WaitForCratePeers)finishBy=Math.Min(finishBy,clock.Elapsed.TotalSeconds+150);
+                    if(t.IsLive&&capture&&!cancel&&!triedHostStrike&&result.HostStriking&&result.GuestReady&&result.WorldReady){
+                        triedHostStrike=true;
+                        hostStrike=LiveCheck.Save(a.Game,b.Game,dir,LiveCheck.Frame.HostStrike);
+                    }
                     if(t.IsLive&&capture&&!cancel&&!triedStrike&&result.GuestStriking&&result.GuestReady&&result.WorldReady){
                         triedStrike=true;
                         strike=LiveCheck.Save(a.Game,b.Game,dir,LiveCheck.Frame.GuestStrike);
@@ -447,11 +485,13 @@ namespace StoryCoop {
             if(t.IsPrint)row+="  modelHost="+((result.ModelBits&1)!=0)+"  modelGuest="+((result.ModelBits&2)!=0);
             if(t.SharedPick)row+="  sharedHost="+result.SharedTaken;
             if(t.CrateClass!=null)row+="  crate="+result.CrateLoaded+result.CrateDetail
+                +"  hostFrame="+(!capture?"disabled":hostStrike?"HostStrike.png":triedHostStrike?"unavailable":"unseen")
                 +"  strikeFrame="+(!capture?"disabled":strike?"GuestStrike.png":triedStrike?"unavailable":"unseen");
             if(result.JoinReason!=null)row+="  joinReason="+result.JoinReason;
             if(t.WaitBothDone)row+="  doneMask="+result.Done;
             if(t.Seating&&t.IsLive)row+="  seatedFrame="+(!capture?"disabled":seated?"Seated.png":"unavailable");
             if(cancel)row+="  cancelled=True";
+            if(t==Trial.Tv||t==Trial.Radio)row+=result.Streams;
             if(result.MediaStep>0)row+="  step="+result.MediaStep;
             if(result.MediaState!=null)row+="  "+result.MediaState;
             if(t.Id=="lab_atv")row+="  guestRide="+(!capture?"disabled":(rideSaved&1)!=0?"GuestRides.png":(rideTried&1)!=0?"unavailable":"unseen")
@@ -484,7 +524,7 @@ namespace StoryCoop {
                         string log=Path.Combine(run,"Results.txt");
                         string detail=File.Exists(log)?File.ReadAllText(log):"";
                         string title=passed&&!cancel?"PASS":"INCOMPLETE / FAIL";
-                        if(capture&&(detail.Contains("frames=unavailable")||detail.Contains("seatedFrame=unavailable")||detail.Contains("Ride=unavailable")||detail.Contains("Ride=unseen")))
+                        if(capture&&(detail.Contains("frames=unavailable")||detail.Contains("hostFrame=unavailable")||detail.Contains("strikeFrame=unavailable")||detail.Contains("seatedFrame=unavailable")||detail.Contains("Ride=unavailable")||detail.Contains("Ride=unseen")))
                             title+="  /  "+T("Сравнение кадров неполное","Frame comparison incomplete","Порівняння кадрів неповне");
                         MessageBox.Show(title+"\n\n"+detail+"\n"+run,"StoryCoop / TestCoop");
                         return passed&&!cancel?0:2;

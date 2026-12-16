@@ -18,7 +18,7 @@ namespace StoryCoop {
         internal static readonly Trial[] Live={FreshPrinter,GuestPrint,Picture,Tv,Radio,
             Swing,
             new Trial("printer-material",new[]{"3D-принтер • материал с именем модели","3D printer • material named after the model","3D-принтер • матеріал із назвою моделі"},"PRINTER_DRILL","host-print","printer-drill",1,430),
-            new Trial("wood_large",new[]{"Большой деревянный ящик • монтировка гостя","Large wooden crate • guest crowbar","Великий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
+            new Trial("wood_large",new[]{"Большой деревянный ящик • хост и гость с монтировкой","Large wooden crate • host and guest crowbars","Великий дерев’яний ящик • хост і гість з ломом"},"RUN_CROWBAR","1","crowbar",3,660),
             new Trial("wood_small",new[]{"Малый деревянный ящик • монтировка гостя","Small wooden crate • guest crowbar","Малий дерев’яний ящик • лом гостя"},"RUN_CROWBAR","1","crowbar",3,660),
             new Trial("heldbreak",new[]{"Разрушение предмета в руках гостя","Breaking an item in the guest’s hands","Руйнування предмета в руках гостя"},"JOIN_PROP_LOSS_DRILL","heldbreak","JPL",3,480),
             new Trial("stack",new[]{"Три близких предмета • пропала средняя копия","Three close items • missing centre copy","Три сусідні предмети • зникла середня копія"},"JOIN_PROP_LOSS_DRILL","stack","JPL",3,480),
@@ -105,10 +105,23 @@ namespace StoryCoop {
         public bool SharedTaken;
         public int MediaStep;
         public string MediaState;
+        // Never count a stream reported by another side, or a request to play.
+        public bool RequireStreams;
+        string hostStream,guestStream;
+        public string Streams {get{return "  hostStream="+(hostStream??"unknown")+"  guestStream="+(guestStream??"unknown");}}
+        bool StreamsReady {get{return !RequireStreams||(t!=Trial.Tv&&t!=Trial.Radio)||hostStream!=null&&guestStream!=null;}}
+        void StreamReport(int side,string body){
+            var record=Regex.Match(body,@"^storycoop: stream (host|guest) video=(\d{1,5}x\d{1,5}) audio=([1-9]\d?) advance_ms=(\d{1,7})$");
+            if(!record.Success||record.Groups[1].Value!=(side==1?"host":"guest"))return;
+            string video=record.Groups[2].Value;
+            if(video!=(t==Trial.Tv?"320x180":"0x0")||int.Parse(record.Groups[4].Value)<250)return;
+            string summary=video+"/"+record.Groups[3].Value+"ch/"+record.Groups[4].Value+"ms";
+            if(side==1)hostStream=summary;else guestStream=summary;
+        }
         public string Stop;
         readonly Trial t;
         public Verdict(Trial test){t=test;}
-        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.WaitBothDone||Done==3)&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
+        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&StreamsReady&&(Passed&t.Mask)==t.Mask&&(!t.WaitBothDone||Done==3)&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
         // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
         // attachment, multiple seated and standing observations and a collision/drift check.
@@ -169,11 +182,48 @@ namespace StoryCoop {
         bool observeAfterFailure,abortCrate;
         public bool WaitForCratePeers {get{return Stop=="FAIL"&&observeAfterFailure&&!abortCrate&&crateDone!=3;}}
         public bool GuestStriking {get;private set;}
+        public bool HostStriking {get{return before!=null&&aimSamples>0&&ControlAttempts<0;}}
+        string before,after,firstRange;
+        bool controlFailed;
+        int aimSamples,aimTarget,aimBlocked,aimClear;
+        // This records only the host's first target. The remaining stages can
+        // fail independently. Neither a sight ray nor a swing proves a hit.
+        public string HostControl {
+            get {
+                if(!CrateLoaded||(holds&1)==0||ControlAttempts<=0||before==null||after==null)return "UNKNOWN";
+                if(controlFailed&&after!="gone")return "STILL_PRESENT";
+                return !controlFailed&&ControlHits==ControlAttempts&&after=="gone"?"BROKEN":"UNKNOWN";
+            }
+        }
+        static readonly Regex StateLine=new Regex(@"^crowbar: (before first strike|host control end) (gone|no physicsImpact|health=(-?\d{1,8}\.\d) unbreakable=[01] resistance=-?\d{1,8}\.\d{2})$");
+        static readonly Regex AimLine=new Regex(@"^crowbar: aim ([1-9]|[1-3][0-9]|40) sight=(target|blocked|clear|unknown) range_cm=(\d{1,6})$");
+        void HostObservation(string body){
+            var state=StateLine.Match(body);
+            if(state.Success){
+                string value=state.Groups[3].Success?state.Groups[3].Value:state.Groups[2].Value=="gone"?"gone":"noComponent";
+                if(state.Groups[1].Value=="before first strike"){
+                    if(value!="gone"&&before==null)before=value;
+                }else if(before!=null)after=value;
+                return;
+            }
+            if(before==null||after!=null)return;
+            var aim=AimLine.Match(body);if(!aim.Success)return;
+            if(firstRange==null)firstRange=aim.Groups[3].Value;
+            aimSamples++;
+            switch(aim.Groups[2].Value){
+                case "target":aimTarget++;break;
+                case "blocked":aimBlocked++;break;
+                case "clear":aimClear++;break;
+            }
+        }
         public int ControlAttempts=-1,GuestAttempts=-1;
         public string CrateDetail {
             get {
                 return "  controlAttempts="+Count(ControlAttempts)+"  guestAttempts="+Count(GuestAttempts)
-                    +"  controlHits="+ControlHits+"  guestHits="+GuestHits+"  hostReport="+HostReport
+                    +"  hostControl="+HostControl+"  hpBefore="+(before??"unknown")+"  hpAfter="+(after??"unknown")
+                    +"  firstRangeCm="+(firstRange??"unknown")+"  aimTarget="+aimTarget+"  aimBlocked="+aimBlocked
+                    +"  aimClear="+aimClear+"  aimUnknown="+(aimSamples-aimTarget-aimBlocked-aimClear)
+                    +"  guestBreakAttempts="+Count(GuestHits>0?GuestHits:-1)+"  hostReport="+Count(HostReport>0?HostReport:-1)
                     +"  worldMask="+WorldReports+"  crateDone="+crateDone;
             }
         }
@@ -187,6 +237,7 @@ namespace StoryCoop {
         }
         void Crate(int side,string body){
             if(!body.StartsWith("crowbar: ",StringComparison.Ordinal))return;
+            if(side==1&&ControlAttempts<0&&CrateLoaded&&(holds&1)!=0)HostObservation(body);
             if(side==2&&GuestAttempts<0&&(holds&2)!=0&&body.StartsWith("crowbar: strike ",StringComparison.Ordinal))
                 GuestStriking=true;
             bool failed=body.StartsWith("crowbar: FAIL ",StringComparison.Ordinal);
@@ -194,7 +245,7 @@ namespace StoryCoop {
                 var ran=(side==1?ControlRun:GuestRun).Match(body);
                 if(ran.Success){
                     int count=int.Parse(ran.Groups[1].Value);
-                    if(side==1)ControlAttempts=count;
+                    if(side==1){ControlAttempts=count;controlFailed=failed;}
                     else GuestAttempts=count;
                 }
                 if(failed){
@@ -272,6 +323,7 @@ namespace StoryCoop {
             if(t.Seating){Seat(side,body);return;}
             if(t.Id=="lab_atv")TrackRide(side,body);
             if(side==1&&t.SharedPick&&body=="storycoop: shared picture accepted")SharedTaken=true;
+            if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("storycoop: stream ",StringComparison.Ordinal))StreamReport(side,body);
             if((t==Trial.Tv||t==Trial.Radio)&&body.StartsWith("rig: VERDICT "+t.Tag+" FAIL -- step ",StringComparison.Ordinal)){
                 var step=Regex.Match(body,@" FAIL -- step ([1-9][0-9]?) \(");
                 if(step.Success)MediaStep=int.Parse(step.Groups[1].Value);
