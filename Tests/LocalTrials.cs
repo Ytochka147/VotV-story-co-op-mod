@@ -33,7 +33,7 @@ namespace StoryCoop {
                 if(p.Exists&&(p.Attributes&FileAttributes.ReparsePoint)!=0)throw new IOException(p.FullName);
         }
         static void CheckSeating(Trial test,Verdict v,string head){
-            string cls="prop_sit"+test.Id+"_C";
+            string cls="prop_sit"+test.SeatKind+"_C";
             string check="[Lua] [StorySeat] check "+cls.ToLowerInvariant()+" samples=8 pose=1 collision=0 drift_mm=3";
             v.Take(1,head+"rig: VERDICT "+test.Tag+" PASS");v.Take(2,head+"rig: VERDICT "+test.Tag+" PASS");
             Check(!v.Complete&&v.Passed==0,test.Id);
@@ -41,7 +41,9 @@ namespace StoryCoop {
             v.Take(1,head+"chair_seat: HOST slot 1 sits on chair eid=123 seat 2");
             v.Take(1,head+"puppet_seat: slot 1 seated on chair:123 (attached)");
             foreach(int sec in new[]{46,48})v.Take(1,head+"[SIT] host t="+sec+": client body (0,1,2) seatPose 1");
+            Check(v.SeatInView,"capture while seated");
             v.Take(2,head+"[SIT] client: unsit ran=1");
+            Check(!v.SeatInView,"exclude standing frame");
             v.Take(1,head+"chair_seat: HOST slot 1 got up from chair eid=123");
             v.Take(1,head+"puppet_seat: slot 1 released (detached)");
             foreach(int sec in new[]{76,78})v.Take(1,head+"[SIT] host t="+sec+": client body (0,1,2) seatPose 0");
@@ -115,6 +117,15 @@ namespace StoryCoop {
                         v.Take(side,head+msg);
                         if(test.Mask==3&&side==1)Check(!v.Complete,test.Id);
                         v.Take(3-side,head+"chat: "+msg);
+                    }
+                    if(test.WaitBothDone){
+                        v.Take(2,head+"chat: [JPL-DRILL] client DONE");
+                        v.Take(1,head+"[JPL-DRILL] host DONE");
+                        Check(!v.Complete&&v.Done==1,"client has not read the host verdict yet");
+                        v.Take(2,head+"[JPL-DRILL] client DONE");
+                        var invalid=new Verdict(test){GuestReady=true,WorldReady=true,Passed=3,Done=3};
+                        invalid.Take(1,head+"[JPL-DRILL] host late INCONCLUSIVE: the client judged A, not the host's first can B");
+                        Check(invalid.JoinReason=="host-different-keys"&&!invalid.Complete,"live mismatch remains inconclusive");
                     }
                     if(test.SharedPick){
                         v.Take(2,head+"storycoop: shared picture accepted");
@@ -224,7 +235,7 @@ namespace StoryCoop {
                 }
                 if(t.Tag=="JPL")env["VOTVCOOP_IMPACT_DAMAGE_PROBE"]="1";
                 if(t.Seating){
-                    env["VOTVCOOP_SIT_PROBE_SEAT"]=t.Id;
+                    env["VOTVCOOP_SIT_PROBE_SEAT"]=t.SeatKind;
                     if(host){
                         guardPath=Path.Combine(kit.Bin,"UE4SS.log");
                         if(File.Exists(guardPath)){
@@ -283,10 +294,14 @@ namespace StoryCoop {
                     }
                 }
             }
-            public bool Close(){
+            public bool NotifyClose(){
+                try{return Game!=null&&(Game.HasExited||Game.CloseMainWindow());}
+                catch(InvalidOperationException){return false;}
+            }
+            public bool Close(bool notified=false){
                 if(Game==null)return true;
                 using(Game){
-                    try{if(Game.HasExited)return true;Game.CloseMainWindow();return Game.WaitForExit(20000);}
+                    try{if(Game.HasExited)return true;if(!notified)Game.CloseMainWindow();return Game.WaitForExit(20000);}
                     catch(InvalidOperationException){return true;}
                 }
             }
@@ -316,7 +331,7 @@ namespace StoryCoop {
                 MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir);
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
-            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false;
+            var a=new Peer();var b=new Peer();var result=new Verdict(t);bool closed=true,pair=false,seated=false,triedSeat=false;
             if(t.IsPrint)result.ModelHash=LiveCheck.ModelHash(hostDir);
             try{
                 a.Start(h,t,markers,true);
@@ -324,6 +339,10 @@ namespace StoryCoop {
                 while(!cancel&&clock.Elapsed.TotalSeconds<t.Seconds){
                     Thread.Sleep(350);a.Tail(result,1);b.Tail(result,2);
                     if(!indexed)indexed=IndexFixtures(markers);
+                    if(t.IsLive&&capture&&!cancel&&!triedSeat&&result.SeatInView){
+                        triedSeat=true;
+                        seated=LiveCheck.Save(a.Game,b.Game,dir,true);
+                    }
                     if(result.Stop!=null||result.Complete||a.Game.HasExited||b.Game!=null&&b.Game.HasExited)break;
                     if(b.Game==null&&result.Key!=null&&result.HostReady&&result.Listening){
                         var g=new Session{Root=Path.Combine(dir,"Guest"),Mode=Route.Join,Nick="LabGuest",Windowed=true,
@@ -334,7 +353,12 @@ namespace StoryCoop {
                 if(t.IsLive&&capture&&!cancel&&result.WorldReady&&result.GuestReady)
                     pair=LiveCheck.Save(a.Game,b.Game,dir);
             }finally{
-                try{closed=b.Close();}finally{closed=a.Close()&&closed;}
+                // The live host resets JPL on a peer disconnect. For "late" it then
+                // consumes old chat, spawns another can and compares the wrong key.
+                // Ask the host to exit first, before waiting for either process.
+                // Keep parsing the full logs, including late failures.
+                bool notified=t.WaitBothDone&&a.NotifyClose();
+                try{closed=b.Close();}finally{closed=a.Close(notified)&&closed;}
             }
             a.Tail(result,1);b.Tail(result,2);
             string outcome=result.Stop??(!cancel&&result.Complete?"PASS":"INCOMPLETE");
@@ -344,6 +368,8 @@ namespace StoryCoop {
             if(t.SharedPick)row+="  sharedHost="+result.SharedTaken;
             if(t.CrateClass!=null)row+="  crate="+result.CrateLoaded+"  controlHits="+result.ControlHits+"  guestHits="+result.GuestHits+"  hostReport="+result.HostReport+"  worldMask="+result.WorldReports;
             if(result.JoinReason!=null)row+="  joinReason="+result.JoinReason;
+            if(t.WaitBothDone)row+="  doneMask="+result.Done;
+            if(t.Seating&&t.IsLive)row+="  seatedFrame="+(!capture?"disabled":seated?"Seated.png":"unavailable");
             if(cancel)row+="  cancelled=True";
             if(result.MediaStep>0)row+="  step="+result.MediaStep;
             if(result.MediaState!=null)row+="  "+result.MediaState;

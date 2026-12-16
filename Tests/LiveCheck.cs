@@ -142,7 +142,7 @@ namespace StoryCoop {
             }
             return sheet;
         }
-        internal static bool Save(Process host,Process guest,string dir){
+        internal static bool Save(Process host,Process guest,string dir,bool seated=false){
             try{
                 IntPtr a=GameWindow(host),b=GameWindow(guest);Rect x,y;
                 if(a==IntPtr.Zero||b==IntPtr.Zero||a==b||!GetClientRect(a,out x)||!GetClientRect(b,out y))return false;
@@ -158,7 +158,7 @@ namespace StoryCoop {
                     }
                 });
                 if(!task.Wait(5000)||task.Result==null)return false;
-                using(var f=new FileStream(Path.Combine(dir,"Views.png"),FileMode.CreateNew,FileAccess.Write))f.Write(task.Result,0,task.Result.Length);
+                using(var f=new FileStream(Path.Combine(dir,seated?"Seated.png":"Views.png"),FileMode.CreateNew,FileAccess.Write))f.Write(task.Result,0,task.Result.Length);
                 return true;
             }catch(Exception){return false;}
         }

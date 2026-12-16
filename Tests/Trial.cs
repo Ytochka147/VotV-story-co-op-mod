@@ -66,7 +66,7 @@ namespace StoryCoop {
         // copy must keep the original route and source folder.
         static Trial(){
             var extra=new System.Collections.Generic.List<Trial>(Live);
-            foreach(string id in new[]{"pic_poster","pic_rug","pic_frame","pic_flag","wallPoster","put","take","fall"}){
+            foreach(string id in new[]{"pic_poster","pic_rug","pic_frame","pic_flag","wallPoster","put","take","fall","body","takeCI","race","room","atv","couch","chair"}){
                 Trial t=Array.Find(List,item=>item.Id==id);
                 var title=(string[])t.Title.Clone();
                 if(id.StartsWith("pic_"))for(int i=0;i<3;i++)title[i]="PNG · "+title[i];
@@ -77,13 +77,16 @@ namespace StoryCoop {
         public string CrateClass {get{return Tag!="crowbar"?null:Id=="wood_large"?"prop_container_oldCrate_C":"prop_container_crate_C";}}
         public bool SharedPick {get{return Id.StartsWith("lab_pic_",StringComparison.Ordinal);}}
         public bool Seating {get{return Env=="SIT_PROBE";}}
+        public string SeatKind {get{return !Seating?null:Id.StartsWith("lab_")?Id.Substring(4):Id;}}
+        public bool WaitBothDone {get{return Tag=="JPL"&&Value=="late";}}
     }
 
     // Only the engine's designated judge(s) may pass a trial. Silence is inconclusive.
     internal sealed class Verdict {
         public bool HostReady,Listening,GuestReady,WorldReady;
         public string Key;
-        public int Passed,ModelBits;
+        public int Passed,ModelBits,Done;
+        public bool SeatInView {get{return t.Seating&&GuestReady&&WorldReady&&clientSat&&!clientUp&&attached&&attachId==chairId&&poses>=2;}}
         public string ModelHash;
         public bool SharedTaken;
         public int MediaStep;
@@ -91,7 +94,7 @@ namespace StoryCoop {
         public string Stop;
         readonly Trial t;
         public Verdict(Trial test){t=test;}
-        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
+        public bool Complete {get{return Stop==null&&GuestReady&&WorldReady&&(Passed&t.Mask)==t.Mask&&(!t.WaitBothDone||Done==3)&&(!t.IsPrint||ModelBits==3)&&(!t.SharedPick||SharedTaken);}}
         static readonly Regex Head=new Regex(@"^\[\d\d:\d\d:\d\d\] \[(?:INFO |WARN |ERROR)\] (.+)$");
         // SIT_PROBE has no native verdict. Require the actual guest sit, the host's matching
         // attachment, multiple seated and standing observations and a collision/drift check.
@@ -109,7 +112,7 @@ namespace StoryCoop {
             string detail=hit.Groups[1].Value;
             if(detail=="released"&&measured)released=true;
             var check=Regex.Match(detail,@"^check (prop_[a-z0-9_]+_c) samples=(\d{1,8}) pose=([01]) collision=([012]) drift_mm=(\d{1,9})$");
-            if(check.Success&&check.Groups[1].Value.Contains(t.Id)&&int.Parse(check.Groups[2].Value)>=8){
+            if(check.Success&&check.Groups[1].Value.Contains(t.SeatKind)&&int.Parse(check.Groups[2].Value)>=8){
                 if(check.Groups[3].Value!="1"||check.Groups[4].Value=="1"||int.Parse(check.Groups[5].Value)>50)Stop="FAIL";
                 if(check.Groups[4].Value=="0")measured=true;
             }
@@ -117,7 +120,7 @@ namespace StoryCoop {
         }
         void Seat(int side,string body){
             if(side==2){
-                if(body.StartsWith("[SIT] client: SEATED on prop_",StringComparison.Ordinal)&&body.ToLowerInvariant().Contains(t.Id))clientSat=true;
+                if(body.StartsWith("[SIT] client: SEATED on prop_",StringComparison.Ordinal)&&body.ToLowerInvariant().Contains(t.SeatKind))clientSat=true;
                 if(clientSat&&body=="[SIT] client: unsit ran=1")clientUp=true;
                 if(clientSat&&body=="[SIT] client: unsit ran=0")Stop="FAIL";
             }else{
@@ -231,6 +234,7 @@ namespace StoryCoop {
             string prefix="rig: VERDICT "+t.Tag+" ";
             if(t.Tag=="atv-passenger")prefix="atv-passenger: VERDICT "+who+" ";
             if(t.Tag=="JPL"){
+                if(t.WaitBothDone&&body=="[JPL-DRILL] "+who+" DONE"&&(Passed&side)!=0)Done|=side;
                 prefix="[JPL-DRILL] "+who+" "+t.Value+" ";
                 if(side==2&&t==Trial.Swing){
                     // The client logs the actual result, while only the host prints a swing verdict.
