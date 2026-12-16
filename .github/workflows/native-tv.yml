@@ -32,12 +32,13 @@ jobs:
           ref: fc6fc47b370f1988a3d7e1c873cb037d824e0ca0
           path: mv
           persist-credentials: false
-      - name: Apply the three patches and compile the changed sources with MSVC
+      - name: Apply the patches and compile the changed sources with MSVC
         shell: cmd
         run: |
           python Native\apply_media.py mv || exit /b 1
           python Native\apply_picks.py mv || exit /b 1
           python Native\apply_views.py mv || exit /b 1
+          python Native\apply_lab5.py mv || exit /b 1
           git -C mv diff --check || exit /b 1
           for /f "tokens=*" %%i in ('"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "DEVTOOLS=%%i"
           if not defined DEVTOOLS exit /b 1
@@ -46,9 +47,9 @@ jobs:
           set "COMMON=/nologo /std:c++20 /utf-8 /permissive- /EHa /we4129 /I%ROOT%\include"
           cl %COMMON% /DSTORYCOOP_BG447 Native\playback_test.cpp /Fe:real-state.exe || exit /b 1
           real-state.exe || exit /b 1
-          cl %COMMON% /MP /c %ROOT%\src\coop\world\media_device_sync.cpp %ROOT%\src\coop\object_content\kinds\custom_picture_names.cpp %ROOT%\src\harness\autotest\autotest_media.cpp %ROOT%\src\harness\autotest\autotest_crowbar.cpp %ROOT%\src\coop\dev\picture_drill_client.cpp %ROOT%\src\coop\dev\picture_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_client.cpp %ROOT%\src\coop\dev\building_laid_drill_acts_host.cpp %ROOT%\src\coop\dev\building_laid_drill_client.cpp %ROOT%\src\coop\dev\sit_probe.cpp %ROOT%\src\harness\autotest\autotest_atv_passenger_01.cpp || exit /b 1
+          cl %COMMON% /MP /c %ROOT%\src\ue_wrap\world\media_device.cpp %ROOT%\src\coop\world\media_device_sync.cpp %ROOT%\src\coop\object_content\kinds\custom_picture_names.cpp %ROOT%\src\harness\autotest\autotest_media.cpp %ROOT%\src\harness\autotest\autotest_crowbar.cpp %ROOT%\src\coop\dev\picture_drill_client.cpp %ROOT%\src\coop\dev\picture_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_host.cpp %ROOT%\src\coop\dev\building_state_drill_client.cpp %ROOT%\src\coop\dev\building_laid_drill_acts_host.cpp %ROOT%\src\coop\dev\building_laid_drill_client.cpp %ROOT%\src\coop\dev\sit_probe.cpp %ROOT%\src\harness\autotest\autotest_atv_passenger_01.cpp || exit /b 1
   preview:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/fix/storycoop-tv-playback'
+    if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/fix/storycoop-lab4-followup' && github.event.head_commit.message == 'Build the Lab5 media and large crate preview')
     needs: [state, check-sources]
     runs-on: windows-latest
     timeout-minutes: 85
@@ -73,6 +74,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Picker patch failed' }
           python Native/apply_views.py mv
           if ($LASTEXITCODE) { throw 'Camera patch failed' }
+          python Native/apply_lab5.py mv
+          if ($LASTEXITCODE) { throw 'Lab5 patch failed' }
           git -C mv diff -- src/votv-coop/src/coop/world/media_device_sync.cpp src/votv-coop/src/coop/object_content/kinds/custom_picture_names.cpp
           if ($LASTEXITCODE) { throw 'Source check failed' }
           git -C mv submodule update --init --recursive src/votv-coop/third_party
@@ -107,10 +110,14 @@ jobs:
           $hash = (Get-FileHash ../out/Release/main.dll).Hash
           $bin = [IO.File]::ReadAllBytes((Resolve-Path ../out/Release/main.dll))
           if (-not [Text.Encoding]::ASCII.GetString($bin).Contains('storycoop: shared picture accepted')) { throw 'Missing shared picker' }
+          if (-not [Text.Encoding]::ASCII.GetString($bin).Contains('storycoop: TV initial channel')) { throw 'Missing TV selection' }
+          if (-not [Text.Encoding]::ASCII.GetString($bin).Contains('storycoop: stream')) { throw 'Missing playback probe' }
+          Write-Host "Lab5 DLL SHA-256 $hash"
+          Write-Host "Lab5 stage SHA-256 $((Get-FileHash Dist/StoryCoop-1.4.2-Lab3-Win64.zip).Hash)"
           if ((Get-FileHash Dist/StoryCoop-1.4.2-Lab3-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StoryCoop-Lab3
+          name: StoryCoop-Lab5-stage
           path: preview/Dist/StoryCoop-1.4.2-Lab3-Win64.zip*
           retention-days: 14
           if-no-files-found: error

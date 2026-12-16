@@ -37,6 +37,7 @@ Apply ApplyState(void*, const State&, bool*) { return result; }
 bool Read(void*, State& value) { ++reads; value = actual; return readable; }
 }
 #include "storycoop_host_edit.h"
+#include "storycoop_channels.h"
 
 int main() {
     using namespace ue_wrap::media_device;
@@ -109,5 +110,26 @@ int main() {
     kind = Kind::None;
     assert(DeferSelection(nullptr, edit(43,false,-1), now) <= now);
     assert(next(start) == Apply::Done);
+    storycoop::ChannelSearch slots;
+    assert(slots.Next(-1, 0, false, false) == -1);
+    assert(slots.Next(-1, 0, true, true) == -1);
+    assert(slots.Next(-1, 0, true, false) == 0);
+    assert(slots.Next(-1, 2, true, false) == 2);
+    assert(slots.Next(2, 0, true, false) == -1);
+    assert(slots.Next(-1, 0, true, false) == -1); // explicit release
+    assert(storycoop::ChannelBit(-1)==0 && storycoop::ChannelBit(16)==0);
+    storycoop::ChannelSearch full;
+    assert(full.Next(-1,65535,true,false) == -1);
+    for (int i=0;i<16;++i) assert(full.Next(-1,0,true,false)==i);
+    assert(full.Next(-1,0,true,false)==-1);
+    assert(storycoop::FinishingPick(selected,start));
+    assert(!storycoop::FinishingPick(start,selected));
+    assert(!storycoop::FinishingPick(pause,start));
+    assert(!storycoop::FinishingPick(selected,edit(43,true,-1)));
+    assert(!storycoop::FinishingPick(edit(42,false,-1,100),start));
+    assert(!storycoop::ClockAdvanced(-1,3100000));
+    assert(!storycoop::ClockAdvanced(5000000,5000000));
+    assert(storycoop::ClockAdvanced(5000000,7500000));
+    std::cout << "OK / TV slots, late Play on close, real pause and stalled clock rejected\n";
     std::cout << "OK / TV and radio selection at zero, following Play, real pause, missing or stale track, channel and unreadable devices\n";
 }
