@@ -89,6 +89,7 @@ local function observe(state)
     state.id=nil
 end
 
+local watchPictures
 -- A launcher revision changes after a verified transfer or a local addition. Wait until
 -- the active level has the shared folder and no device menu is being edited.
 local function refreshContent(state)
@@ -106,19 +107,51 @@ local function refreshContent(state)
     local folder=gm.assetFolder
     folder=(type(folder)=="string" and folder or folder:ToString()):gsub("\\","/"):lower():gsub("/+$","")
     if not (folder:match("/sharedassets$") or folder:match("/guestcache/%x+/%x+%-?%d*$")) then return end
-    local key=stamp.."@"..tostring(gm:GetAddress())
-    if state.loaded==key then return end
+    local key=stamp.."@"..tostring(gm:GetAddress()).."@"..folder
     local me
     for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
         if live(p) and p:IsLocallyControlled() then me=p;break end
     end
     if not me or live(me.activeInterface) then return end
-    if state.seen~=key then state.seen=key;return end
-    state.loaded=key
-    local radio=pcall(function() gm:import_radio() end)
-    local tv=pcall(function() gm:import_tv() end)
-    local pics=pcall(function() gm:importAssets() end)
-    if radio and tv and pics then emit("Media","lists refreshed") else emit("Media","manual refresh needed") end
+    if state.seen~=key then
+        state.seen=key
+        state.attempts=0
+        state.radio,state.tv,state.pics=false,false,false
+        state.paint={}
+        state.cursor=0
+        return
+    end
+    if state.attempts<4 and not (state.radio and state.tv and state.pics) then
+        state.attempts=state.attempts+1
+        local counts=stamp:sub(1,8)=="5c142fff"
+        local function populated(field,expected)
+            if not counts or expected==0 then return true end
+            local list=gm[field]
+            if not list then return false end
+            local n=0
+            list:ForEach(function() n=n+1 end)
+            return n>=expected
+        end
+        local function attempt(run)
+            local ok,ready=pcall(run)
+            return ok and ready==true
+        end
+        state.radio=state.radio or attempt(function()
+            gm:import_radio()
+            return populated("radioLinks_offlin",tonumber(stamp:sub(13,16),16))
+        end)
+        state.tv=state.tv or attempt(function()
+            gm:import_tv()
+            return populated("tvVids",tonumber(stamp:sub(9,12),16))
+        end)
+        state.pics=state.pics or attempt(function() gm:importAssets();return true end)
+        if state.radio and state.tv and state.pics then
+            emit("Media","lists refreshed")
+        elseif state.attempts==4 then
+            emit("Media","incomplete "..(state.radio and "" or "radio ")..(state.tv and "" or "tv ")..(state.pics and "" or "pictures"))
+        end
+    end
+    if state.pics and watchPictures then watchPictures(state) end
 end
 
 local epoch=0
@@ -187,6 +220,47 @@ local function picture(a,kind,cache)
     local want=a.filename:ToString():lower()
     if name==want then return 3 end
     return 6
+end
+-- Only the game's paint calls go through Multivoid's picture policy. Do not write
+-- a texture, a filename, a saved index or any of the peer's object references.
+-- Look at one family per pass. The native change notification remains immediate.
+local painted={
+    {"poster_C","poster","setPoster"},{"rug_C","rug","setSkin"},
+    {"poster_c_C","poster","setPoster"},{"prop_flag_C","flag","setTex"},
+    {"prop_picture_h_C","frame","upd"},{"prop_picture_v_C","frame","upd"},
+    {"prop_picture_s_C","frame","upd"},{"prop_picture_t_C","frame","upd"},
+    {"rug_c_C","rug","setSkin"}
+}
+watchPictures=function(state)
+    state.cursor=state.cursor%#painted+1
+    local group=painted[state.cursor]
+    local ok,actors=pcall(FindAllOf,group[1])
+    if not ok then return end
+    local before=state.paint[group[1]] or {}
+    local after,cache={},{}
+    local requests=0
+    local function consider(a)
+        if not live(a) or a.bHidden or not live(a.dynmat) then return end
+        if group[2]=="poster" and a.Custom~=true or group[2]=="rug" and a.custom~=true then return end
+        local name=a.filename:ToString():lower()
+        if name=="" or name=="none" or name:match("^mv_") then return end
+        local id=a:GetAddress()
+        local old=before[id]
+        after[id]=name
+        if old==name then return end
+        local slot=picture(a,group[2],cache)
+        if slot==3 or (slot==4 and not old) then return end
+        if requests>=8 then after[id]=old;return end
+        requests=requests+1
+        -- A fresh filename can be visible before the image has landed.
+        -- An unapproved picture stays hidden under the native gate.
+        a[group[3]](a)
+    end
+    for i,a in ipairs(actors or {}) do
+        if i>400 then break end
+        pcall(consider,a)
+    end
+    state.paint[group[1]]=after
 end
 local function describe(a,kind,cache)
     local p=a:K2_GetActorLocation()

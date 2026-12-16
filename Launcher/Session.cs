@@ -134,6 +134,12 @@ namespace StoryCoop {
                     if(lines[i].Contains("[StoryMedia]")){
                         var request=Regex.Match(lines[i],@"\A\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StoryMedia\] (tv|radio|library)\r?\z");
                         if(request.Success)MediaRequest=request.Groups[1].Value;
+                        else if(Share!=null&&lines[i].Contains("[StoryMedia] incomplete ")){
+                            Decoration.Hint=MediaFiles.T("В игре не загрузился каталог. Проверь «Пользовательский контент» и нажми Ctrl+F9 → Сверить.",
+                                "The game could not load a list. Check Custom Content and press Ctrl+F9 → Sync.",
+                                "Гра не завантажила список. Перевір користувацький вміст і натисни Ctrl+F9 → Звірити.");
+                            Decoration.Until=DateTime.UtcNow.AddSeconds(25);
+                        }
                     }
                     if((IsHost||Mode==Route.Join&&Invite!=null)&&lines[i].Contains("[StoryDecor]"))
                         Decoration.Take(lines[i],Root,IsHost,IsHost?Secret:Invite.Secret);

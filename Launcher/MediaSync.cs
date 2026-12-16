@@ -97,6 +97,7 @@ namespace StoryCoop {
             }
             throw new IOException(MediaFiles.T("Проверь GuestCache.","Check GuestCache.","Перевір GuestCache."));
         }
+        internal int Tv,Radio;
         internal string Pull(string top,bool fromGuest,bool allow,string active,Action<string> note,out int count){
             int number;Check(int.TryParse(Text(),NumberStyles.None,CultureInfo.InvariantCulture,out number)&&number>=0&&number<=MediaFiles.Limit&&(allow||number==0));
             var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -163,6 +164,8 @@ namespace StoryCoop {
                     var result=MediaFiles.Scan(dst,null);
                     Check(result.Count==number&&MediaFiles.Manifest(result)==manifest);
                     count=rows.Count;
+                    Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
+                    Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
                 }
                 Say(manifest);return dst;
             }finally{MediaFiles.ClearStage(stage);}
@@ -175,7 +178,12 @@ namespace StoryCoop {
         internal string Active,Cache;
         internal bool AllowGuest,CanPush;
         internal volatile string Status="";
-        internal int Count;
+        internal int Count,Tv,Radio;
+        internal void Describe(List<MediaFiles.Row> rows){
+            Count=rows.Count;
+            Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
+            Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
+        }
         internal string NoticeFile;
         internal string Revision=Guid.NewGuid().ToString("N");
         internal volatile bool Follows;
@@ -188,7 +196,9 @@ namespace StoryCoop {
             if(NoticeFile==null||closed)return;
             try{
                 var path=MediaFiles.Plain(NoticeFile);
-                var bytes=Encoding.ASCII.GetBytes(Guid.NewGuid().ToString("N"));
+                // 32 hex characters, compatible with the original script. The counts
+                // distinguish a failed import from a genuinely empty media folder.
+                var bytes=Encoding.ASCII.GetBytes("5c142fff"+Tv.ToString("x4")+Radio.ToString("x4")+Guid.NewGuid().ToString("N").Substring(16));
                 bool exists=File.Exists(path);
                 using(var f=new FileStream(path,exists?FileMode.Open:FileMode.CreateNew,FileAccess.ReadWrite,FileShare.Read)){
                     if(exists){
@@ -238,10 +248,10 @@ namespace StoryCoop {
                                 }
                                 wire.Say(AllowGuest?"both":"host");
                                 int received;wire.Pull(Active,true,AllowGuest,null,null,out received);
+                                var rows=MediaFiles.Scan(Active,null);Describe(rows);
                                 if(received>0)Changed();
-                                var rows=MediaFiles.Scan(Active,null);wire.Push(Active,rows,null);
+                                wire.Push(Active,rows,null);
                                 if(wire.CanFollow)wire.Say(Revision);
-                                Count=rows.Count;
                                 Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+Count:
                                     MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
                             }
@@ -285,7 +295,7 @@ namespace StoryCoop {
                         string version=wire.Text();MediaFiles.Require(Regex.IsMatch(version,@"\A[0-9a-f]{32}\z"));
                         Revision=version;Follows=true;
                     }
-                    Signal();
+                    Tv=wire.Tv;Radio=wire.Radio;Signal();
                     Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+n;
                 }finally{peer=null;}
             }

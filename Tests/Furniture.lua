@@ -129,5 +129,62 @@ gm.assetFolder="C:/Game/GuestCache/df1234567890/00112233445566778899-1"
 rev=string.rep("f",32);pump(22)
 assert(imported[1]==2 and imported[2]==2 and imported[3]==2)
 rev="broken";pump(18);assert(imported[1]==2)
+-- Same revision, different library. The second TV call succeeds but the
+-- game's catalog is not populated until the third. Other lists run once.
+rev="5c142fff00010001"..string.rep("c",16)
+local attempts=0
+gm.radioLinks_offlin=rows(tex)
+function gm:import_tv()
+    attempts=attempts+1
+    if attempts==1 then error("gamemode still loading") end
+    if attempts==3 then self.tvVids=rows(tex) end
+end
+pump(42)
+assert(attempts==3 and imported[1]==3 and imported[3]==3)
+gm.assetFolder="C:/Game/SharedAssets"
+gm.tvVids=nil
+function gm:import_tv() attempts=attempts+1 end
+pump(60)
+assert(attempts==7 and imported[1]==4 and imported[3]==4)
+assert(table.concat(lines):find("[StoryMedia] incomplete tv",1,true))
+echo("OK / TV exception, delayed index, retry only empty catalog, stop after four, folder change")
+
+local green,red=object("green"),object("red")
+local function both(x,y)
+    return {ForEach=function(self,fn)
+        fn(1,{get=function() return x end})
+        fn(2,{get=function() return y end})
+    end}
+end
+gm.posters=both(green,red)
+gm.filenames_posters=both(object("green.png"),object("red.png"))
+local function poster()
+    local o=object("poster_C")
+    o.filename=object("green.png");o.dynmat=object("material");o.Custom=true
+    o.dynmat.texture=green;o.repaints=0
+    o.dynmat.K2_GetTextureParameterValue=a.dynmat.K2_GetTextureParameterValue
+    function o:setPoster()
+        self.repaints=self.repaints+1
+        if not self.denied then self.dynmat.texture=self.filename.name=="red.png" and red or green end
+    end
+    return o
+end
+local left,right,stock,denied=poster(),poster(),poster(),poster()
+stock.Custom=false;stock.dynmat.texture=red
+denied.denied=true;denied.dynmat.texture=nil
+actors.poster_C={left,right,stock,denied};actors.poster_c_C=nil
+rev=string.rep("d",32)
+pump(120)
+assert(left.repaints==0 and right.repaints==0 and stock.repaints==0)
+assert(denied.repaints==1 and denied.dynmat.texture==nil)
+me.activeInterface=object("ui")
+left.filename=object("red.png");pump(80)
+assert(left.repaints==0)
+me.activeInterface=nil;pump(120)
+assert(left.repaints==1 and left.dynmat.texture==red and right.repaints==0 and right.dynmat.texture==green)
+left.filename=object("green.png");pump(120)
+assert(left.repaints==2 and left.dynmat.texture==green and right.repaints==0)
+assert(denied.repaints==1)
+echo("OK / two posters, opposite changes, one repaint per change, native refusal, stock and UI guard")
 io.open=oldOpen
 echo("OK / shared folder refresh after join, closed widget, new revision, invalid marker and private folder")

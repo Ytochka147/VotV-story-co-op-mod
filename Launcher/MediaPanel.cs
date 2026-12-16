@@ -32,7 +32,7 @@ namespace StoryCoop {
                             progress.Report(MediaText("Проверяю файлы…","Checking files…","Перевіряю файли…"));
                             MediaFiles.Merge(input,share.Active,MediaFiles.Scan(input,progress.Report));
                         }
-                        var files=MediaFiles.Scan(share.Active,null);share.Count=files.Count;
+                        var files=MediaFiles.Scan(share.Active,null);share.Describe(files);
                         share.Status=MediaText("Общий каталог","Shared library","Спільна тека")+" · "+files.Count;
                         share.Start(address,session.Secret,MediaSync.Port);share.Signal();
                     });
@@ -236,7 +236,7 @@ namespace StoryCoop {
                         if(current.IsHost){
                             lock(share.Gate){
                                 if(import!=null)MediaFiles.Merge(stage,share.Active,MediaFiles.Scan(stage,null));
-                                share.Count=MediaFiles.Scan(share.Active,null).Count;
+                                share.Describe(MediaFiles.Scan(share.Active,null));
                                 share.Changed();
                             }
                         }else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,import==null?null:stage,progress.Report);

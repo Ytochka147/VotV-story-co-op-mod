@@ -208,6 +208,7 @@ namespace StoryCoop {
                     host.Changed();guest.CheckChanges("127.0.0.1",auth,port);
                     Assert(guest.Count==24&&guest.Revision==host.Revision&&File.ReadAllText(notice).Length==32,"automatic host addition");
                     string firstNotice=File.ReadAllText(notice);
+                    Assert(firstNotice.StartsWith("5c142fff00010000",StringComparison.Ordinal),"expected count marker");
                     guest.Signal();Assert(firstNotice!=File.ReadAllText(notice),"refresh notice");
                     File.WriteAllText(notice,new string('X',32));guest.Signal();
                     Assert(File.ReadAllText(notice)==new string('X',32),"unrecognized marker untouched");
