@@ -1,0 +1,44 @@
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+
+namespace ue_wrap::media_device {
+enum class Apply { Done, Waiting, NoSuchTrack };
+struct State { std::uint64_t track; bool playing; int channel; };
+State actual{};
+Apply result = Apply::Done;
+bool readable = true;
+int reads = 0;
+Apply ApplyState(void*, const State&) { return result; }
+bool Read(void*, State& value) { ++reads; value = actual; return readable; }
+}
+#include "storycoop_host_edit.h"
+
+int main() {
+    using namespace ue_wrap::media_device;
+    using storycoop::ApplyHostEdit;
+    constexpr State play{42, true, 1}, pause{42, false, 1}, channel{0, false, 1};
+    auto next = [](State wanted){ return ApplyHostEdit(nullptr, wanted); };
+    assert(next(channel) == Apply::Done && reads == 0);
+    result = Apply::Waiting;
+    assert(next(play) == Apply::Waiting && reads == 0);
+    result = Apply::NoSuchTrack;
+    assert(next(play) == Apply::NoSuchTrack && reads == 0);
+    // Recorded order: opening, selected track at t=0 still stopped, then a later poll.
+    result = Apply::Done;
+    actual = pause;
+    assert(next(play) == Apply::Waiting);
+    assert(next(pause) == Apply::Done);
+    actual = play;
+    assert(next(play) == Apply::Done && next(pause) == Apply::Waiting);
+    readable = false;
+    assert(next(play) == Apply::Waiting);
+    readable = true;
+    actual.channel = 2;
+    assert(next(play) == Apply::Waiting);
+    actual = {43, true, 1};
+    assert(next(play) == Apply::Waiting);
+    actual = {42, true, -1};
+    assert(next({42, true, -1}) == Apply::Done);
+    std::cout << "OK / channel, missing track, pending, stop, late Play, unreadable, stale track and radio\n";
+}

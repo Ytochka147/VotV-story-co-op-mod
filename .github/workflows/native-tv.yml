@@ -1,0 +1,79 @@
+name: Native media
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/storycoop-tv-playback]
+    paths: ['Native/**', '.github/workflows/native-tv.yml']
+permissions:
+  contents: read
+jobs:
+  state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic Native/playback_test.cpp -o playback-test
+          ./playback-test
+  preview:
+    needs: state
+    runs-on: windows-latest
+    timeout-minutes: 85
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}\vcpkg-tool
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: Ghezra/Multivoid
+          ref: fc6fc47b370f1988a3d7e1c873cb037d824e0ca0
+          path: mv
+          persist-credentials: false
+      - name: Apply the host fix to pinned bg447 and load its public build dependencies
+        run: |
+          python Native/apply_media.py mv
+          if ($LASTEXITCODE) { throw 'Patch failed' }
+          git -C mv diff -- src/votv-coop/src/coop/world/media_device_sync.cpp
+          git -C mv submodule update --init --recursive src/votv-coop/third_party
+      - name: Prepare the toolchain pinned by the upstream manifest
+        run: |
+          $pin = (Get-Content mv/src/votv-coop/vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          if ($pin -ne '9b965a116838c6cdcd36bca60d1b81b030c8ab8d') { throw 'Unexpected vcpkg pin' }
+          git clone --quiet https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
+          if ($LASTEXITCODE) { throw 'vcpkg fetch failed' }
+          git -C $env:VCPKG_ROOT checkout --quiet $pin
+          if ($LASTEXITCODE -or (git -C $env:VCPKG_ROOT rev-parse HEAD).Trim() -ne $pin) { throw 'vcpkg checkout failed' }
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+      - name: Configure release dependencies
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $major = (& $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property catalog_productLineVersion).Trim()
+          $year = @{ '17' = '2022'; '18' = '2026'; '19' = '2029' }[$major]
+          if (-not $year) { throw "Unknown toolchain $major" }
+          cmake -S mv/src/votv-coop -B out -G "Visual Studio $major $year" -A x64 -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DVCPKG_MANIFEST_MODE=ON
+      - name: Compile Multivoid with the host fix
+        run: cmake --build out --config Release --target votv-coop
+      - name: Verify the native import table
+        run: python mv/.github/ci/abi_gate.py --drill out/Release/main.dll
+      - name: Assemble an isolated test kit and run the packaged tests
+        run: |
+          python Native/preview.py preview out/Release/main.dll
+          if ($LASTEXITCODE) { throw 'Staging failed' }
+          Set-Location preview
+          ./Build/Make-Fixtures.ps1
+          ./Build.cmd
+          if ($LASTEXITCODE) { throw 'Preview build failed' }
+          $hash = (Get-FileHash ../out/Release/main.dll).Hash
+          if ((Get-FileHash Dist/StoryCoop-1.4.2-TV1-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash -ne $hash) { throw 'Different DLL packaged' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: StoryCoop-TV1
+          path: preview/Dist/StoryCoop-1.4.2-TV1-Win64.zip*
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0
