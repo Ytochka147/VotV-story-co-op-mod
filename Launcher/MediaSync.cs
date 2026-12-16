@@ -287,7 +287,10 @@ namespace StoryCoop {
         }
         // A receive-only lobby is still a valid destination for a combined join.
         // Never scan the selected folder until the server has authenticated and opted in.
-        internal void JoinLibrary(string address,string secret,int port,string offer,Action<string> note,string extra=null){
+        internal void JoinLibrary(string address,string secret,int port,string offer,Action<string> note){
+            JoinLibraries(address,secret,port,offer,note,null);
+        }
+        internal void JoinLibraries(string address,string secret,int port,string offer,Action<string> note,string extra){
             lock(Gate)Exchange(address,secret,port,offer,note,false,true,extra);
         }
         internal void CheckChanges(string address,string secret,int port){

@@ -49,7 +49,7 @@ namespace StoryCoop {
                         if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     }
                     progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
-                    await Task.Run(()=>share.JoinLibrary(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
+                    await Task.Run(()=>share.JoinLibraries(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
                 start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=share.Active;
@@ -97,7 +97,8 @@ namespace StoryCoop {
         internal string Source {get{return copy.Checked?selected:null;}}
         internal bool Receive {get{return accept.Checked;}}
         static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
-        internal ContentChoice(string path,string input,bool guest=false,string extra=null){
+        internal ContentChoice(string path,string input,bool guest=false):this(path,input,guest,null){}
+        internal ContentChoice(string path,string input,bool guest,string extra){
             selected=input;secondary=extra;
             int dy=extra==null?0:60;
             Text="StoryCoop   /   "+T("Общий каталог","Shared library","Спільна тека");

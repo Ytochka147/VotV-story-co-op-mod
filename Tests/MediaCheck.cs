@@ -120,10 +120,10 @@ namespace StoryCoop {
             using(var h=new MediaSync{Active=hostDir,AllowGuest=true})
             using(var g=new MediaSync{Cache=cache}){
                 h.Start("127.0.0.1",secret,0);
-                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                g.JoinLibraries("127.0.0.1",secret,h.BoundPort,profile,null,original);
                 Assert(g.Count==22&&manifest==MediaFiles.Manifest(MediaFiles.Scan(g.Active,null))&&
                        manifest==MediaFiles.Manifest(MediaFiles.Scan(hostDir,null)),"guest sent both libraries to host");
-                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                g.JoinLibraries("127.0.0.1",secret,h.BoundPort,profile,null,original);
                 Assert(g.Count==22&&Directory.GetDirectories(cache,".incoming-*").Length==0,"no temporary folders");
                 Assert(before==MediaFiles.Manifest(MediaFiles.Scan(profile,null))+MediaFiles.Manifest(MediaFiles.Scan(original,null)),"source changed");
             }
@@ -131,7 +131,7 @@ namespace StoryCoop {
             using(var h=new MediaSync{Active=locked,AllowGuest=false})
             using(var g=new MediaSync{Cache=Path.Combine(root,"lockedGuest")}){
                 h.Start("127.0.0.1",secret,0);
-                g.JoinLibrary("127.0.0.1",secret,h.BoundPort,profile,null,original);
+                g.JoinLibraries("127.0.0.1",secret,h.BoundPort,profile,null,original);
                 Assert(!g.CanPush&&g.Count==0&&MediaFiles.Scan(locked,null).Count==0,"host opted out");
             }
             Console.WriteLine("OK / two personal Assets folders, repeat join, both host and guest, opt-out, no leftovers");
