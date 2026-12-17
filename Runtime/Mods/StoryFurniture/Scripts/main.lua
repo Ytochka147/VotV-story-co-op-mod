@@ -293,6 +293,137 @@ local function refreshContent(state)
     if state.pics and watchPictures then watchPictures(state) end
 end
 
+-- Ctrl+Y targets one custom poster. Never use enumeration indices or a nearest
+-- wall as a network identity. The second token is the observed previous name.
+local function fingerprint(s)
+    local a,b=5381,2166136261
+    for i=1,#s do
+        local v=s:byte(i)
+        a=(a*33+v)%4294967296
+        b=(b*65599+v)%4294967296
+    end
+    return string.format("%08x%08x",a,b)
+end
+local function posterKey(obj)
+    if not live(obj) or obj.bHidden then return end
+    local c=class(obj)
+    local wall=c=="poster_c" or c=="poster_c_c"
+    local prop=c=="prop_poster_c" or c=="prop_poster_c_c"
+    if not ((wall and obj.Custom==true) or (prop and obj.custom==true)) then return end
+    local k=obj.Key:ToString():lower()
+    if k=="" or k=="none" then return end
+    return (wall and "w" or "p")..fingerprint(c.."/"..k)
+end
+local function closeTo(p,a)
+    local x,y=p:K2_GetActorLocation(),a:K2_GetActorLocation()
+    return (x.X-y.X)^2+(x.Y-y.Y)^2+(x.Z-y.Z)^2<=350^2
+end
+local function aim(p)
+    for _,field in ipairs({"lookAtActor","grabbing_actor","holding_actor"}) do
+        local ok,tag=pcall(function()
+            local a=p[field]
+            local id=posterKey(a)
+            if id and closeTo(p,a) then return id..fingerprint(a.filename:ToString():lower()) end
+        end)
+        if ok and tag then emit("Poster","aim "..tag);return end
+    end
+end
+local function paintPoster(folder,role,tag,leaf)
+    local host=normalFolder(folder):match("/sharedassets/assets$")
+    if (role=="G")==(host~=nil) then return "denied" end
+    local own,others=nil,{}
+    for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
+        if live(p) then
+            if p:IsLocallyControlled() then
+                if own then return "busy" end
+                own=p
+            elseif not p.bHidden then others[#others+1]=p end
+        end
+    end
+    if not own or #others==0 then return "closed" end
+    if live(own.activeInterface) then return "busy" end
+    local gm=activeMode(own)
+    if not live(gm) or normalFolder(gm.assetFolder)~=normalFolder(folder) then return "missing" end
+    local wall=tag:sub(1,1)=="w"
+    local classes=wall and {"poster_C","poster_c_C"} or {"prop_poster_C","prop_poster_c_C"}
+    local actor
+    for _,name in ipairs(classes) do
+        local ok,list=pcall(FindAllOf,name)
+        if ok then for _,obj in ipairs(list or {}) do
+            local valid,key=pcall(posterKey,obj)
+            if valid and key==tag:sub(1,17) then
+                if actor and actor:GetAddress()~=obj:GetAddress() then return "target" end
+                actor=obj
+            end
+        end end
+    end
+    if not actor then return "target" end
+    if role=="H" and not closeTo(own,actor) then return "far" end
+    if role=="R" then
+        local near=false
+        for _,peer in ipairs(others) do if closeTo(peer,actor) then near=true end end
+        if not near then return "far" end
+    end
+    local old=actor.filename:ToString()
+    local want=leaf:lower()
+    if fingerprint(old:lower())~=tag:sub(18) then
+        if role=="G" and old:lower()==want then return "ok" end
+        return "stale"
+    end
+    local idx,value,texture
+    gm.filenames_posters:ForEach(function(i,p)
+        local n=p:get():ToString()
+        if n:lower()==want then idx=i;value=n end
+    end)
+    if not idx then return "missing" end
+    gm.posters:ForEach(function(i,p) if i==idx and live(p:get()) then texture=p:get():GetAddress() end end)
+    if not texture then return "missing" end
+    -- Call the game's paint function so the native content policy still
+    -- decides what may be displayed. Never assign a material or a texture.
+    local function apply(n)
+        actor.filename=FName(n)
+        if wall then actor:setPoster() else actor:setTex() end
+        return actor.filename:ToString():lower()==n:lower()
+    end
+    local ok,done=pcall(function()
+        if not apply(value) then return false end
+        if not host then return true end
+        if not live(actor.dynmat) then return false end
+        local actual=actor.dynmat:K2_GetTextureParameterValue(FName("tex"))
+        return live(actual) and actual:GetAddress()==texture
+    end)
+    if ok and done then return "ok" end
+    pcall(apply,old)
+    return "failed"
+end
+local lastArt
+local function posterTick()
+    if not os or not os.getenv or not io or not io.open then return end
+    local token=os.getenv("STORYCOOP_ART_V1")
+    if not token or #token~=32 or not token:match("^%x+$") then return end
+    local folder=localCatalog()
+    if not folder then return end
+    local file="sc-art-"..token..".txt"
+    local f=io.open(file,"rb")
+    if not f then
+        local dir=folder:gsub("\\","/")
+        local i=normalFolder(dir):find("/guestcache/",1,true) or normalFolder(dir):find("/sharedassets/",1,true)
+        if i then f=io.open(dir:sub(1,i).."Game/VotV/Binaries/Win64/"..file,"rb") end
+    end
+    if not f then return end
+    local line=f:read(256)
+    f:close()
+    if not line or #line==256 then return end
+    local id,role,expires,tag,name=line:match("^SCA1 (%x+) ([HRG]) (%d+) ([wp]%x+) ([ -~]+)$")
+    if not id or #id~=32 or id==lastArt or #tag~=33 or #name>60 or
+        not name:lower():match("%.png$") or name:find("[/\\:]") then return end
+    lastArt=id
+    local now=os.time()
+    if tonumber(expires)<now or tonumber(expires)>now+10 then return end
+    local ok,status=pcall(paintPoster,folder,role,tag,name)
+    emit("Poster","reply "..id.." "..(ok and status or "failed"))
+end
+
 local epoch=0
 local function start()
     epoch=epoch+1
@@ -302,6 +433,7 @@ local function start()
         if generation~=epoch then return end
         releaseDrops(state)
         pcall(refreshContent,state)
+        pcall(posterTick)
         local ok=pcall(observe,state)
         if not ok and not state.warned then state.warned=true;emit("Seat","read unavailable") end
         ExecuteWithDelay((state.anySeated or state.nFlying>0) and 250 or 850,function()
@@ -450,7 +582,7 @@ local function request(browser)
         if live(p) and p:IsLocallyControlled() then
             if browser then emit("Media","library");return end
             local w=p.activeInterface
-            if not live(w) then return end
+            if not live(w) then aim(p);return end
             local c=class(w)
             if (c=="ui_tvinterface_c" or c=="ui_radiointerface_c") and live(w.radio) then
                 emit("Media",c=="ui_tvinterface_c" and "tv" or "radio")

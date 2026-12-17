@@ -232,6 +232,65 @@ left.filename=object("green.png");pump(120)
 assert(left.repaints==2 and left.dynmat.texture==green and right.repaints==0)
 assert(denied.repaints==1)
 echo("OK / two posters, opposite changes, one repaint per change, native refusal, stock and UI guard")
+do
+    local previous=FName
+    function FName(s) return s=="tex" and "tex" or object(s) end
+    local token=string.rep("a",32)
+    local folder="C:/Game/SharedAssets/Assets"
+    local body,sequence=nil,0
+    os.getenv=function(k)
+        if k=="STORYCOOP_ART_V1" then return token end
+        if k=="STORYCOOP_ASSETS_V2" then return folder end
+    end
+    io.open=function(name,mode)
+        if name=="sc-art-"..token..".txt" and body then
+            return {read=function() return body end,close=function() end}
+        end
+    end
+    gm.assetFolder=folder
+    actors.mainPlayer_C={me,guest}
+    me.lookAtActor=left;me.activeInterface=nil
+    left.Key=object("wallA");right.Key=object("wallB")
+    denied.Key=object("wallC");stock.Key=object("wallD")
+    local function aim()
+        local n=#lines
+        media[89]()
+        assert(#lines==n+1)
+        return assert(lines[#lines]:match("aim ([wp]%x+)"))
+    end
+    local function send(tag,leaf,expect,role)
+        sequence=sequence+1
+        local req=string.format("%032x",sequence)
+        body="SCA1 "..req.." "..(role or "R").." "..(os.time()+7).." "..tag.." "..leaf
+        tick()
+        assert(table.concat(lines):find("[StoryPoster] reply "..req.." "..expect,1,true),tostring(lines[#lines]).." #"..sequence)
+    end
+    local tag=aim()
+    assert(#tag==33 and tag:sub(1,1)=="w")
+    send(tag,"red.png","ok");tick()
+    assert(left.dynmat.texture==red and left.repaints==3 and right.repaints==0)
+    send(tag,"green.png","stale")
+    tag=aim()
+    guest.x=600;send(tag,"green.png","far");guest.x=60
+    send(tag,"lost.png","missing")
+    right.Key=left.Key;send(tag,"green.png","target");right.Key=object("wallB")
+    left.Custom=false;send(tag,"green.png","target");left.Custom=true
+    me.activeInterface=object("ui");send(tag,"green.png","busy");me.activeInterface=nil
+    send(tag,"green.png","ok","H");assert(left.dynmat.texture==green)
+    me.lookAtActor=denied;send(aim(),"red.png","failed");assert(denied.filename.name=="green.png")
+    local held=poster()
+    held.name="prop_poster_c_C";held.Key=object("held");held.custom=true;held.setTex=held.setPoster
+    actors.prop_poster_C={held};actors.prop_poster_c_C={held}
+    me.lookAtActor=nil;me.grabbing_actor=held
+    tag=aim();assert(tag:sub(1,1)=="p");send(tag,"red.png","ok")
+    assert(held.dynmat.texture==red and right.repaints==0)
+    folder="C:/Game/GuestCache/df1234567890/Assets";gm.assetFolder=folder
+    me.grabbing_actor=nil;me.lookAtActor=right
+    tag=aim();send(tag,"red.png","denied");send(tag,"red.png","ok","G")
+    assert(right.dynmat.texture==red and left.dynmat.texture==green)
+    me.lookAtActor=nil;FName=previous;os.getenv=oldEnv
+    echo("OK / poster Ctrl+Y wall, held, distinct targets, stale, distance, busy, stock, rollback and replica")
+end
 io.open=oldOpen
 
 -- Actual local handle only. Leave the other body, existing CCD, furniture
