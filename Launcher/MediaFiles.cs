@@ -1,4 +1,4 @@
-// Files eligible for a private two-player VotV asset library. Never serve a path supplied by a peer.
+// Shared VotV Assets. Only approved roots and validated media enter a session. Never serve a path supplied by a peer.
 using System;
 using System.IO;
 using System.Linq;
@@ -11,8 +11,8 @@ using System.Text.RegularExpressions;
 namespace StoryCoop {
     internal static class MediaFiles {
         internal static string T(string ru,string en,string uk){return new[]{ru,en,uk}[L.Index];}
-        internal const int Limit=2048;
-        internal const long Max=2048L*1024*1024;
+        internal const int Limit=8192;
+        internal const long Max=16L*1024*1024*1024;
         internal static readonly UTF8Encoding Utf=new UTF8Encoding(false,true);
         internal static readonly string[] Dirs={"posters","rugs","flags","stickers","paintings/h","paintings/s","paintings/v","paintings/t","radio","tv","meshes/printer"};
         // Do not propose a previous host's cache (or the persistent shared library) as a personal source.
@@ -29,19 +29,41 @@ namespace StoryCoop {
                 &&!String.Equals(primary,original,StringComparison.OrdinalIgnoreCase)&&HasFiles(primary)&&HasFiles(original)?original:null;
         }
         static bool HasFiles(string root){
-            try{
-                foreach(var d in Dirs){
-                    string path=Plain(Path.Combine(root,d));
-                    if(!Directory.Exists(path))continue;
-                    if(d=="meshes/printer"){
-                        foreach(string sub in Directory.EnumerateDirectories(path)){
-                            if((File.GetAttributes(sub)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
-                            if(Directory.EnumerateFiles(sub).Any(f=>Allowed(d+"/"+Path.GetFileName(sub)+"/"+Path.GetFileName(f))))return true;
-                        }
-                    }else if(Directory.EnumerateFiles(path).Any(f=>Allowed(d+"/"+Path.GetFileName(f))))return true;
-                }
-            }catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
+            try{return Directory.Exists(Plain(root))&&Sources(root).Any();}
+            catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
             return false;
+        }
+        // Only a selected Assets tree may have arbitrary media subfolders. For a manually
+        // selected parent or the old SharedAssets root, limit reads to VotV categories.
+        static bool Ignored(string path){
+            return (File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0;
+        }
+        static readonly string[] Reserved={"Saved","SaveGames","Config","Mods","Binaries","Game","Profile","Backups",
+            "GuestCache","SharedAssets","SC-Updates","Reports","LabData","Payload","UE4SS","Logs","Locales"};
+        static IEnumerable<string> Walk(string root,string sub,int depth){
+            string folder=Plain(Path.Combine(root,sub));
+            if(!Directory.Exists(folder)||Ignored(folder))yield break;
+            foreach(string path in Directory.EnumerateFiles(folder)){
+                if(Ignored(path))continue;
+                string rel=(sub.Length==0?"":sub+"/")+Path.GetFileName(path);
+                if(Allowed(rel))yield return rel;
+            }
+            if(depth>=6)return;
+            foreach(string path in Directory.EnumerateDirectories(folder)){
+                string leaf=Path.GetFileName(path);
+                if(!Leaf(leaf)||Reserved.Contains(leaf,StringComparer.OrdinalIgnoreCase)||Ignored(path))continue;
+                string rel=sub.Length==0?leaf:sub+"/"+leaf;
+                if(rel.Length>=155)continue;
+                // Use canonical game directory spelling on disk and on the wire.
+                var named=Dirs.Concat(new[]{"meshes","paintings"}).FirstOrDefault(d=>d.Equals(rel,StringComparison.OrdinalIgnoreCase));
+                foreach(var file in Walk(root,named??rel,depth+1))yield return file;
+            }
+        }
+        static IEnumerable<string> Sources(string root){
+            string leaf=Path.GetFileName(Plain(root).TrimEnd('\\'));
+            if(leaf.Equals("Assets",StringComparison.OrdinalIgnoreCase)||leaf.StartsWith(".incoming-",StringComparison.Ordinal))
+                return Walk(root,"",0);
+            return Dirs.SelectMany(d=>Walk(root,d,d.Split('/').Length));
         }
         internal static void Require(bool ok){if(!ok)throw new InvalidDataException(T("Проверка контента не пройдена.","Content check failed.","Перевірку вмісту не пройдено."));}
         internal static string Hex(byte[] b){return BitConverter.ToString(b).Replace("-","").ToLowerInvariant();}
@@ -74,21 +96,32 @@ namespace StoryCoop {
             string[] a=rel.Split('/');
             if(!a.All(Leaf))return false;
             string ext=Path.GetExtension(rel).ToLowerInvariant();
+            if(a.Length>7||a.Take(a.Length-1).Any(d=>Reserved.Contains(d,StringComparer.OrdinalIgnoreCase)))return false;
             if(a.Length==4&&a[0]=="meshes"&&a[1]=="printer"){
                 if(!Leaf(a[2])||a[2].Length>56||Utf.GetByteCount(a[2])>60)return false;
                 return (ext==".obj"||ext==".mtl")?String.Equals(Path.GetFileNameWithoutExtension(a[3]),a[2],StringComparison.OrdinalIgnoreCase):ext==".png";
             }
-            if(a.Length<2||a.Length>3)return false;
-            string d=rel.Substring(0,rel.LastIndexOf('/'));
-            return Dirs.Contains(d)&&d!="meshes/printer"&&ext==(d=="tv"?".mp4":d=="radio"?".mp3":".png");
+            if(rel.StartsWith("meshes/printer/",StringComparison.OrdinalIgnoreCase))return false;
+            return Pictures.Contains(ext)||Audio.Contains(ext)||Video.Contains(ext);
+        }
+        static readonly string[] Pictures={".png",".jpg",".jpeg",".webp",".bmp",".gif"};
+        static readonly string[] Audio={".mp3",".wav",".ogg",".flac",".m4a"};
+        static readonly string[] Video={".mp4",".m4v",".mov",".webm",".mkv"};
+        internal static string Kind(string rel){
+            string d=Dirs.FirstOrDefault(x=>rel.StartsWith(x+"/",StringComparison.Ordinal));
+            if(d==null||d=="meshes/printer")return null;
+            return Path.GetExtension(rel).Equals(d=="tv"?".mp4":d=="radio"?".mp3":".png",StringComparison.OrdinalIgnoreCase)?d:null;
+        }
+        internal static bool Listed(Row row,string dir){
+            return Kind(row.Name)==dir&&row.Name.LastIndexOf('/')==dir.Length;
         }
         internal static string At(string root,string rel){
             Require(Allowed(rel));return Plain(Path.Combine(root,rel.Replace('/','\\')));
         }
         internal static long Cap(string name){
             switch(Path.GetExtension(name).ToLowerInvariant()){
-                case ".mp4":return 512L<<20;
-                case ".mp3":return 128L<<20;
+                case ".mp4":case ".m4v":case ".mov":case ".webm":case ".mkv":return 4L<<30;
+                case ".mp3":case ".ogg":case ".wav":case ".flac":case ".m4a":return 512L<<20;
                 case ".mtl":return 1L<<20;
                 case ".obj":return 32L<<20;
                 default:return 32L<<20;
@@ -105,7 +138,13 @@ namespace StoryCoop {
             if(ext==".png"){
                 int w=Big(b,16),h=Big(b,20);
                 Require(n==32&&Hex(b.Take(16).ToArray())=="89504e470d0a1a0a0000000d49484452"&&w>0&&h>0&&w<=8192&&h<=8192&&(long)w*h<=33554432);
-            }else if(ext==".mp4")Require(n==32&&Encoding.ASCII.GetString(b,4,4)=="ftyp");
+            }else if(ext==".mp4"||ext==".mov"||ext==".m4v"||ext==".m4a")Require(n==32&&Encoding.ASCII.GetString(b,4,4)=="ftyp");
+            else if(ext==".webm"||ext==".mkv")Require(n==32&&Big(b,0)==0x1a45dfa3);
+            else if(ext==".jpg"||ext==".jpeg")Require(n==32&&b[0]==255&&b[1]==216&&b[2]==255);
+            else if(ext==".webp"||ext==".wav")Require(n==32&&Encoding.ASCII.GetString(b,0,4)=="RIFF"&&Encoding.ASCII.GetString(b,8,4)==(ext==".wav"?"WAVE":"WEBP"));
+            else if(ext==".ogg"||ext==".flac")Require(n==32&&Encoding.ASCII.GetString(b,0,4)==(ext==".ogg"?"OggS":"fLaC"));
+            else if(ext==".bmp")Require(n==32&&b[0]==66&&b[1]==77);
+            else if(ext==".gif")Require(n==32&&Encoding.ASCII.GetString(b,0,4)=="GIF8");
             else if(ext==".mp3")Require(n==32&&(Encoding.ASCII.GetString(b,0,3)=="ID3"||b[0]==255&&(b[1]&224)==224));
             else {
                 int verts=0,faces=0;
@@ -129,33 +168,28 @@ namespace StoryCoop {
         internal sealed class Row {
             internal string Name,Hash;
             internal long Size;
-            internal string Model {get{return Name.StartsWith("meshes/",StringComparison.Ordinal)?Name.Split('/')[2]:null;}}
+            internal string Model {get{return Name.StartsWith("meshes/printer/",StringComparison.Ordinal)?Name.Split('/')[2]:null;}}
         }
         internal static List<Row> Scan(string root,Action<string> note){
             Plain(root);var list=new List<Row>();long total=0;
-            foreach(string d in Dirs){
-                string folder=Plain(Path.Combine(root,d));if(!Directory.Exists(folder))continue;
-                foreach(string dir in d=="meshes/printer"?Directory.GetDirectories(folder):new[]{folder}){
-                    if((File.GetAttributes(dir)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
-                    var batch=new List<Row>();bool invalid=false;
-                    string model=d=="meshes/printer"?Path.GetFileName(dir):null;
-                    var linked=model==null?null:new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach(string path in Directory.EnumerateFiles(dir)){
-                        string name=d+"/"+(model==null?"":model+"/")+Path.GetFileName(path);
-                        if(!Allowed(name)||(File.GetAttributes(path)&(FileAttributes.ReparsePoint|FileAttributes.Hidden|FileAttributes.System))!=0)continue;
-                        try{Validate(path,name,linked);}
-                        catch(InvalidDataException){invalid=true;if(note!=null)note(T("Пропуск ","Skipping ","Пропуск ")+name);continue;}
-                        catch(DecoderFallbackException){invalid=true;continue;}
-                        long len=new FileInfo(path).Length;
-                        total+=len;Require(total<=Max&&list.Count+batch.Count<Limit);
-                        batch.Add(new Row{Name=name,Hash=Digest(path),Size=len});
-                    }
-                    if(linked!=null&&!linked.IsSubsetOf(batch.Select(r=>Path.GetFileName(r.Name)))){
-                        invalid=true;
-                        if(note!=null)note(T("Нет файла материала или текстуры у модели ","Missing material or texture for ","Немає матеріалу або текстури моделі ")+model);
-                    }
-                    if(model==null||!invalid&&batch.Any(r=>r.Name.EndsWith(".obj",StringComparison.OrdinalIgnoreCase)))list.AddRange(batch);
+            if(!Directory.Exists(root))return list;
+            foreach(var group in Sources(root).GroupBy(name=>new Row{Name=name}.Model,StringComparer.OrdinalIgnoreCase)){
+                var batch=new List<Row>();bool invalid=false;
+                var linked=group.Key==null?null:new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach(var name in group){
+                    string path=At(root,name);
+                    try{Validate(path,name,linked);}
+                    catch(InvalidDataException){invalid=true;if(note!=null)note(T("Пропуск ","Skipping ","Пропуск ")+name);continue;}
+                    catch(DecoderFallbackException){invalid=true;continue;}
+                    long len=new FileInfo(path).Length;
+                    total+=len;Require(total<=Max&&list.Count+batch.Count<Limit);
+                    batch.Add(new Row{Name=name,Hash=Digest(path),Size=len});
                 }
+                if(linked!=null&&!linked.IsSubsetOf(batch.Select(r=>Path.GetFileName(r.Name)))){
+                    invalid=true;
+                    if(note!=null)note(T("Нет файла материала или текстуры у модели ","Missing material or texture for ","Немає матеріалу або текстури моделі ")+group.Key);
+                }
+                if(group.Key==null||!invalid&&batch.Any(r=>r.Name.EndsWith(".obj",StringComparison.OrdinalIgnoreCase)))list.AddRange(batch);
             }
             return list.OrderBy(r=>r.Name,StringComparer.Ordinal).ToList();
         }
@@ -163,7 +197,8 @@ namespace StoryCoop {
         // and printer textures follow different game code and cannot be selected here.
         static readonly string[] PickLists={"posters","rugs","flags","paintings/h","paintings/s","paintings/v","paintings/t"};
         internal static string SharedName(Row r){
-            string dir=r.Name.Substring(0,r.Name.LastIndexOf('/')),leaf=Path.GetFileName(r.Name);
+            string dir=Kind(r.Name),leaf=Path.GetFileName(r.Name);
+            if(dir==null||!Listed(r,dir))return r.Name;
             if(!PickLists.Contains(dir)||leaf.Length<=60&&leaf.All(c=>c>=32&&c<=126))return r.Name;
             // Keep the original in its source folder. The game's replicated FName is 60 ASCII characters.
             return dir+"/SC_"+r.Hash.Substring(0,24)+".png";
@@ -171,7 +206,7 @@ namespace StoryCoop {
         internal static string Picks(IEnumerable<Row> rows){
             var b=new StringBuilder("SCP1\n");
             foreach(var r in rows){
-                string dir=r.Name.Substring(0,r.Name.LastIndexOf('/'));
+                string dir=Kind(r.Name);if(dir==null||!Listed(r,dir))continue;
                 int k=Array.IndexOf(PickLists,dir);
                 if(k<0||SharedName(r)!=r.Name||!Allowed(r.Name))continue;
                 string leaf=Path.GetFileName(r.Name);
@@ -199,20 +234,66 @@ namespace StoryCoop {
                 Merge(src,target,Scan(src,note));
             }
         }
+        static bool AlreadyHere(string target,Row r,string name){
+            string dest=At(target,name);
+            if(!File.Exists(dest))return false;
+            if(Digest(dest)==r.Hash)return true;
+            name=name.Substring(0,name.LastIndexOf('/')+1)+"SC_"+r.Hash.Substring(0,16)+Path.GetExtension(name).ToLowerInvariant();
+            return File.Exists(At(target,name))&&Digest(At(target,name))==r.Hash;
+        }
+        static bool HaveMedia(string target,Row r){
+            if(!AlreadyHere(target,r,SharedName(r)))return false;
+            string d=Kind(r.Name);
+            return d==null||Listed(r,d)||AlreadyHere(target,r,SharedName(new Row{Name=d+"/"+Path.GetFileName(r.Name),Hash=r.Hash}));
+        }
+        static string ModelReceipt(string target,string id){
+            return Plain(Path.Combine(target,".sc-"+id+".receipt"));
+        }
+        // A conflicting model has its OBJ and MTL references rewritten. Remember the
+        // fingerprint of that verified result and check the actual files on replay.
+        internal static HashSet<Row> Present(string target,List<Row> offer,List<Row> have){
+            var reuse=new HashSet<Row>();
+            foreach(var group in offer.GroupBy(r=>r.Model,StringComparer.OrdinalIgnoreCase)){
+                if(group.Key==null){foreach(var r in group)if(HaveMedia(target,r))reuse.Add(r);continue;}
+                string id=Manifest(group);
+                var existing=have.Where(r=>String.Equals(r.Model,group.Key,StringComparison.OrdinalIgnoreCase)).ToList();
+                bool same=existing.Count==group.Count()&&Manifest(existing)==id;
+                if(!same){
+                    string proof=ModelReceipt(target,id);
+                    if(File.Exists(proof)&&new FileInfo(proof).Length==64){
+                        string alias="SC_"+id.Substring(0,14);
+                        var copy=have.Where(r=>r.Model==alias).ToList();
+                        same=copy.Count==group.Count()&&File.ReadAllText(proof)==Manifest(copy);
+                    }
+                }
+                if(same)foreach(var r in group)reuse.Add(r);
+            }
+            return reuse;
+        }
+        // Keep the hierarchy. VotV's stock importers also need a direct child in each game category.
+        static int CopyMedia(string source,string target,Row r,string name){
+            string dest=At(target,name);
+            if(File.Exists(dest)){
+                if(Digest(dest)==r.Hash)return 0;
+                name=name.Substring(0,name.LastIndexOf('/')+1)+"SC_"+r.Hash.Substring(0,16)+Path.GetExtension(name).ToLowerInvariant();
+                dest=At(target,name);
+            }
+            bool exists=File.Exists(dest);
+            CopyNew(At(source,r.Name),dest,r.Hash);
+            return exists?0:1;
+        }
         // Import a complete model folder as a unit. Never overwrite another author's model or texture.
         internal static int Merge(string source,string target,List<Row> rows){
             Library(target);int added=0;
             foreach(var group in rows.GroupBy(r=>r.Model,StringComparer.OrdinalIgnoreCase)){
                 if(group.Key==null){
                     foreach(var r in group){
-                        string dest=At(target,SharedName(r));
-                        if(File.Exists(dest)){
-                            if(Digest(dest)==r.Hash)continue;
-                            string ext=Path.GetExtension(r.Name).ToLowerInvariant();
-                            dest=At(target,r.Name.Substring(0,r.Name.LastIndexOf('/')+1)+"SC_"+r.Hash.Substring(0,16)+ext);
+                        added+=CopyMedia(source,target,r,SharedName(r));
+                        string d=Kind(r.Name);
+                        if(d!=null&&!Listed(r,d)){
+                            var flat=new Row{Name=d+"/"+Path.GetFileName(r.Name),Hash=r.Hash,Size=r.Size};
+                            added+=CopyMedia(source,target,r,SharedName(flat));
                         }
-                        if(!File.Exists(dest))added++;
-                        CopyNew(At(source,r.Name),dest,r.Hash);
                     }
                 }else {
                     Require(group.Any(r=>r.Name.EndsWith(".obj",StringComparison.OrdinalIgnoreCase)));
@@ -244,6 +325,16 @@ namespace StoryCoop {
                         Require(linked.IsSubsetOf(Directory.GetFiles(stage).Select(f=>Path.GetFileName(f))));
                         if(!Directory.Exists(dir)){Directory.Move(stage,dir);added+=group.Count();}
                         else foreach(var f in Directory.GetFiles(stage))Require(Digest(f)==Digest(Plain(Path.Combine(dir,Path.GetFileName(f)))));
+                        if(name!=group.Key){
+                            string proof=ModelReceipt(target,Manifest(group));
+                            var copy=group.Select(r=>{
+                                string rel="meshes/printer/"+name+"/"+Rename(Path.GetFileName(r.Name),group.Key,name);
+                                return new Row{Name=rel,Hash=Digest(At(target,rel))};
+                            }).OrderBy(r=>r.Name,StringComparer.Ordinal);
+                            if(!File.Exists(proof))using(var f=new FileStream(proof,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                                var data=Encoding.ASCII.GetBytes(Manifest(copy));f.Write(data,0,data.Length);
+                            }
+                        }
                     }finally{ClearStage(stage);}
                 }
             }

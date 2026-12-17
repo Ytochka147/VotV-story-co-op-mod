@@ -177,6 +177,55 @@ namespace StoryCoop {
                 Console.WriteLine("OK / four TCP libraries, three simultaneous guest uploads, colliding names, stalled connection and reconnect");
             }
         }
+        static void DifferentialAssets(string root){
+            string ip="127.0.0.1",secret=Invitation.NewSecret();
+            var active=MediaFiles.Library(Path.Combine(root,"Host","Assets"));
+            var guest=MediaFiles.Library(Path.Combine(root,"Visitor","Assets"));
+            var cache=Path.Combine(root,"Download");
+            Seed(active,false);Seed(guest,true);
+            var nested=MediaFiles.Folder(Path.Combine(guest,"tv","Shows","Season1"));
+            byte[] film=new byte[660000];new Random(8).NextBytes(film);Encoding.ASCII.GetBytes("ftyp").CopyTo(film,4);
+            var episode=Path.Combine(nested,"Episode.mp4");
+            File.WriteAllBytes(episode,film);
+            var radio=Path.Combine(active,"radio","Theme.mp3");
+            var song=new byte[36000];new Random(9).NextBytes(song);Encoding.ASCII.GetBytes("ID3").CopyTo(song,0);
+            File.WriteAllBytes(radio,song);
+            string extras=MediaFiles.Folder(Path.Combine(guest,"Other","Events"));
+            File.Copy(Path.Combine(guest,"posters","Sample.png"),Path.Combine(extras,"Extra.png"));
+            File.WriteAllText(Path.Combine(extras,"notes.txt"),"do not send");
+            File.WriteAllText(Path.Combine(extras,"hidden.dll"),"do not send");
+            string saves=MediaFiles.Folder(Path.Combine(guest,"Saved"));
+            File.Copy(Path.Combine(guest,"posters","Sample.png"),Path.Combine(saves,"private.png"));
+            string original=MediaFiles.Manifest(MediaFiles.Scan(guest,null)),last=null;
+            using(var h=new MediaSync{Active=active,AllowGuest=true}){
+                h.Start(ip,secret,0);
+                for(int n=0;n<6;n++){
+                    if(n==2){
+                        var track=(byte[])song.Clone();track[300]++;
+                        File.WriteAllBytes(Path.Combine(active,"radio","New.mp3"),track);
+                    }
+                    if(n==3){film[500]++;File.WriteAllBytes(episode,film);}
+                    if(n==5)File.WriteAllBytes(Path.Combine(last,"radio","Theme.mp3"),new byte[]{7,7});
+                    using(var g=new MediaSync{Cache=cache}){
+                        g.JoinLibrary(ip,secret,h.BoundPort,guest,null);
+                        Assert(g.Digest==h.Digest&&g.Digest==MediaFiles.Manifest(MediaFiles.Scan(g.Active,null)),"same contents");
+                        Assert(g.Active.EndsWith("Assets")&&g.Count==h.Count&&h.Count>22,"real Assets folder");
+                        Assert(File.Exists(Path.Combine(g.Active,"tv","Shows","Season1","Episode.mp4"))&&
+                            File.Exists(Path.Combine(g.Active,"tv","Episode.mp4"))&&File.Exists(Path.Combine(active,"Other","Events","Extra.png")),"nested media and VotV view");
+                        Assert(!File.Exists(Path.Combine(active,"Other","Events","hidden.dll"))&&!File.Exists(Path.Combine(active,"Other","Events","notes.txt"))
+                            &&!File.Exists(Path.Combine(active,"Saved","private.png")),"private or executable files");
+                        if(n==0)Assert(original==MediaFiles.Manifest(MediaFiles.Scan(guest,null))&&g.LastReceivedBytes<film.Length,"own upload reused");
+                        if(n==1||n==4)Assert(g.LastReceivedBytes==0&&g.LastSentBytes==0&&g.Active==last,"empty delta on reconnect, including renamed model");
+                        if(n==2)Assert(g.LastReceivedBytes==song.Length&&g.LastSent==0&&g.Active==last,"only the new song");
+                        if(n==3)Assert(g.LastSentBytes==film.Length&&g.LastReceivedBytes==0&&g.Tv==2&&g.Active==last,"one changed movie and both versions");
+                        if(n==5)Assert(g.LastReceivedBytes==song.Length&&g.LastSent==0&&g.Active!=last&&
+                            File.ReadAllBytes(Path.Combine(last,"radio","Theme.mp3")).Length==2,"preserve damaged copy, transfer one track");
+                        Console.WriteLine("OK / Assets pass "+n+" / upload bytes="+g.LastSentBytes+" / download bytes="+g.LastReceivedBytes+" / local copies="+g.LastLocal);
+                        last=g.Active;
+                    }
+                }
+            }
+        }
         internal static void Run(string temp){
             string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
@@ -185,6 +234,7 @@ namespace StoryCoop {
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
                 ConcurrentGuests(Path.Combine(root,"group"));
+                DifferentialAssets(Path.Combine(root,"delta"));
                 string home=Path.Combine(root,"home"),local=Path.Combine(root,"local");
                 string assets=MediaFiles.Library(Path.Combine(local,"VotV","Assets"));
                 string profile=MediaFiles.Library(Path.Combine(home,"Profile","Assets"));

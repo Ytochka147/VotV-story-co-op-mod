@@ -69,6 +69,8 @@ namespace StoryCoop {
         }
         internal void Say(string s){var b=MediaFiles.Utf.GetBytes(s);Send(b,b.Length);}
         internal string Text(){return MediaFiles.Utf.GetString(Get(1024));}
+        internal int SentFiles,DownloadedFiles,LocalCopies;
+        internal long SentBytes,DownloadedBytes;
         internal void Push(string dir,List<MediaFiles.Row> rows,Action<string> note){
             Say(rows.Count.ToString(CultureInfo.InvariantCulture));
             foreach(var r in rows)Say(r.Size.ToString(CultureInfo.InvariantCulture)+" "+r.Hash+" "+r.Name);
@@ -76,6 +78,7 @@ namespace StoryCoop {
             var buf=new byte[Chunk];int i=0;
             foreach(var r in rows){
                 if(needed[i++]==0)continue;
+                SentFiles++;SentBytes+=r.Size;
                 if(note!=null)note(MediaFiles.T("Отправка ","Sending ","Надсилання ")+i+" / "+rows.Count);
                 using(var f=File.OpenRead(MediaFiles.At(dir,r.Name))){
                     Check(f.Length==r.Size);int got;while((got=f.Read(buf,0,buf.Length))>0)Send(buf,got);
@@ -83,17 +86,48 @@ namespace StoryCoop {
             }
             Check(Text()==MediaFiles.Manifest(rows));
         }
-        // Keep damaged, stale or edited snapshots intact. Only reuse a directory whose complete manifest matches.
-        static string CacheSlot(string top,string digest,int number){
-            var stem=digest.Substring(0,20);
-            for(int i=0;i<512;i++){
-                string dir=MediaFiles.Plain(Path.Combine(top,stem+(i==0?"":"-"+i)));
-                if(!Directory.Exists(dir))return dir;
+        // Old releases named snapshots after the entire manifest. A single new
+        // track invalidated that path. Reuse an unmodified subset in place and use
+        // other snapshots of this host only as verified, read-only block sources.
+        readonly Dictionary<string,string> sources=new Dictionary<string,string>(StringComparer.Ordinal);
+        internal void Remember(string root,IEnumerable<MediaFiles.Row> rows){
+            foreach(var r in rows)if(!sources.ContainsKey(r.Hash))sources.Add(r.Hash,MediaFiles.At(root,r.Name));
+        }
+        static IEnumerable<string> CacheRoots(string top){
+            string first=MediaFiles.Plain(Path.Combine(top,"Assets"));
+            if(Directory.Exists(first))yield return first;
+            foreach(string path in Directory.EnumerateDirectories(top)){
+                if(!Regex.IsMatch(Path.GetFileName(path),@"\A[0-9a-f]{20}(-[0-9]+)?\z")||
+                        (File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)continue;
+                string nested=Path.Combine(path,"Assets");
+                yield return Directory.Exists(nested)?MediaFiles.Plain(nested):MediaFiles.Plain(path);
+            }
+        }
+        string CacheSlot(string top,string digest,List<MediaFiles.Row> rows){
+            MediaFiles.Folder(top);
+            var wanted=rows.ToDictionary(r=>r.Name,r=>r.Hash,StringComparer.Ordinal);
+            string best=null;int hits=-1;
+            foreach(string candidate in CacheRoots(top)){
                 try{
-                    var old=MediaFiles.Scan(dir,null);
-                    if(old.Count==number&&MediaFiles.Manifest(old)==digest)return dir;
+                    var old=MediaFiles.Scan(candidate,null);
+                    Remember(candidate,old);
+                    if(!Path.GetFileName(candidate).Equals("Assets",StringComparison.OrdinalIgnoreCase))continue;
+                    if(old.Any(r=>!wanted.ContainsKey(r.Name)||wanted[r.Name]!=r.Hash))continue;
+                    // Scan omits invalid PNG files and incomplete models. Never replace
+                    // them under a new join. Preserve the old directory untouched.
+                    var known=new HashSet<string>(old.Select(r=>r.Name),StringComparer.Ordinal);
+                    if(rows.Any(r=>!known.Contains(r.Name)&&File.Exists(MediaFiles.At(candidate,r.Name))))continue;
+                    if(old.Count==rows.Count)return candidate;
+                    if(old.Count>hits){best=candidate;hits=old.Count;}
                 }catch(InvalidDataException){}
                 catch(IOException){}
+            }
+            if(best!=null)return best;
+            string primary=MediaFiles.Plain(Path.Combine(top,"Assets"));
+            if(!Directory.Exists(primary)&&!File.Exists(primary))return primary;
+            for(int i=0;i<512;i++){
+                string dir=MediaFiles.Plain(Path.Combine(top,digest.Substring(0,20)+(i==0?"":"-"+i),"Assets"));
+                if(!Directory.Exists(dir)&&!File.Exists(dir))return dir;
             }
             throw new IOException(MediaFiles.T("Проверь GuestCache.","Check GuestCache.","Перевір GuestCache."));
         }
@@ -113,30 +147,45 @@ namespace StoryCoop {
             }
             foreach(var r in rows)if(r.Model!=null)Check(names.Contains("meshes/printer/"+r.Model+"/"+r.Model+".obj"));
             string manifest=MediaFiles.Manifest(rows);
-            string dst=fromGuest?top:active??CacheSlot(top,manifest,number);
+            string dst=fromGuest?top:active??CacheSlot(top,manifest,rows);
             MediaFiles.Library(dst);
             string stage=MediaFiles.Folder(Path.Combine(dst,".incoming-"+Guid.NewGuid().ToString("N")));
             try{
                 var flags=new byte[number];
-                long needed=0;
+                long needed=0,disk=0;
+                var have=MediaFiles.Scan(dst,null);
+                Remember(dst,have);
+                var skip=fromGuest?MediaFiles.Present(dst,rows,have):new HashSet<MediaFiles.Row>();
+                var local=new string[number];
+                var inBatch=new Dictionary<string,string>(StringComparer.Ordinal);
                 for(int i=0;i<number;i++){
                     var r=rows[i];string f=MediaFiles.At(dst,r.Name);
-                    if(File.Exists(f)&&MediaFiles.Digest(f)==r.Hash)continue;
+                    if(skip.Contains(r))continue;
                     if(!fromGuest&&File.Exists(f)){
-                        // Only the active library created by this guest can be repaired.
-                        Check(active!=null&&String.Equals(Path.GetDirectoryName(MediaFiles.Plain(active)),MediaFiles.Plain(top),StringComparison.OrdinalIgnoreCase));
+                        if(MediaFiles.Digest(f)==r.Hash)continue;
+                        Check(active!=null&&String.Equals(MediaFiles.Plain(active),MediaFiles.Plain(dst),StringComparison.OrdinalIgnoreCase));
                     }
+                    disk+=r.Size;
+                    string path;
+                    if(sources.TryGetValue(r.Hash,out path)||inBatch.TryGetValue(r.Hash,out path)){
+                        local[i]=path;continue;
+                    }
+                    inBatch.Add(r.Hash,MediaFiles.At(stage,r.Name));
                     flags[i]=1;needed+=r.Size;
                 }
-                Check(new DriveInfo(Path.GetPathRoot(dst)).AvailableFreeSpace>(fromGuest?2*total:needed)+33554432L);
+                Check(new DriveInfo(Path.GetPathRoot(dst)).AvailableFreeSpace>(fromGuest?2*disk:disk)+33554432L);
                 Send(flags,number);long done=0;
                 for(int i=0;i<number;i++){
                     var r=rows[i];string p=MediaFiles.At(stage,r.Name);
                     MediaFiles.Folder(Path.GetDirectoryName(p));
                     if(flags[i]==0){
-                        if(fromGuest)MediaFiles.CopyNew(MediaFiles.At(dst,r.Name),p,r.Hash);
+                        if(local[i]!=null){
+                            MediaFiles.CopyNew(local[i],p,r.Hash);
+                            MediaFiles.Validate(p,r.Name);Check(new FileInfo(p).Length==r.Size);LocalCopies++;
+                        }
                         continue;
                     }
+                    DownloadedFiles++;DownloadedBytes+=r.Size;
                     using(var output=new FileStream(p,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
                         while(output.Position<r.Size){
                             var b=Get((int)Math.Min(Chunk,r.Size-output.Position));
@@ -151,10 +200,10 @@ namespace StoryCoop {
                     // Bytes are staged and verified in a private directory. Only the
                     // local merge runs under the host's catalogue lock.
                     Check(publish!=null);
-                    count=publish(stage,rows,needed);
+                    count=publish(stage,rows.Where(r=>!skip.Contains(r)).ToList(),disk);
                 }else {
                     for(int i=0;i<number;i++){
-                        if(flags[i]==0)continue;
+                        if(flags[i]==0&&local[i]==null)continue;
                         var r=rows[i];string f=MediaFiles.At(dst,r.Name);
                         MediaFiles.Folder(Path.GetDirectoryName(f));
                         string source=MediaFiles.At(stage,r.Name);
@@ -167,8 +216,8 @@ namespace StoryCoop {
                     Check(result.Count==number&&MediaFiles.Manifest(result)==manifest);
                     Verified=result;
                     count=rows.Count;
-                    Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
-                    Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
+                    Tv=rows.Count(r=>MediaFiles.Listed(r,"tv"));
+                    Radio=rows.Count(r=>MediaFiles.Listed(r,"radio"));
                 }
                 Say(manifest);return dst;
             }finally{MediaFiles.ClearStage(stage);}
@@ -182,11 +231,17 @@ namespace StoryCoop {
         internal bool AllowGuest,CanPush;
         internal volatile string Status="";
         internal int Count,Tv,Radio;
+        internal int LastSent,LastReceived,LastLocal;
+        internal long LastSentBytes,LastReceivedBytes;
+        internal string Digest="";
+        internal string Summary {
+            get{return "Assets "+Count+"    TV "+Tv+"    "+MediaFiles.T("Радио ","Radio ","Радіо ")+Radio+"    SHA256 "+Digest.Substring(0,Math.Min(12,Digest.Length));}
+        }
         internal void Describe(List<MediaFiles.Row> rows){
             PublishPicks(rows);
-            Count=rows.Count;
-            Tv=rows.Count(r=>r.Name.StartsWith("tv/",StringComparison.Ordinal));
-            Radio=rows.Count(r=>r.Name.StartsWith("radio/",StringComparison.Ordinal));
+            Count=rows.Count;Digest=MediaFiles.Manifest(rows);
+            Tv=rows.Count(r=>MediaFiles.Listed(r,"tv"));
+            Radio=rows.Count(r=>MediaFiles.Listed(r,"radio"));
         }
         // A fresh file per process, in the launcher's own directory. Never read a
         // filename from a request, never import private files into this index.
@@ -285,7 +340,7 @@ namespace StoryCoop {
         void ServePeer(TcpClient c,string secret){
             c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
             var wire=new MediaWire(c.GetStream(),secret,true);
-            c.ReceiveTimeout=180000;c.SendTimeout=180000;
+            c.ReceiveTimeout=600000;c.SendTimeout=600000;
             if(wire.CanFollow){
                 string action=wire.Text();
                 bool same;
@@ -316,8 +371,7 @@ namespace StoryCoop {
             // Send the matching revision, so the first guest polls for that addition.
             wire.Push(Active,snapshot,null);
             if(wire.CanFollow)wire.Say(version);
-            Status=received==0?MediaFiles.T("У гостя те же файлы","Guest files match","Файли гостя збігаються")+" · "+snapshot.Count:
-                MediaFiles.T("Файлы гостя добавлены. Обнови список в игре.","Guest files added. Refresh the list in game.","Файли гостя додано. Онови список у грі.")+" +"+received;
+            Status=Summary+"   ↑ "+wire.SentFiles+"   ↓ "+wire.DownloadedFiles;
         }
         internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
         internal void Join(string address,string secret,int port,string offer,Action<string> note){
@@ -341,11 +395,11 @@ namespace StoryCoop {
                 try{
                     var pending=c.BeginConnect(IPAddress.Parse(address),port,null,null);
                     using(var wait=pending.AsyncWaitHandle)if(!wait.WaitOne(6500))throw new TimeoutException();
-                    c.EndConnect(pending);c.ReceiveTimeout=180000;c.SendTimeout=180000;c.NoDelay=true;
+                    c.EndConnect(pending);c.ReceiveTimeout=600000;c.SendTimeout=600000;c.NoDelay=true;
                     var wire=new MediaWire(c.GetStream(),secret,false);
                     if(wire.CanFollow)wire.Say(poll?"poll/"+Revision:"sync");
                     var mode=wire.Text();
-                    if(poll&&mode=="same"){Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+Count;return;}
+                    if(poll&&mode=="same")return;
                     MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
                     if(joining&&!CanPush)offer=null;
                     if(offer!=null&&!CanPush)throw new IOException(MediaFiles.T("Хост отключил отправку.","Guest uploads are disabled.","Хост вимкнув надсилання."));
@@ -359,15 +413,18 @@ namespace StoryCoop {
                             offer=scratch;
                         }
                         var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
+                        wire.Remember(offer,local);
                         wire.Push(offer,local,note);
+                        int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;
                     }finally{if(scratch!=null)MediaFiles.ClearStage(scratch);}
-                    int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;
+                    LastSent=wire.SentFiles;LastReceived=wire.DownloadedFiles;LastLocal=wire.LocalCopies;
+                    LastSentBytes=wire.SentBytes;LastReceivedBytes=wire.DownloadedBytes;
                     if(wire.CanFollow){
                         string version=wire.Text();MediaFiles.Require(Regex.IsMatch(version,@"\A[0-9a-f]{32}\z"));
                         Revision=version;Follows=true;
                     }
-                    PublishPicks(wire.Verified);Tv=wire.Tv;Radio=wire.Radio;Signal();
-                    Status=MediaFiles.T("Файлы совпадают","Files match","Файли збігаються")+" · "+n;
+                    Describe(wire.Verified);Signal();
+                    Status=Summary+"   ↑ "+LastSent+"   ↓ "+LastReceived;
                 }finally{peer=null;}
             }
         }
