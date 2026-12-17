@@ -2,6 +2,8 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
 using System.Linq;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -141,6 +143,101 @@ namespace StoryCoop {
         }
         // Use the packaged TCP code, including authentication and acknowledgements.
         // Leave one authenticated client waiting on a transfer while three peers join.
+        // Two PCs cannot be assumed in CI. Model an accepted Porthole TCP
+        // mapping with separate local ports and a real byte-for-byte relay.
+        static void ForwardOnce(TcpListener front,int target,Action join){
+            var relay=Task.Run(delegate{
+                using(var guest=front.AcceptTcpClient())
+                using(var host=new TcpClient(AddressFamily.InterNetwork)){
+                    host.Connect(IPAddress.Loopback,target);
+                    var a=guest.GetStream();var b=host.GetStream();
+                    var up=a.CopyToAsync(b);var down=b.CopyToAsync(a);
+                    if(Task.WaitAny(new[]{up,down},25000)<0)throw new TimeoutException("fixture relay");
+                    // Flush the direction that reached EOF and unblock the other read.
+                    guest.Close();host.Close();
+                    try{Task.WaitAll(new[]{up,down},3000);}catch(AggregateException){}
+                }
+            });
+            join();
+            Assert(relay.Wait(30000),"forwarder not released");
+        }
+        static void RouteTests(string root){
+            string secret=Invitation.NewSecret(),ip="127.0.0.2";
+            var inv=new Invitation{Address=ip,Secret=secret,HostKey="gen:"+new string('b',64),Content=true};
+            string code=inv.Encode(),home=Path.Combine(root,"host"),offer=Path.Combine(root,"guest","Assets");
+            Seed(Path.Combine(home,"Profile","Assets"),false);Seed(offer,true);
+            var direct=new AssetRoute(ip,0);
+            Assert(direct.Address==ip&&!direct.Local&&direct.Port==47622&&new AssetRoute("127.0.0.1",0).Local,"default TCP route");
+            foreach(int p in new[]{-1,1,1023,65536}){
+                bool invalid=false;try{new AssetRoute(ip,p);}catch(ArgumentOutOfRangeException){invalid=true;}
+                Assert(invalid,"bad forward port");
+            }
+            using(var h=new MediaSync{Personal=Path.Combine(home,"Profile","Assets"),AllowGuest=true})
+            using(var g=new MediaSync{Personal=offer,Cache=Path.Combine(root,"cache")}){
+                h.OpenHost(home,null);h.Start(ip,secret,0);
+                Assert(!h.LocalAvailable&&h.BoundAddress==ip,"direct listener");
+                h.AddLocalListener(secret);h.AddLocalListener(secret);
+                Assert(h.LocalAvailable&&h.BoundAddress==ip,"host binding changed");
+                var front=new TcpListener(IPAddress.Loopback,0);
+                front.Start();
+                try{
+                    int port=((IPEndPoint)front.LocalEndpoint).Port;
+                    g.Route=new AssetRoute(ip,port);
+                    ForwardOnce(front,h.BoundPort,()=>g.JoinSelected(inv,null));
+                    Assert(g.Digest==h.Digest&&g.LastSentBytes>0&&g.LastReceivedBytes>0&&inv.Encode()==code,"combined via local port");
+                    ForwardOnce(front,h.BoundPort,()=>g.JoinSelected(inv,null));
+                    Assert(g.LastSentBytes==0&&g.LastReceivedBytes==0,"remapped repeat");
+                    string stage=MediaFiles.Library(Path.Combine(root,"new"));
+                    string png=Path.Combine(offer,"posters","Sample.png");
+                    File.Copy(png,Path.Combine(stage,"posters","Special.png"));
+                    ForwardOnce(front,h.BoundPort,()=>g.SendSelected(inv,stage,null));
+                    Assert(File.Exists(Path.Combine(h.Active,"posters","Special.png")),"Ctrl+F9 upload over mapped route");
+                    File.Copy(png,Path.Combine(h.Active,"posters","Next.png"));h.Changed();
+                    ForwardOnce(front,h.BoundPort,()=>g.PollSelected(inv));
+                    Assert(File.Exists(Path.Combine(g.Active,"posters","Next.png"))&&g.Digest==h.Digest,"follow over mapped route");
+                    Assert(g.Route.Port==port&&g.Route.Address=="127.0.0.1"&&inv.Encode()==code,"UDP endpoint or credentials changed");
+                    ForwardOnce(front,h.BoundPort,()=>g.PollSelected(inv));
+                }finally{front.Stop();}
+                using(var other=new MediaSync{Cache=Path.Combine(root,"direct")}){
+                    other.JoinLibrary(ip,secret,h.BoundPort,null,null);
+                    Assert(other.Digest==h.Digest,"direct still works");
+                }
+            }
+            Console.WriteLine("OK / Porthole TCP relay model, remapped local port, two-way merge, zero repeat, upload, poll, parallel direct listener and unchanged UDP invitation");
+        }
+        static void ConnectTests(string root){
+            using(var probe=new TcpClient(AddressFamily.InterNetwork)){
+                var blocked=new TaskCompletionSource<bool>();
+                bool timed=false;
+                try{MediaSync.CompleteConnect(probe,blocked.Task,25);}
+                catch(TimeoutException e){
+                    var problem=new AssetConnectError(false,e);
+                    timed=problem.Reason==SocketError.TimedOut&&!problem.Connected&&problem.Transient;
+                }
+                Assert(timed,"timeout classification");
+            }
+            var endpoint=new TcpListener(IPAddress.Loopback,0);
+            endpoint.Start();int port=((IPEndPoint)endpoint.LocalEndpoint).Port;
+            endpoint.Stop();
+            string ip="127.0.0.1",secret=Invitation.NewSecret();
+            int attempts=0;
+            using(var h=new MediaSync{Active=MediaFiles.Library(Path.Combine(root,"origin"))})
+            using(var g=new MediaSync{Cache=Path.Combine(root,"temp")}){
+                string prefix="TCP "+ip+":"+port;
+                g.JoinLibrary(ip,secret,port,null,delegate(string s){
+                    if(!s.Contains(prefix))return;
+                    attempts++;
+                    if(attempts==2)h.Start(ip,secret,port);
+                });
+                Assert(attempts==2&&h.LocalAvailable&&g.Digest==h.Digest,"late port acceptance");
+                attempts=0;bool rejected=false;
+                try{
+                    g.JoinLibrary(ip,Invitation.NewSecret(),port,Path.Combine(root,"never-offer"),delegate(string s){if(s.Contains(prefix))attempts++;});
+                }catch(AssetConnectError e){rejected=e.Connected&&e.WrongSession&&!e.Transient;}
+                Assert(attempts==1&&rejected,"stale code repeated or misreported");
+            }
+            Console.WriteLine("OK / connect deadline, guest succeeds on second attempt after port opens, wrong code never retried");
+        }
         static void ConcurrentGuests(string root){
             string ip="127.0.0.1",secret=Invitation.NewSecret();
             var active=MediaFiles.Library(Path.Combine(root,"Host"));
@@ -270,6 +367,8 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
+                ConnectTests(Path.Combine(root,"retry"));
+                RouteTests(Path.Combine(root,"forwarded"));
                 ConcurrentGuests(Path.Combine(root,"group"));
                 DifferentialAssets(Path.Combine(root,"delta"));
                 ValidateLaunch(Path.Combine(root,"bind"));

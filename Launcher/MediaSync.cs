@@ -224,7 +224,7 @@ namespace StoryCoop {
         }
     }
 
-    internal sealed class MediaSync:IDisposable {
+    internal sealed partial class MediaSync:IDisposable {
         internal const int Port=47622;
         internal readonly object Gate=new object();
         internal string Active,Cache,Personal,Extra;
@@ -320,7 +320,7 @@ namespace StoryCoop {
                     for(int i=0;i<20&&!closed;i++)Thread.Sleep(250);
                     if(closed)return;
                     try{
-                        lock(Gate)if(!closed)Exchange(inv.Address,inv.Secret,Port,null,null,true);
+                        if(!closed)PollSelected(inv);
                     }catch(Exception){
                         if(!closed)Status=MediaFiles.T("Нет связи с каталогом. Повторяю…","Library disconnected. Retrying…","Немає зв’язку з текою. Повторюю…");
                     }
@@ -335,13 +335,8 @@ namespace StoryCoop {
         const int WorkerCount=4;
         readonly HashSet<TcpClient> clients=new HashSet<TcpClient>();
         internal void Start(string host,string secret,int port){
-            var listener=new TcpListener(IPAddress.Parse(host),port);
-            listener.Server.ExclusiveAddressUse=true;
-            listener.Start(WorkerCount);server=listener;
-            for(int i=0;i<WorkerCount;i++){
-                var thread=new Thread(delegate(){Serve(listener,secret);});
-                thread.IsBackground=true;thread.Start();
-            }
+            if(closed||server!=null)throw new InvalidOperationException();
+            server=Listen(host,secret,port);
         }
         void Serve(TcpListener listener,string secret){
             while(!closed){
@@ -364,9 +359,9 @@ namespace StoryCoop {
             }
         }
         void ServePeer(TcpClient c,string secret){
-            c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
+            c.NoDelay=true;SetTimeout(c,HelloTimeout);
             var wire=new MediaWire(c.GetStream(),secret,true);
-            c.ReceiveTimeout=600000;c.SendTimeout=600000;
+            SetTimeout(c,TransferTimeout);
             bool joining=true;
             if(wire.CanFollow){
                 string action=wire.Text();joining=action=="sync";
@@ -424,13 +419,11 @@ namespace StoryCoop {
         }
         void Exchange(string address,string secret,int port,string offer,Action<string> note,bool poll,bool joining=false,string extra=null){
             if(closed)throw new ObjectDisposedException("MediaSync");
-            using(var c=new TcpClient(AddressFamily.InterNetwork)){
-                peer=c;
+            TcpClient c;
+            var wire=OpenWire(address,port,secret,!poll,note,out c);
+            using(c){
                 try{
-                    var pending=c.BeginConnect(IPAddress.Parse(address),port,null,null);
-                    using(var wait=pending.AsyncWaitHandle)if(!wait.WaitOne(6500))throw new TimeoutException();
-                    c.EndConnect(pending);c.ReceiveTimeout=600000;c.SendTimeout=600000;c.NoDelay=true;
-                    var wire=new MediaWire(c.GetStream(),secret,false);
+                    if(note!=null)note(MediaFiles.T("Хост сверяет Assets…","Host is comparing Assets…","Хост звіряє Assets…"));
                     if(wire.CanFollow)wire.Say(poll?"poll/"+Revision:"sync");
                     var mode=wire.Text();
                     if(poll&&mode=="same")return;
@@ -463,7 +456,7 @@ namespace StoryCoop {
             }
         }
         public void Dispose(){
-            closed=true;if(server!=null)server.Stop();var p=peer;if(p!=null)p.Close();
+            closed=true;if(server!=null)server.Stop();if(localServer!=null)localServer.Stop();var p=peer;if(p!=null)p.Close();
             lock(clients)foreach(var client in clients)client.Close();
             if(published)try{File.Delete(MediaFiles.Plain(PickFile));}
             catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}
