@@ -48,7 +48,7 @@ namespace StoryCoop {
                 string rel=(sub.Length==0?"":sub+"/")+Path.GetFileName(path);
                 if(Allowed(rel))yield return rel;
             }
-            if(depth>=6)return;
+            if(depth>=6)yield break;
             foreach(string path in Directory.EnumerateDirectories(folder)){
                 string leaf=Path.GetFileName(path);
                 if(!Leaf(leaf)||Reserved.Contains(leaf,StringComparer.OrdinalIgnoreCase)||Ignored(path))continue;

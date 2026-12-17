@@ -161,7 +161,7 @@ namespace StoryCoop {
         internal readonly PositionTracker Positions=new PositionTracker();
         internal string MediaRequest;
         internal MediaSync Share;
-        public bool CatalogReady, CatalogLoading;
+        public bool CatalogReady, CatalogLoading,AssetsJoined;
         public readonly Decor Decoration=new Decor();
         public void ReadIcons(){
             string path=Path.Combine(Bin,"UE4SS.log");
@@ -179,10 +179,13 @@ namespace StoryCoop {
                     if(lines[i].Contains("[StoryMedia]")){
                         var request=Regex.Match(lines[i],@"\A\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StoryMedia\] (tv|radio|library)\r?\z");
                         if(request.Success)MediaRequest=request.Groups[1].Value;
-                        else if(Share!=null&&lines[i].Contains("[StoryMedia] incomplete ")){
+                        else if(Share!=null&&lines[i].Contains("[StoryMedia] lists refreshed")){
+                            Share.GameStatus=MediaFiles.T("Списки в игре обновлены.","Game lists refreshed.","Списки у грі оновлено.");
+                        }else if(Share!=null&&lines[i].Contains("[StoryMedia] incomplete ")){
                             Decoration.Hint=MediaFiles.T("В игре не загрузился каталог. Проверь «Пользовательский контент» и нажми Ctrl+F9 → Сверить.",
                                 "The game could not load a list. Check Custom Content and press Ctrl+F9 → Sync.",
                                 "Гра не завантажила список. Перевір користувацький вміст і натисни Ctrl+F9 → Звірити.");
+                            Share.GameStatus=Decoration.Hint;
                             Decoration.Until=DateTime.UtcNow.AddSeconds(25);
                         }
                     }

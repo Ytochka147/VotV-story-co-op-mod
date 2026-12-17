@@ -227,19 +227,45 @@ namespace StoryCoop {
     internal sealed class MediaSync:IDisposable {
         internal const int Port=47622;
         internal readonly object Gate=new object();
-        internal string Active,Cache;
+        internal string Active,Cache,Personal,Extra;
+        internal volatile string GameStatus="";
+        internal static string HostAssets(string home){return Path.Combine(home,"SharedAssets","Assets");}
+        internal void RefreshSources(Action<string> note){
+            if(Personal!=null)MediaFiles.ImportPersonal(Personal,Extra,Active,note);
+        }
+        internal void OpenHost(string home,Action<string> note){
+            string legacy=Path.Combine(home,"SharedAssets");
+            Active=MediaFiles.Library(HostAssets(home));
+            // The old layout is scanned by category only. Its child Assets is
+            // never read as personal content, nor is another server's cache.
+            MediaFiles.ImportPersonal(legacy,null,Active,note);
+            RefreshSources(note);
+            Describe(MediaFiles.Scan(Active,note));
+            Status=Summary;Signal();
+        }
+        internal void Bind(System.Diagnostics.ProcessStartInfo start){
+            string folder=MediaFiles.Plain(Active);
+            MediaFiles.Require(Directory.Exists(folder)&&Path.GetFileName(folder)=="Assets");
+            start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=folder;
+            start.EnvironmentVariables["STORYCOOP_ASSETS_V2"]=folder;
+            if(PickFile!=null)start.EnvironmentVariables["STORYCOOP_PICKS_V1"]=PickFile;
+        }
         internal bool AllowGuest,CanPush;
         internal volatile string Status="";
-        internal int Count,Tv,Radio;
+        internal int Count,Tv,Radio,Posters,PictureMask;
         internal int LastSent,LastReceived,LastLocal;
         internal long LastSentBytes,LastReceivedBytes;
         internal string Digest="";
         internal string Summary {
-            get{return "Assets "+Count+"    TV "+Tv+"    "+MediaFiles.T("Радио ","Radio ","Радіо ")+Radio+"    SHA256 "+Digest.Substring(0,Math.Min(12,Digest.Length));}
+            get{return "Assets "+Count+"    TV "+Tv+"    "+MediaFiles.T("Радио ","Radio ","Радіо ")+Radio+"    PNG "+Posters+"    #"+Digest.Substring(0,Math.Min(12,Digest.Length));}
         }
         internal void Describe(List<MediaFiles.Row> rows){
             PublishPicks(rows);
             Count=rows.Count;Digest=MediaFiles.Manifest(rows);
+            Posters=rows.Count(r=>MediaFiles.Listed(r,"posters"));
+            PictureMask=0;
+            string[] groups={"rugs","flags","paintings/h","paintings/s","paintings/v","paintings/t"};
+            for(int i=0;i<groups.Length;i++)if(rows.Any(r=>MediaFiles.Listed(r,groups[i])))PictureMask|=1<<i;
             Tv=rows.Count(r=>MediaFiles.Listed(r,"tv"));
             Radio=rows.Count(r=>MediaFiles.Listed(r,"radio"));
         }
@@ -274,7 +300,7 @@ namespace StoryCoop {
                 var path=MediaFiles.Plain(NoticeFile);
                 // 32 hex characters, compatible with the original script. The counts
                 // distinguish a failed import from a genuinely empty media folder.
-                var bytes=Encoding.ASCII.GetBytes("5c142fff"+Tv.ToString("x4")+Radio.ToString("x4")+Guid.NewGuid().ToString("N").Substring(16));
+                var bytes=Encoding.ASCII.GetBytes("5c142fff"+Tv.ToString("x4")+Radio.ToString("x4")+Posters.ToString("x4")+PictureMask.ToString("x2")+Guid.NewGuid().ToString("N").Substring(22));
                 bool exists=File.Exists(path);
                 using(var f=new FileStream(path,exists?FileMode.Open:FileMode.CreateNew,FileAccess.ReadWrite,FileShare.Read)){
                     if(exists){
@@ -341,12 +367,19 @@ namespace StoryCoop {
             c.NoDelay=true;c.ReceiveTimeout=6000;c.SendTimeout=6000;
             var wire=new MediaWire(c.GetStream(),secret,true);
             c.ReceiveTimeout=600000;c.SendTimeout=600000;
+            bool joining=true;
             if(wire.CanFollow){
-                string action=wire.Text();
+                string action=wire.Text();joining=action=="sync";
                 bool same;
                 lock(Gate)same=action=="poll/"+Revision;
                 if(same){wire.Say("same");return;}
                 MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
+            }
+            if(joining&&Personal!=null)lock(Gate){
+                if(closed)return;
+                RefreshSources(null);
+                var latest=MediaFiles.Scan(Active,null);
+                if(MediaFiles.Manifest(latest)!=Digest){Describe(latest);Changed();}
             }
             bool allow=AllowGuest;
             wire.Say(allow?"both":"host");
@@ -361,8 +394,9 @@ namespace StoryCoop {
                     MediaFiles.Require(old.Sum(r=>r.Size)+needed<=MediaFiles.Max);
                     int added=rows.Count==0?0:MediaFiles.Merge(stage,Active,rows);
                     snapshot=added>0?MediaFiles.Scan(Active,null):old;
+                    bool changed=MediaFiles.Manifest(snapshot)!=Digest;
                     Describe(snapshot);
-                    if(added>0)Changed();
+                    if(added>0||changed)Changed();
                     version=Revision;
                     return added;
                 }

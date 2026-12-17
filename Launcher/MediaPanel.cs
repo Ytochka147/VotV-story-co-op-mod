@@ -16,6 +16,7 @@ namespace StoryCoop {
         static string MediaText(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
         async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
             start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
+            start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
             if(!session.IsHost&&(session.Invite==null||!session.Invite.Content))return;
             var share=new MediaSync{NoticeFile=Path.Combine(session.Bin,"StoryCoop.media")};session.Share=share;
             try{
@@ -24,21 +25,17 @@ namespace StoryCoop {
                 var input=MediaFiles.Personal(setup.Root,local);
                 var extra=MediaFiles.OtherPersonal(setup.Root,local,input);
                 if(session.IsHost){
-                    share.Active=Path.Combine(setup.Root,"SharedAssets");
+                    share.Active=MediaSync.HostAssets(setup.Root);
                     using(var choice=new ContentChoice(share.Active,input,false,extra)){
                         if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
                         input=choice.Source;extra=choice.Extra;share.AllowGuest=choice.Receive;
                     }
                     var address=network.Text.Trim();
                     await Task.Run(delegate{
-                        MediaFiles.Library(share.Active);
-                        if(input!=null&&Directory.Exists(input)){
-                            progress.Report(MediaText("Проверяю файлы…","Checking files…","Перевіряю файли…"));
-                            MediaFiles.ImportPersonal(input,extra,share.Active,progress.Report);
-                        }
-                        var files=MediaFiles.Scan(share.Active,null);share.Describe(files);
-                        share.Status=MediaText("Общий каталог","Shared library","Спільна тека")+" · "+files.Count;
-                        share.Start(address,session.Secret,MediaSync.Port);share.Signal();
+                        share.Personal=input;share.Extra=extra;
+                        progress.Report(MediaText("Сравниваю папки Assets…","Comparing Assets folders…","Порівнюю теки Assets…"));
+                        share.OpenHost(setup.Root,progress.Report);
+                        share.Start(address,session.Secret,MediaSync.Port);
                     });
                 }else {
                     var inv=session.Invite;
@@ -49,14 +46,18 @@ namespace StoryCoop {
                         if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     }
                     progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
+                    share.Personal=input;share.Extra=extra;
                     await Task.Run(()=>share.JoinLibraries(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
-                start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=share.Active;
-                start.EnvironmentVariables["STORYCOOP_PICKS_V1"]=share.PickFile;
+                share.Bind(start);
+                progress.Report(share.Status);
             }catch(Exception e){
                 StopContent();
                 start.EnvironmentVariables.Remove("VOTVCOOP_CONTENT_CUSTOM");
+                start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
+                start.EnvironmentVariables.Remove("VOTVCOOP_RIG_ASSET_FOLDER");
+                start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
                 string title=MediaText("Обмен недоступен. Продолжить без него?","Sharing unavailable. Continue without it?","Обмін недоступний. Продовжити без нього?");
                 if(MessageBox.Show(this,e.Message+"\n\nTCP 47622  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)throw;
@@ -71,8 +72,15 @@ namespace StoryCoop {
             public IntPtr Handle {get;set;}
         }
         void ShowContent(){
-            if(session.Connected&&session.Invite!=null&&session.Share!=null)
+            if(session.Connected&&session.Invite!=null&&session.Share!=null){
+                if(!session.AssetsJoined){
+                    session.AssetsJoined=true;
+                    // Re-import after the world settings arrive, even if a menu or
+                    // a previous gamemode imported the catalog before the handshake.
+                    lock(session.Share.Gate)session.Share.Signal();
+                }
                 session.Share.Follow(session.Invite);
+            }
             var request=session.MediaRequest;
             session.MediaRequest=null;
             if(request==null||game==null||game.HasExited)return;
@@ -182,7 +190,7 @@ namespace StoryCoop {
             info.SetBounds(20,236,560,71);info.ForeColor=Color.Aquamarine;Controls.Add(info);
             type.SelectedIndexChanged+=delegate{RefreshActions();};
             type.SelectedIndex=kind=="tv"?9:kind=="radio"?8:0;
-            info.Text=share.Status;
+            info.Text=share.Status+"\r\n"+share.GameStatus;
             Shown+=delegate{if(url.Enabled)url.Focus();};
             KeyDown+=delegate(object sender,KeyEventArgs e){
                 if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;Close();}
@@ -268,15 +276,17 @@ namespace StoryCoop {
                         if(current.IsHost){
                             lock(share.Gate){
                                 if(import!=null)MediaFiles.Merge(stage,share.Active,MediaFiles.Scan(stage,null));
+                                else share.RefreshSources(progress.Report);
                                 share.Describe(MediaFiles.Scan(share.Active,null));
-                                share.Changed();
+                                share.Changed();share.Status=share.Summary;
                             }
-                        }else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,import==null?null:stage,progress.Report);
+                        }else if(import==null)share.JoinLibraries(current.Invite.Address,current.Invite.Secret,MediaSync.Port,share.Personal,progress.Report,share.Extra);
+                        else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,stage,progress.Report);
                         return name;
                     }finally{MediaFiles.ClearStage(stage);}
                 });
                 url.Clear();
-                info.Text=file+"   •   "+share.Count+"\r\n"+T("Закрой меню устройства и открой снова. Если файл не появился, нажми Ctrl+F9 → Сверить.","Reopen the device menu. If the file is missing, use Ctrl+F9 → Sync.","Закрий меню пристрою й відкрий знову. Якщо файл не з’явився, натисни Ctrl+F9 → Звірити.");
+                info.Text=share.Status+"\r\n"+T("Закрой меню устройства и открой снова. Если файл не появился, нажми Ctrl+F9 → Сверить.","Reopen the device menu. If the file is missing, use Ctrl+F9 → Sync.","Закрий меню пристрою й відкрий знову. Якщо файл не з’явився, натисни Ctrl+F9 → Звірити.");
             }catch(Exception ex){if(!IsDisposed)info.Text=ex.Message;}
             finally{working=false;if(!IsDisposed){if(stop.IsCancellationRequested)Close();else RefreshActions();}}
         }
