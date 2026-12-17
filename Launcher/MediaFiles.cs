@@ -167,6 +167,10 @@ namespace StoryCoop {
         }
         internal sealed class Row {
             internal string Name,Hash;
+            // Only filled by the local two-folder offer builder. The wire carries
+            // Name, Hash and Size only, and the receiving side never uses this path.
+            internal string LocalFile;
+            internal string Source(string root){return LocalFile==null?At(root,Name):Plain(LocalFile);}
             internal long Size;
             internal string Model {get{return Name.StartsWith("meshes/printer/",StringComparison.Ordinal)?Name.Split('/')[2]:null;}}
         }
@@ -234,11 +238,40 @@ namespace StoryCoop {
                 Merge(src,target,Scan(src,note));
             }
         }
+        static string Collision(string name,string digest){
+            return name.Substring(0,name.LastIndexOf('/')+1)+"SC_"+digest.Substring(0,16)+Path.GetExtension(name).ToLowerInvariant();
+        }
+        // Never stage gigabytes of unchanged films merely because the user has
+        // both personal roots. Only colliding printer groups need a physical
+        // representation to rewrite and validate OBJ material references.
+        internal static List<Row> Offer(string primary,string extra,string models,Action<string> note){
+            var files=new Dictionary<string,Row>(StringComparer.OrdinalIgnoreCase);
+            foreach(string src in new[]{primary,extra}){
+                if(src==null||!Directory.Exists(Plain(src)))continue;
+                var all=Scan(src,note);
+                var parts=all.Where(r=>r.Model!=null).ToList();
+                if(parts.Count>0)Merge(src,models,parts);
+                foreach(var r in all.Where(row=>row.Model==null)){
+                    string name=SharedName(r);
+                    Row prev;
+                    if(files.TryGetValue(name,out prev)){
+                        if(prev.Hash==r.Hash)continue;
+                        name=Collision(name,r.Hash);
+                        if(files.TryGetValue(name,out prev)){Require(prev.Hash==r.Hash);continue;}
+                    }
+                    Require(Allowed(name));
+                    files.Add(name,new Row{Name=name,Hash=r.Hash,Size=r.Size,LocalFile=At(src,r.Name)});
+                }
+            }
+            var offer=files.Values.Concat(Scan(models,null)).OrderBy(r=>r.Name,StringComparer.Ordinal).ToList();
+            Require(offer.Count<=Limit&&offer.Sum(r=>r.Size)<=Max);
+            return offer;
+        }
         static bool AlreadyHere(string target,Row r,string name){
             string dest=At(target,name);
             if(!File.Exists(dest))return false;
             if(Digest(dest)==r.Hash)return true;
-            name=name.Substring(0,name.LastIndexOf('/')+1)+"SC_"+r.Hash.Substring(0,16)+Path.GetExtension(name).ToLowerInvariant();
+            name=Collision(name,r.Hash);
             return File.Exists(At(target,name))&&Digest(At(target,name))==r.Hash;
         }
         static bool HaveMedia(string target,Row r){
@@ -247,7 +280,10 @@ namespace StoryCoop {
             return d==null||Listed(r,d)||AlreadyHere(target,r,SharedName(new Row{Name=d+"/"+Path.GetFileName(r.Name),Hash=r.Hash}));
         }
         static string ModelReceipt(string target,string id){
-            return Plain(Path.Combine(target,".sc-"+id+".receipt"));
+            string dir=target;
+            if(Path.GetFileName(target)=="Assets"&&Path.GetFileName(Path.GetDirectoryName(target))=="SharedAssets")
+                dir=Path.GetDirectoryName(target);
+            return Plain(Path.Combine(dir,".sc-"+id+".receipt"));
         }
         // A conflicting model has its OBJ and MTL references rewritten. Remember the
         // fingerprint of that verified result and check the actual files on replay.
@@ -275,7 +311,7 @@ namespace StoryCoop {
             string dest=At(target,name);
             if(File.Exists(dest)){
                 if(Digest(dest)==r.Hash)return 0;
-                name=name.Substring(0,name.LastIndexOf('/')+1)+"SC_"+r.Hash.Substring(0,16)+Path.GetExtension(name).ToLowerInvariant();
+                name=Collision(name,r.Hash);
                 dest=At(target,name);
             }
             bool exists=File.Exists(dest);

@@ -210,7 +210,16 @@ namespace StoryCoop {
             info.SetBounds(20,236,560,71);info.ForeColor=Color.Aquamarine;Controls.Add(info);
             type.SelectedIndexChanged+=delegate{RefreshActions();};
             type.SelectedIndex=kind=="tv"?9:kind=="radio"?8:0;
-            info.Text=share.Status+"\r\n"+share.GameStatus;
+            string shown=share.Status+"\r\n"+share.GameStatus;
+            info.Text=shown;
+            var monitor=new System.Windows.Forms.Timer{Interval=1000};
+            monitor.Tick+=delegate{
+                if(working||!Visible)return;
+                string latest=share.Status+"\r\n"+share.GameStatus;
+                if(latest!=shown){shown=latest;info.Text=latest;}
+            };
+            Shown+=delegate{monitor.Start();};
+            Disposed+=delegate{monitor.Dispose();};
             Shown+=delegate{if(url.Enabled)url.Focus();};
             KeyDown+=delegate(object sender,KeyEventArgs e){
                 if(e.KeyCode==Keys.Escape){e.SuppressKeyPress=true;Close();}

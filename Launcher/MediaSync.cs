@@ -80,7 +80,7 @@ namespace StoryCoop {
                 if(needed[i++]==0)continue;
                 SentFiles++;SentBytes+=r.Size;
                 if(note!=null)note(MediaFiles.T("Отправка ","Sending ","Надсилання ")+i+" / "+rows.Count);
-                using(var f=File.OpenRead(MediaFiles.At(dir,r.Name))){
+                using(var f=File.OpenRead(r.Source(dir))){
                     Check(f.Length==r.Size);int got;while((got=f.Read(buf,0,buf.Length))>0)Send(buf,got);
                 }
             }
@@ -91,7 +91,7 @@ namespace StoryCoop {
         // other snapshots of this host only as verified, read-only block sources.
         readonly Dictionary<string,string> sources=new Dictionary<string,string>(StringComparer.Ordinal);
         internal void Remember(string root,IEnumerable<MediaFiles.Row> rows){
-            foreach(var r in rows)if(!sources.ContainsKey(r.Hash))sources.Add(r.Hash,MediaFiles.At(root,r.Name));
+            foreach(var r in rows)if(!sources.ContainsKey(r.Hash))sources.Add(r.Hash,r.Source(root));
         }
         static IEnumerable<string> CacheRoots(string top){
             string first=MediaFiles.Plain(Path.Combine(top,"Assets"));
@@ -257,7 +257,7 @@ namespace StoryCoop {
         internal long LastSentBytes,LastReceivedBytes;
         internal string Digest="";
         internal string Summary {
-            get{return "Assets "+Count+"    TV "+Tv+"    "+MediaFiles.T("Радио ","Radio ","Радіо ")+Radio+"    PNG "+Posters+"    #"+Digest.Substring(0,Math.Min(12,Digest.Length));}
+            get{return "Assets "+Count+"    TV "+Tv+"    "+MediaFiles.T("Радио ","Radio ","Радіо ")+Radio+"    "+MediaFiles.T("Плакаты ","Posters ","Плакати ")+Posters+"    #"+Digest.Substring(0,Math.Min(12,Digest.Length));}
         }
         internal void Describe(List<MediaFiles.Row> rows){
             PublishPicks(rows);
@@ -441,12 +441,12 @@ namespace StoryCoop {
                     // authentication and host opt-in. The wire still sees one manifest.
                     string scratch=null;
                     try{
+                        List<MediaFiles.Row> local;
                         if(joining&&CanPush&&offer!=null&&extra!=null){
                             scratch=MediaFiles.Folder(Path.Combine(Cache,".incoming-"+Guid.NewGuid().ToString("N")));
-                            MediaFiles.ImportPersonal(offer,extra,scratch,note);
+                            local=MediaFiles.Offer(offer,extra,scratch,note);
                             offer=scratch;
-                        }
-                        var local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
+                        }else local=CanPush&&offer!=null?MediaFiles.Scan(offer,note):new List<MediaFiles.Row>();
                         wire.Remember(offer,local);
                         wire.Push(offer,local,note);
                         int n;Active=wire.Pull(Cache,false,true,Active,note,out n);Count=n;

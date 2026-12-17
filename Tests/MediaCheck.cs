@@ -127,6 +127,7 @@ namespace StoryCoop {
                        manifest==MediaFiles.Manifest(MediaFiles.Scan(hostDir,null)),"guest sent both libraries to host");
                 g.JoinLibraries("127.0.0.1",secret,h.BoundPort,profile,null,original);
                 Assert(g.Count==22&&Directory.GetDirectories(cache,".incoming-*").Length==0,"no temporary folders");
+                Assert(g.LastSentBytes==0&&g.LastReceivedBytes==0,"two-root reconnect sent unchanged media");
                 Assert(before==MediaFiles.Manifest(MediaFiles.Scan(profile,null))+MediaFiles.Manifest(MediaFiles.Scan(original,null)),"source changed");
             }
             string locked=MediaFiles.Library(Path.Combine(root,"receiveOnly"));
@@ -173,7 +174,7 @@ namespace StoryCoop {
                 foreach(var p in players)Assert(p.Revision==h.Revision&&MediaFiles.Manifest(MediaFiles.Scan(p.Active,null))==MediaFiles.Manifest(rows),"four libraries converge");
                 waiting.Close();
                 parallel(i=>players[i].JoinLibrary(ip,secret,port,folders[i],null));
-                Assert(MediaFiles.Scan(active,null).Count==4&&players.All(p=>p.Count==4),"concurrent rejoin idempotent");
+                Assert(MediaFiles.Scan(active,null).Count==4&&players.All(p=>p.Count==4&&p.LastReceived==0&&p.LastSent==0),"concurrent rejoin idempotent");
                 Console.WriteLine("OK / four TCP libraries, three simultaneous guest uploads, colliding names, stalled connection and reconnect");
             }
         }
@@ -222,6 +223,14 @@ namespace StoryCoop {
             string saves=MediaFiles.Folder(Path.Combine(guest,"Saved"));
             File.Copy(Path.Combine(guest,"posters","Sample.png"),Path.Combine(saves,"private.png"));
             string original=MediaFiles.Manifest(MediaFiles.Scan(guest,null)),last=null;
+            string lab6=MediaFiles.Library(Path.Combine(cache,"bfa932ac1098ee787100"));
+            File.Copy(radio,Path.Combine(lab6,"radio","Theme.mp3"));
+            var scratch=MediaFiles.Folder(Path.Combine(root,".incoming-"+Guid.NewGuid().ToString("N")));
+            try{
+                var plan=MediaFiles.Offer(guest,active,scratch,null);
+                Assert(plan.Single(r=>r.Name=="tv/Shows/Season1/Episode.mp4").LocalFile==episode&&
+                    !File.Exists(Path.Combine(scratch,"tv","Episode.mp4")),"films are indexed without pre-copy");
+            }finally{MediaFiles.ClearStage(scratch);}
             using(var h=new MediaSync{Active=active,AllowGuest=true}){
                 h.Start(ip,secret,0);
                 for(int n=0;n<6;n++){
@@ -230,7 +239,10 @@ namespace StoryCoop {
                         File.WriteAllBytes(Path.Combine(active,"radio","New.mp3"),track);
                     }
                     if(n==3){film[500]++;File.WriteAllBytes(episode,film);}
-                    if(n==5)File.WriteAllBytes(Path.Combine(last,"radio","Theme.mp3"),new byte[]{7,7});
+                    if(n==5){
+                        File.WriteAllBytes(Path.Combine(lab6,"radio","Theme.mp3"),new byte[]{7,7});
+                        File.WriteAllBytes(Path.Combine(last,"radio","Theme.mp3"),new byte[]{7,7});
+                    }
                     using(var g=new MediaSync{Cache=cache}){
                         g.JoinLibrary(ip,secret,h.BoundPort,guest,null);
                         Assert(g.Digest==h.Digest&&g.Digest==MediaFiles.Manifest(MediaFiles.Scan(g.Active,null)),"same contents");
@@ -239,7 +251,7 @@ namespace StoryCoop {
                             File.Exists(Path.Combine(g.Active,"tv","Episode.mp4"))&&File.Exists(Path.Combine(active,"Other","Events","Extra.png")),"nested media and VotV view");
                         Assert(!File.Exists(Path.Combine(active,"Other","Events","hidden.dll"))&&!File.Exists(Path.Combine(active,"Other","Events","notes.txt"))
                             &&!File.Exists(Path.Combine(active,"Saved","private.png")),"private or executable files");
-                        if(n==0)Assert(original==MediaFiles.Manifest(MediaFiles.Scan(guest,null))&&g.LastReceivedBytes<film.Length,"own upload reused");
+                        if(n==0)Assert(original==MediaFiles.Manifest(MediaFiles.Scan(guest,null))&&g.LastReceivedBytes<song.Length,"own upload and Lab6 cache reused");
                         if(n==1||n==4)Assert(g.LastReceivedBytes==0&&g.LastSentBytes==0&&g.Active==last,"empty delta on reconnect, including renamed model");
                         if(n==2)Assert(g.LastReceivedBytes==song.Length&&g.LastSent==0&&g.Active==last,"only the new song");
                         if(n==3)Assert(g.LastSentBytes==film.Length&&g.LastReceivedBytes==0&&g.Tv==2&&g.Active==last,"one changed movie and both versions");
