@@ -165,6 +165,7 @@ echo("OK / TV exception, delayed index, retry only empty catalog, stop after fou
 -- Lab7 uses a per-server Assets directory. Simulate a completed connection
 -- clearing the gamemode after the initial import, then a late private path.
 local oldEnv=os.getenv
+local oldAssets,oldTv,oldRadio=gm.importAssets,gm.import_tv,gm.import_radio
 local wanted="C:\\Game\\GuestCache\\df1234567890\\Assets"
 os.getenv=function(k) if k=="STORYCOOP_ASSETS_V2" then return wanted end end
 local loads,plays,tracks=0,0,0
@@ -190,6 +191,7 @@ assert(gm.assetFolder==wanted and loads==4)
 os.getenv=function() return "D:/bad/../SharedAssets/Assets" end
 gm.assetFolder="C:/Game/Personal";pump(20);assert(gm.assetFolder=="C:/Game/Personal" and loads==4)
 os.getenv=oldEnv
+gm.importAssets,gm.import_tv,gm.import_radio=oldAssets,oldTv,oldRadio
 gm.assetFolder="C:/Game/SharedAssets"
 echo("OK / merged Assets, delayed pictures, both empty playlists after travel, closed widget and private path guards")
 

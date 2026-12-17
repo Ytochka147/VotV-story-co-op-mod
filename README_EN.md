@@ -1,8 +1,8 @@
 [Русский](README_RU.md) · [English](README_EN.md) · [Українська](README_UK.md)
 
-# [StoryCoop Lab6](Build/Playtest.md) for Voices of the Void 0.9.0n
+# [StoryCoop Lab7](Build/Playtest.md) for Voices of the Void 0.9.0n
 
-Install [Lab6](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab6) on each PC for groups of three or four. The downloads below are for the previous stable release 1.4.2.
+Install [Lab7](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2-Lab7) on each PC for groups of three or four. The downloads below are for the previous stable release 1.4.2.
 
 ## Update an existing game
 
@@ -23,7 +23,7 @@ If you also have a clean 1.4.2 installation, select the old folder with the desi
 
 [**Download the Windows x64 build**](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip) · [SHA-256](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2/StoryCoop-1.4.2-Win64.zip.sha256)
 
-Lab6 supports two to four players. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
+Lab7 supports two to four players. Each player needs their own copy of **VotV 0.9.0n**, Windows x64 with .NET Framework 4.8 and about **9 GB** for an isolated game copy. The ZIP includes all mod dependencies. No previous StoryCoop installation is required.
 
 ## First launch on each PC
 
@@ -70,19 +70,19 @@ The ZIP includes the unsigned third-party [Multivoid bg447-dev](https://github.c
 
 ## Shared assets, television and radio
 
-1. Enable Custom Content in the world. All players need the same version. When hosting, review the Assets folder and permissions, then enable the shared library. Supported files go into SharedAssets beside the launcher. Guest contributions are optional. Files remain available to future sessions. Share the fresh VOTVBG447HC or VOTVBG447C code only with guests you trust.
-2. The guest reviews their personal **Assets** folder and selects **Receive and share all**. Use **…** to change folders. Clear the send checkbox for **Receive only**. A host who disables uploads also gets a receive-only connection. The guest downloads the merged library to **GuestCache** before joining. Files use TCP 47622 and the game uses UDP 47621. The launcher leaves firewall settings unchanged.
+1. Enable Custom Content in the world. All players need the same version. When hosting, review the Assets folder and permissions, then click **Merge Assets**. Supported files go into SharedAssets/Assets beside the launcher. Guest contributions are optional. Files remain available to future sessions. Share the fresh VOTVBG447HC or VOTVBG447C code only with guests you trust.
+2. The guest reviews their personal **Assets** folder and selects **Merge Assets**. Use **…** to change folders. Clear the send checkbox for **Receive only**. A host who disables uploads also gets a receive-only connection. The guest downloads the merged library to **GuestCache** before joining. Files use TCP 47622 and the game uses UDP 47621. The launcher leaves firewall settings unchanged.
 3. Press **Ctrl+F9** in game to select a category and file. During play you can add a single file to the host library here. Each guest checks the host library every five seconds for new files from other players. Close the device menu and reopen it once the download finishes. If necessary use **Ctrl+F9 → Sync** and refresh the device list manually. Accept the trusted host’s picture prompt. Use windowed mode if needed.
 4. Open the powered TV or radio menu. Press **Ctrl+Y**, paste a single YouTube link with Ctrl+V, select YouTube and confirm. When SC_… appears, close the dialog, refresh and select that entry. VotV plays the MP4 on the TV surface or the MP3 on the radio. Use native playback controls. Only download and share authorized recordings. First use downloads SHA-256 verified yt-dlp, Deno and FFmpeg from GitHub (about 180 MiB). Public recordings up to 30 minutes only. Live, private, login and protected streams are unsupported. Service changes may prevent import. You can also select your own H.264/AAC MP4 or MP3.
 
-PNG covers posters, rugs, flags, stickers and four frame types. Select meshes/printer/Name/Name.obj for a printer model. It includes a same-name MTL and the folder’s PNGs. The launcher skips models with missing material or texture files referenced by OBJ or MTL. Changing printer settings in `properties.cfg` no longer duplicates the model. External references, arbitrary files and online.txt are excluded. Clashing names receive distinct names. Limit 2048 files and 2 GiB total. Per file limits are 512 MiB MP4, 128 MiB MP3, 32 MiB PNG or OBJ, 1 MiB MTL.
+PNG covers posters, rugs, flags, stickers and four frame types. Select meshes/printer/Name/Name.obj for a printer model. It includes a same-name MTL and the folder’s PNGs. The launcher skips models with missing material or texture files referenced by OBJ or MTL. Changing printer settings in `properties.cfg` no longer duplicates the model. External references, arbitrary files and online.txt are excluded. Clashing names receive distinct names. Limit 8192 files and 16 GiB total. Per file limits are 4 GiB MP4, 512 MiB MP3, 32 MiB PNG or OBJ, 1 MiB MTL.
 
-When rejoining with a damaged guest cache, the launcher downloads a fresh copy into a new folder. During a live repair it keeps the earlier bytes as `recovered-….bin` in GuestCache. Hosts who copy files directly into SharedAssets can select **Sync** to announce them.
+When rejoining with a damaged guest cache, the launcher downloads a fresh copy into a new folder. During a live repair it keeps the earlier bytes as `recovered-….bin` in GuestCache. Hosts who copy files directly into SharedAssets/Assets can select **Sync** to announce them.
 
 ### Missing files and playback
 
 - Enable **Custom Content** on every PC. Accept the Multivoid picture request from a trusted host. The extra trust checkbox applies until the game process exits. Leave it clear to answer prompts manually.
-- The host keeps contributions in **SharedAssets** for future games. The launcher suggests a populated **Profile/Assets** or **%LOCALAPPDATA%/VotV/Assets**. Check the source before sharing. Previous guest caches are never proposed automatically.
+- The host keeps contributions in **SharedAssets/Assets** for future games. The launcher suggests a populated **Profile/Assets** or **%LOCALAPPDATA%/VotV/Assets**. Check the source before sharing. Previous guest caches are never proposed automatically.
 - If an MP4 appears in the list but will not play, check TV power. Open **Ctrl+F9 → TV → Choose file**, select your MP4 and choose **Yes** to make a copy with H.264 video up to 720p and AAC audio. First use downloads FFmpeg from GitHub (about 114 MiB). The original is preserved. Choose the **SC_TV_…** entry on the TV.
 - Close the device menu. The mod retries failed imports up to four total attempts and asks the game to repaint changed decor. Different files of the same name get separate entries. Pick the new entry on the intended poster, leave a neighbouring poster unchanged and compare both screens.
 

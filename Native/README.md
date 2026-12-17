@@ -1,10 +1,16 @@
-# StoryCoop 1.4.2 · Lab6
+# StoryCoop 1.4.2 · Lab7
 
 **RU** Для четырёх мест используется тот же модуль Multivoid, что и в Lab5. В TestCoop отдельная кнопка «4 игрока» проверяет вход трёх гостей.
 
 **EN** The four-seat mode uses the exact Lab5 Multivoid module. The separate 4 players button in TestCoop checks admission for three guests.
 
 **UK** Для чотирьох місць використовується той самий модуль Multivoid, що й у Lab5. Окрема кнопка «4 гравці» в TestCoop перевіряє вхід трьох гостей.
+
+**RU** В Lab7 проверка ТВ и радио указывает обеим играм на объединённые Assets. Сверка файлов и проверка воспроизведения в самой игре имеют отдельные результаты.
+
+**EN** Lab7 points the TV and radio tests at each player's merged Assets directory. File parity and in-game playback are checked separately.
+
+**UK** У Lab7 перевірки ТБ і радіо використовують об’єднану теку Assets для кожної гри. Збіг файлів і відтворення в самій грі перевіряються окремо.
 
 ## Парные проверки · Two-window checks · Парні перевірки
 
