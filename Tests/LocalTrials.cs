@@ -422,7 +422,7 @@ namespace StoryCoop {
                 string leaf="lab_"+Guid.NewGuid().ToString("N").Substring(0,12)+".log";
                 Log=Path.Combine(kit.Bin,leaf);Check(!File.Exists(Log),leaf);
                 var env=psi.EnvironmentVariables;
-                env.Remove("STORYCOOP_TEST_PICK");env.Remove("STORYCOOP_PICKS_V1");
+                env.Remove("STORYCOOP_TEST_PICK");env.Remove("STORYCOOP_PICKS_V1");env.Remove("STORYCOOP_ASSETS_V2");
                 env.Remove("STORYCOOP_TEST_VIEWS");env.Remove("STORYCOOP_TEST_CRATES");
                 if(t.IsLive&&capture&&t.FocusTarget)env["STORYCOOP_TEST_VIEWS"]="1";
                 if(t.SharedPick){
@@ -455,6 +455,11 @@ namespace StoryCoop {
                         string assets=Path.Combine(session.Root,"TestAssets");
                         Directory.CreateDirectory(assets);
                         env["VOTVCOOP_RIG_ASSET_FOLDER"]=assets;
+                    }else if(t==Trial.Tv||t==Trial.Radio){
+                        using(var share=new MediaSync{Active=host?hostDir:guestDir,NoticeFile=Path.Combine(kit.Bin,"StoryCoop.media")}){
+                            share.Describe(MediaFiles.Scan(share.Active,null));share.Bind(psi);share.Signal();
+                            Console.WriteLine(kind+" / "+share.Summary);
+                        }
                     }else env["VOTVCOOP_RIG_ASSET_FOLDER"]=host?hostDir:guestDir;
                     env["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     env["VOTVCOOP_NEW_GAME_RULES"]="customContent=1";
@@ -584,8 +589,10 @@ namespace StoryCoop {
             var h=new Session{Root=Path.Combine(dir,"Host"),Mode=Route.Continue,Nick="LabHost",Windowed=true,HostRest=parked};
             if(t.IsLive){
                 h.Mode=Route.Menu;
-                hostDir=Path.Combine(dir,"H");
-                MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),Path.Combine(dir,"Cache"),out guestDir,t.Id=="printer-material");
+                bool devices=t==Trial.Tv||t==Trial.Radio;
+                hostDir=devices?MediaSync.HostAssets(dir):Path.Combine(dir,"H");
+                string cache=devices?Path.Combine(dir,"GuestCache","ab1234567890"):Path.Combine(dir,"Cache");
+                MediaCheck.LiveFixture(hostDir,Path.Combine(dir,"In"),cache,out guestDir,t.Id=="printer-material");
                 Console.WriteLine("OK / guest model transferred and verified in two asset folders");
             }else h.Slot=CopyWorld(h.Root);
             var a=new Peer();var b=new Peer();var result=new Verdict(t){RequireStreams=LiveCheck.Lab5};bool closed=true,pair=false,seated=false,triedSeat=false;

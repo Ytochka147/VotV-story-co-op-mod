@@ -17,7 +17,15 @@ namespace StoryCoop {
         async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
             start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
             start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
-            if(!session.IsHost&&(session.Invite==null||!session.Invite.Content))return;
+            if(!session.IsHost&&(session.Invite==null||!session.Invite.Content)){
+                if(session.Mode==Route.Join&&MessageBox.Show(this,MediaText(
+                    "В коде отключён обмен Assets. Попроси хоста выбрать «Объединить Assets» и прислать новый код. Войти без общего контента?",
+                    "This code has sharing disabled. Ask the host to choose Merge Assets and send a new code. Join without shared content?",
+                    "У коді вимкнено обмін Assets. Попроси хоста вибрати «Об’єднати Assets» і надіслати новий код. Увійти без спільного вмісту?"),
+                    "StoryCoop / Assets",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
+                    throw new OperationCanceledException();
+                return;
+            }
             var share=new MediaSync{NoticeFile=Path.Combine(session.Bin,"StoryCoop.media")};session.Share=share;
             try{
                 share.PickFile=Path.Combine(session.Bin,"sc-picks-"+Guid.NewGuid().ToString("N")+".idx");
@@ -27,7 +35,9 @@ namespace StoryCoop {
                 if(session.IsHost){
                     share.Active=MediaSync.HostAssets(setup.Root);
                     using(var choice=new ContentChoice(share.Active,input,false,extra)){
-                        if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
+                        var selection=choice.ShowDialog(this);
+                        if(selection==DialogResult.No){StopContent();return;}
+                        if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;share.AllowGuest=choice.Receive;
                     }
                     var address=network.Text.Trim();
@@ -41,7 +51,9 @@ namespace StoryCoop {
                     var inv=session.Invite;
                     share.Cache=Path.Combine(setup.Root,"GuestCache",MediaFiles.Id(inv.HostKey).Substring(0,12));
                     using(var choice=new ContentChoice(share.Cache,input,true,extra)){
-                        if(choice.ShowDialog(this)!=DialogResult.OK){StopContent();return;}
+                        var selection=choice.ShowDialog(this);
+                        if(selection==DialogResult.No){StopContent();return;}
+                        if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;
                         if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     }
@@ -50,9 +62,16 @@ namespace StoryCoop {
                     await Task.Run(()=>share.JoinLibraries(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
+                if(share.Count==0&&MessageBox.Show(this,MediaText(
+                    "В общей папке Assets нет подходящих файлов. Проверь выбранный путь и форматы PNG, MP4, MP3. Продолжить с пустым каталогом?",
+                    "No supported files in the merged Assets folder. Check the source path and PNG, MP4 or MP3 formats. Continue with an empty library?",
+                    "У спільній теці Assets немає підтримуваних файлів. Перевір шлях і формати PNG, MP4, MP3. Продовжити з порожньою текою?"),
+                    "StoryCoop / Assets",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
+                    throw new OperationCanceledException();
                 share.Bind(start);
                 progress.Report(share.Status);
-            }catch(Exception e){
+            }catch(OperationCanceledException){StopContent();throw;}
+            catch(Exception e){
                 StopContent();
                 start.EnvironmentVariables.Remove("VOTVCOOP_CONTENT_CUSTOM");
                 start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
@@ -113,13 +132,13 @@ namespace StoryCoop {
             Font=new Font("Segoe UI",10);ClientSize=new Size(604,322+dy);FormBorderStyle=FormBorderStyle.FixedDialog;
             StartPosition=FormStartPosition.CenterParent;MaximizeBox=MinimizeBox=false;
             BackColor=Color.FromArgb(18,30,44);ForeColor=Color.WhiteSmoke;
-            Controls.Add(new Label{Left=20,Top=15,Width=562,Height=66,Text=guest?T(
-                "При входе загрузятся файлы хоста. Отмеченные для отправки картинки, модели, видео и музыка останутся у хоста и могут попасть в следующие партии. Делись только с доверенным другом.",
-                "Joining downloads the host library. If you send your pictures, models, TV and radio files, the host keeps them and can share them in future games. Only share with a trusted friend.",
-                "Під час входу завантажаться файли хоста. Надіслані зображення, моделі, відео й музика залишаться в хоста та можуть потрапити до наступних ігор. Ділися лише з довіреним другом."):T(
-                "Участник с кодом получит картинки, модели, TV и радио из SharedAssets по TCP 47622. Принятые файлы останутся в папке и будут видны в следующих партиях. Делись только с доверенным другом.",
-                "Anyone with the code can receive pictures, models, TV and radio files from SharedAssets over TCP 47622. Accepted files stay here for future games. Only share with a trusted friend.",
-                "Учасник із кодом отримає зображення, моделі, відео й музику зі SharedAssets через TCP 47622. Прийняті файли залишаться для наступних ігор. Ділися лише з довіреним другом.")});
+            Controls.Add(new Label{Left=20,Top=10,Width=569,Height=70,Text=guest?T(
+                "Сверим Assets с хостом и докачаем недостающее. Отмеченные медиа и модели из всех подпапок получат хост и другие игроки, в том числе в будущих партиях. Делись только с теми, кому доверяешь.",
+                "Compare Assets and fetch missing files. Selected media and models, including subfolders, go to the host and other players, including in later games. Share only with trusted players.",
+                "Звіримо Assets і докачаємо відсутнє. Позначені медіа й моделі з підпапок отримають хост та інші гравці, зокрема в майбутніх іграх. Ділися лише з тими, кому довіряєш."):T(
+                "При входе каждого гостя сверим выбранные Assets и подпапки. По коду доступны медиа и модели, включая прежние SharedAssets. Полученные файлы останутся для будущих партий. TCP 47622.",
+                "At each join, compare selected Assets folders and subfolders. Code holders receive media and models, including old SharedAssets. Contributions remain for future games. TCP 47622.",
+                "При вході гостя звіримо вибрані Assets та підтеки. За кодом доступні медіа та моделі, включно зі старими SharedAssets. Файли залишаться для наступних ігор. TCP 47622.")});
             Controls.Add(new Label{Left=20,Top=81,Width=562,Height=24,AutoEllipsis=true,Text=path,ForeColor=Color.Aquamarine});
             copy.SetBounds(18,113,565,28);copy.Checked=Directory.Exists(input);
             copy.Text=guest?T("Отправить все поддерживаемые файлы из этой папки при входе","Send all supported files from this folder on join","Надіслати всі підтримувані файли з цієї теки під час входу"):T("Добавить поддерживаемые файлы из моей папки Assets","Include supported files from my Assets folder","Додати підтримувані файли з моєї теки Assets");Controls.Add(copy);
@@ -141,13 +160,14 @@ namespace StoryCoop {
             }
             accept.SetBounds(18,191+dy,565,39);accept.Checked=!guest;
             accept.Text=guest?T("Доверять контенту Multivoid до закрытия игры (без запросов)","Trust Multivoid content until the game exits (skip prompts)","Довіряти вмісту Multivoid до закриття гри (без запитів)"):T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
-            Controls.Add(new Button{Left=20,Top=250+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.Cancel,
+            Controls.Add(new Button{Left=20,Top=250+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.No,
                 ForeColor=Color.Black,BackColor=Color.Gainsboro});
-            var go=new Button{Left=280,Top=250+dy,Width=298,Height=44,Text=T("Открыть общий каталог","Enable shared library","Увімкнути спільну теку"),
+            var go=new Button{Left=280,Top=250+dy,Width=298,Height=44,Text=T("Объединить Assets","Merge Assets","Об’єднати Assets"),
                 DialogResult=DialogResult.OK,ForeColor=Color.Black,BackColor=Color.Aquamarine};Controls.Add(go);
+            AcceptButton=go;
             if(guest){
                 Action update=delegate{
-                    go.Text=copy.Checked?T("Получить и отправить всё","Receive and share all","Отримати й надіслати все"):
+                    go.Text=copy.Checked?T("Объединить Assets","Merge Assets","Об’єднати Assets"):
                         T("Только получить","Receive only","Лише отримати");
                 };
                 copy.CheckedChanged+=delegate{update();};update();
@@ -210,7 +230,7 @@ namespace StoryCoop {
                 k==10?T("Выбери Имя\\Имя.obj. Вместе с моделью будут переданы MTL и все PNG из её папки.",
                 "Choose Name\\Name.obj. Its MTL and all PNGs in that folder will be shared.",
                 "Вибери Назва\\Назва.obj. Разом із моделлю буде передано MTL і всі PNG з її теки."):
-                T("Выбери PNG. Файл отправится в общий каталог обоих игроков.","Choose a PNG to share with both players.","Вибери PNG для спільної теки обох гравців.");
+                T("Выбери PNG. Файл будет доступен всем игрокам.","Choose a PNG to share with all players.","Вибери PNG для спільної теки обох гравців.");
             url.Enabled=fetch.Enabled=link&&!working&&write;add.Enabled=!working&&write;sync.Enabled=type.Enabled=!working;
         }
         void SelectFile(){

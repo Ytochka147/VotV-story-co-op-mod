@@ -64,6 +64,9 @@ namespace StoryCoop {
                 Footer();go.Text=L.T("Игра запущена");
                 Notify(L.T("Запуск VotV…"),L.T("Окно игры откроется отдельно. Эту панель можно свернуть."),false);
                 timer.Start();
+            }catch(OperationCanceledException){
+                if(game==null){StopContent();session=null;ClearRide();SetBusy(false);}
+                Notify(L.T("Готово к запуску"),MediaText("Проверь папки Assets и код хоста.","Check Assets folders and the host code.","Перевір теки Assets й код хоста."),false);
             }catch(Exception e){
                 if(game==null){StopContent();session=null;ClearRide();SetBusy(false);}
                 Notify(L.T("Не удалось запустить игру"),e.Message,true);

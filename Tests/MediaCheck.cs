@@ -177,6 +177,31 @@ namespace StoryCoop {
                 Console.WriteLine("OK / four TCP libraries, three simultaneous guest uploads, colliding names, stalled connection and reconnect");
             }
         }
+        static void ValidateLaunch(string dir){
+            var host=Path.Combine(dir,"Home");var primary=MediaFiles.Library(Path.Combine(host,"Profile","Assets"));
+            var guest=MediaFiles.Library(Path.Combine(dir,"Friend","Assets"));
+            var legacy=MediaFiles.Library(Path.Combine(host,"SharedAssets"));
+            Seed(primary,false);Seed(guest,true);
+            File.Copy(Path.Combine(primary,"rugs","Sample.png"),Path.Combine(legacy,"rugs","Legacy.png"));
+            var code=Invitation.NewSecret();
+            using(var h=new MediaSync{Personal=primary,AllowGuest=true})
+            using(var g=new MediaSync{Cache=Path.Combine(dir,"GuestCache","abcdef123456")}){
+                h.OpenHost(host,null);h.Start("127.0.0.1",code,0);
+                File.Copy(Path.Combine(primary,"flags","Sample.png"),Path.Combine(primary,"flags","BeforeJoin.png"));
+                g.JoinLibrary("127.0.0.1",code,h.BoundPort,guest,null);
+                Assert(g.Digest==h.Digest&&g.Count==24&&g.Posters==2,"shared and legacy plus late personal");
+                foreach(var side in new[]{h,g}){
+                    var start=new System.Diagnostics.ProcessStartInfo();
+                    side.Bind(start);
+                    Assert(start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]==side.Active&&
+                        start.EnvironmentVariables["STORYCOOP_ASSETS_V2"]==side.Active&&
+                        Path.GetFileName(side.Active)=="Assets"&&side.Active!=primary&&side.Active!=guest,"binding");
+                    Assert(File.Exists(Path.Combine(side.Active,"flags","BeforeJoin.png"))&&
+                           File.Exists(Path.Combine(side.Active,"rugs","Legacy.png")),"actual game folders");
+                }
+            }
+            Console.WriteLine("OK / merged Assets bound for both games, legacy host import and a file added before join");
+        }
         static void DifferentialAssets(string root){
             string ip="127.0.0.1",secret=Invitation.NewSecret();
             var active=MediaFiles.Library(Path.Combine(root,"Host","Assets"));
@@ -235,6 +260,7 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
                 ConcurrentGuests(Path.Combine(root,"group"));
                 DifferentialAssets(Path.Combine(root,"delta"));
+                ValidateLaunch(Path.Combine(root,"bind"));
                 string home=Path.Combine(root,"home"),local=Path.Combine(root,"local");
                 string assets=MediaFiles.Library(Path.Combine(local,"VotV","Assets"));
                 string profile=MediaFiles.Library(Path.Combine(home,"Profile","Assets"));

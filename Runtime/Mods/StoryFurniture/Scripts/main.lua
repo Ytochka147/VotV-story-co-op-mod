@@ -149,59 +149,141 @@ end
 local watchPictures
 -- A launcher revision changes after a verified transfer or a local addition. Wait until
 -- the active level has the shared folder and no device menu is being edited.
+local function normalFolder(value)
+    if not value then return "" end
+    return (type(value)=="string" and value or value:ToString()):gsub("\\","/"):lower():gsub("/+$","")
+end
+local function sharedRoot(path)
+    return path:match("/sharedassets/assets$") or path:match("/guestcache/%x+/assets$")
+        or path:match("/guestcache/%x+/%x+%-?%d*/assets$")
+end
+local function localCatalog()
+    -- This is a local launch argument only. No path is taken from a network
+    -- packet, a file in Assets, a command in chat, or a persisted game setting.
+    if not os or not os.getenv then return end
+    local ok,path=pcall(os.getenv,"STORYCOOP_ASSETS_V2")
+    if not ok or not path then return end
+    local name=normalFolder(path)
+    if name:match("^%a:/") and not name:find("/%.%./") and sharedRoot(name) then return path end
+end
+local function activeMode(me)
+    local gm=FindFirstOf("mainGamemode_C")
+    -- During travel the first object can still be the menu's old gamemode.
+    local ok,world=pcall(function() return me:GetWorld() end)
+    if ok and live(world) then
+        local got,mode=pcall(function() return world.AuthorityGameMode end)
+        if got and live(mode) and class(mode)=="maingamemode_c" then return mode end
+    end
+    return gm
+end
+local function arraySize(gm,field)
+    local list=gm[field]
+    if not list then return 0 end
+    local n=0
+    list:ForEach(function() n=n+1 end)
+    return n
+end
+local function enough(gm,field,n)
+    if not n or n==0 then return true end
+    local ok,actual=pcall(arraySize,gm,field)
+    return ok and actual>=n
+end
 local function refreshContent(state)
     if not io or not io.open then return end
     state.refreshIn=(state.refreshIn or 0)-1
     if state.refreshIn>0 then return end
     state.refreshIn=(state.anySeated or state.nFlying>0) and 6 or 2
+    local requested=localCatalog()
     local f=io.open("StoryCoop.media","rb")
+    if not f and requested then
+        local dir=requested:gsub("\\","/")
+        local p=normalFolder(dir):find("/guestcache/",1,true) or normalFolder(dir):find("/sharedassets/",1,true)
+        if p then f=io.open(dir:sub(1,p).."Game/VotV/Binaries/Win64/StoryCoop.media","rb") end
+    end
     if not f then return end
     local stamp=f:read(33)
     f:close()
     if not stamp or #stamp~=32 or not stamp:match("^%x+$") then return end
-    local gm=FindFirstOf("mainGamemode_C")
-    if not live(gm) then return end
-    local folder=gm.assetFolder
-    folder=(type(folder)=="string" and folder or folder:ToString()):gsub("\\","/"):lower():gsub("/+$","")
-    if not (folder:match("/sharedassets$") or folder:match("/guestcache/%x+/%x+%-?%d*$")) then return end
-    local key=stamp.."@"..tostring(gm:GetAddress()).."@"..folder
     local me
     for _,p in ipairs(FindAllOf("mainPlayer_C") or {}) do
         if live(p) and p:IsLocallyControlled() then me=p;break end
     end
     if not me or live(me.activeInterface) then return end
+    local gm=activeMode(me)
+    if not live(gm) then return end
+    local folder=normalFolder(gm.assetFolder)
+    if requested and folder~=normalFolder(requested) then
+        -- A late setSettings may restore an empty or private folder. Only fix
+        -- this world instance, never the player's saved customAssetFolder.
+        pcall(function() gm.assetFolder=requested end)
+        folder=normalFolder(gm.assetFolder)
+        state.seen=nil
+        if folder~=normalFolder(requested) then
+            if not state.badFolder then emit("Media","incomplete folder");state.badFolder=true end
+            return
+        end
+        state.badFolder=false
+    end
+    local merged=sharedRoot(folder)
+    if not (merged or folder:match("/sharedassets$") or folder:match("/guestcache/%x+/%x+%-?%d*$")) then return end
+    local key=stamp.."@"..tostring(gm:GetAddress()).."@"..folder
     if state.seen~=key then
         state.seen=key
-        state.attempts=0
+        state.attempts,state.cooldown,state.recheck=0,0,0
         state.radio,state.tv,state.pics=false,false,false
         state.paint={}
         state.cursor=0
         return
     end
+    local counts=stamp:sub(1,8)=="5c142fff"
+    local tv=counts and tonumber(stamp:sub(9,12),16) or 0
+    local radio=counts and tonumber(stamp:sub(13,16),16) or 0
+    local posters=counts and merged and tonumber(stamp:sub(17,20),16) or 0
+    local mask=counts and merged and tonumber(stamp:sub(21,22),16) or 0
+    local function pictures()
+        if not (enough(gm,"filenames_posters",posters) and enough(gm,"posters",posters)) then return false end
+        if mask==0 then return true end
+        for i,k in ipairs({"rugs","flags","pics_H","pics_S","pics_v","pics_t"}) do
+            if math.floor(mask/2^(i-1))%2==1 and not enough(gm,k,1) then return false end
+        end
+        return true
+    end
+    if merged and state.radio and state.tv and state.pics then
+        state.recheck=state.recheck+1
+        if state.recheck>=4 then
+            -- A completed level join can empty the arrays without replacing the gamemode.
+            state.recheck=0
+            state.radio=enough(gm,"radioLinks_offlin",radio)
+            state.tv=enough(gm,"tvVids",tv)
+            state.pics=pictures()
+            if not (state.radio and state.tv and state.pics) then state.attempts=0 end
+        end
+    end
+    if merged and state.attempts>=4 and not (state.radio and state.tv and state.pics) then
+        state.cooldown=state.cooldown+1
+        if state.cooldown>=12 then state.attempts=0;state.cooldown=0 end
+    end
     if state.attempts<4 and not (state.radio and state.tv and state.pics) then
         state.attempts=state.attempts+1
-        local counts=stamp:sub(1,8)=="5c142fff"
-        local function populated(field,expected)
-            if not counts or expected==0 then return true end
-            local list=gm[field]
-            if not list then return false end
-            local n=0
-            list:ForEach(function() n=n+1 end)
-            return n>=expected
-        end
         local function attempt(run)
             local ok,ready=pcall(run)
             return ok and ready==true
         end
+        -- Bulk asset import can clear device lists. Import it first and then
+        -- check each device independently, including after a later picture retry.
+        if not state.pics then
+            state.pics=attempt(function() gm:importAssets();return pictures() end)
+            if state.radio then state.radio=enough(gm,"radioLinks_offlin",radio) end
+            if state.tv then state.tv=enough(gm,"tvVids",tv) end
+        end
         state.radio=state.radio or attempt(function()
             gm:import_radio()
-            return populated("radioLinks_offlin",tonumber(stamp:sub(13,16),16))
+            return enough(gm,"radioLinks_offlin",radio)
         end)
         state.tv=state.tv or attempt(function()
             gm:import_tv()
-            return populated("tvVids",tonumber(stamp:sub(9,12),16))
+            return enough(gm,"tvVids",tv)
         end)
-        state.pics=state.pics or attempt(function() gm:importAssets();return true end)
         if state.radio and state.tv and state.pics then
             emit("Media","lists refreshed")
         elseif state.attempts==4 then

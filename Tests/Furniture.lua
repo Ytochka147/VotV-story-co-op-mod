@@ -162,6 +162,37 @@ assert(attempts==7 and imported[1]==4 and imported[3]==4)
 assert(table.concat(lines):find("[StoryMedia] incomplete tv",1,true))
 echo("OK / TV exception, delayed index, retry only empty catalog, stop after four, folder change")
 
+-- Lab7 uses a per-server Assets directory. Simulate a completed connection
+-- clearing the gamemode after the initial import, then a late private path.
+local oldEnv=os.getenv
+local wanted="C:\\Game\\GuestCache\\df1234567890\\Assets"
+os.getenv=function(k) if k=="STORYCOOP_ASSETS_V2" then return wanted end end
+local loads,plays,tracks=0,0,0
+rev="5c142fff00010001000100"..string.rep("b",10)
+gm.assetFolder="C:/Game/Profile/Assets";gm.posters=nil;gm.filenames_posters=nil
+function gm:importAssets()
+    loads=loads+1
+    self.tvVids=nil;self.radioLinks_offlin=nil
+    if loads>1 then self.posters=rows(tex);self.filenames_posters=rows(a.filename) end
+end
+function gm:import_tv() plays=plays+1;self.tvVids=rows(tex) end
+function gm:import_radio() tracks=tracks+1;self.radioLinks_offlin=rows(tex) end
+pump(42)
+assert(gm.assetFolder==wanted and loads==2 and plays==2 and tracks==2)
+gm.tvVids=nil;gm.radioLinks_offlin=nil;pump(42)
+assert(plays==3 and tracks==3 and loads==2)
+gm.posters=nil;gm.filenames_posters=nil;pump(42)
+assert(loads==3 and plays==4 and tracks==4)
+gm.assetFolder="C:/Game/Personal";me.activeInterface=object("ui");pump(30)
+assert(gm.assetFolder=="C:/Game/Personal" and loads==3)
+me.activeInterface=nil;pump(30)
+assert(gm.assetFolder==wanted and loads==4)
+os.getenv=function() return "D:/bad/../SharedAssets/Assets" end
+gm.assetFolder="C:/Game/Personal";pump(20);assert(gm.assetFolder=="C:/Game/Personal" and loads==4)
+os.getenv=oldEnv
+gm.assetFolder="C:/Game/SharedAssets"
+echo("OK / merged Assets, delayed pictures, both empty playlists after travel, closed widget and private path guards")
+
 local green,red=object("green"),object("red")
 local function both(x,y)
     return {ForEach=function(self,fn)
