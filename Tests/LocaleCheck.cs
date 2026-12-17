@@ -14,6 +14,18 @@ namespace StoryCoop {
             for(int i=0;i<3;i++){
                 L.Save(root,i);L.Index=(i+1)%3;L.Read(root);
                 if(L.Index!=i)throw new InvalidDataException("language.txt");
+                using(var vlan=new AssetPortBox(false,"10.99.0.4"))
+                using(var loopback=new AssetPortBox(true,"127.0.0.1"))
+                using(var forwarded=new AssetRetry(new AssetConnectError(false,new TimeoutException()),"10.99.0.4",new AssetRoute("10.99.0.4",51209))){
+                    if(vlan.Local||vlan.Forward!=0||!loopback.Local||loopback.Forward!=47622||
+                       !forwarded.Ports.Local||forwarded.Ports.Forward!=51209||
+                       ((Button)forwarded.AcceptButton).DialogResult!=DialogResult.Retry||
+                       ((Button)forwarded.CancelButton).DialogResult!=DialogResult.Cancel)
+                        throw new InvalidDataException("TCP route selection");
+                    var option=forwarded.Ports.Controls.OfType<CheckBox>().Single();
+                    option.Checked=false;
+                    if(forwarded.Ports.Forward!=0)throw new InvalidDataException("could not restore direct mode");
+                }
                 using(var first=new Launcher(root)){
                     if(first.HostSeats!=4||first.capacity.Items.Count!=2||first.capacity.Text!=L.T("4 игрока"))
                         throw new InvalidDataException("four seats by default");
@@ -41,12 +53,17 @@ namespace StoryCoop {
                     File.WriteAllLines(prefs,new[]{"Pilot","127.0.0.1","off","","windowed",limit});
                     using(var launch=new Launcher(root)){
                         if(launch.HostSeats!=(limit=="2"?2:4)||!launch.windowed.Checked)throw new InvalidDataException("capacity preference");
+                        launch.SetBusy(true);
+                        if(launch.network.Enabled||!launch.network.Items.Contains("127.0.0.1"))
+                            throw new InvalidDataException("address changed after binding");
+                        launch.SetBusy(false);if(!launch.network.Enabled)throw new InvalidDataException("network remained disabled");
                         launch.SetBusy(true);if(launch.capacity.Enabled)throw new InvalidDataException("limit changed during game");
                     }
                 }
             }finally{File.Delete(prefs);}
             File.Delete(Path.Combine(root,"language.txt"));
             Console.WriteLine("OK / launcher language switch, preferences and inputs");
+            Console.WriteLine("OK / Porthole selection, invitation address lock and retry form RU EN UK");
         }
     }
 

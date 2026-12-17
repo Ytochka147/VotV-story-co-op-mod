@@ -113,6 +113,7 @@ namespace StoryCoop {
             return "VOTVBG447-"+s.Substring("VOTVBG447-".Length).ToLowerInvariant();
         }
         public static string Link(string address) {
+            if(address=="127.0.0.1")return "Porthole  /  "+L.T("Этот компьютер");
             if(address.StartsWith("127."))return L.T("Этот компьютер");
             try {
                 foreach(var n in NetworkInterface.GetAllNetworkInterfaces()){
@@ -166,6 +167,10 @@ namespace StoryCoop {
                     joinCode.Text=invite.Encode();joinCode.SelectAll();
                     string addr=invite.Address;
                     var locals=Invitation.LocalAddresses();
+                    if(addr=="127.0.0.1"){
+                        Notify("Porthole   /   127.0.0.1",MediaFiles.T("Прими порты в Porthole до подключения. Игра — UDP 47621, Assets — TCP 47622.","Accept the ports in Porthole before joining. Game uses UDP 47621, Assets use TCP 47622.","Прийми порти в Porthole до входу. Гра — UDP 47621, Assets — TCP 47622."),false);
+                        return;
+                    }
                     bool self=locals.Contains(addr)||addr.StartsWith("127.");
                     bool vpn=addr.StartsWith("26.")&&!locals.Any(a=>a.StartsWith("26."));
                     Notify(L.T("Код принят  ·  ")+addr+"  ·  bg447",self?L.T("Для двух ПК нужен адрес хоста в общей сети. Проверь выбранный адрес."):vpn?
@@ -219,6 +224,14 @@ namespace StoryCoop {
             if(session.Ride.Expired || !session.Ready || !session.Listening || session.Failed)
                 throw new InvalidOperationException(L.T("Сеанс уже закончился. Запусти сохранение через StoryCoop ATV."));
             string a=network.Text.Trim();
+            if(a=="127.0.0.1"){
+                string ports=session.Share==null?"UDP 47621":"UDP 47621 + TCP 47622";
+                return MessageBox.Show(this,MediaFiles.T(
+                    "Для обмена портами в Porthole предложи каждому гостю "+ports+". В виртуальной LAN выбери адрес адаптера до запуска мира. Скопировать код для 127.0.0.1?",
+                    "When sharing ports in Porthole, offer each guest "+ports+". For Virtual LAN select the adapter before starting the world. Copy the 127.0.0.1 code?",
+                    "Для обміну портами в Porthole запропонуй кожному гостю "+ports+". Для віртуальної LAN вибери адресу адаптера до запуску світу. Скопіювати код для 127.0.0.1?"),
+                    "Porthole",MessageBoxButtons.YesNo,MessageBoxIcon.Information)==DialogResult.Yes;
+            }
             if(AtvSession.HostOnly(a) || a.StartsWith("127."))
                 return MessageBox.Show(this,L.T("Этот адрес обычно доступен только на этом ПК. Для друга выбери свой адрес в общей сети. Всё равно скопировать?"),
                    L.T("Проверь адрес"),MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;

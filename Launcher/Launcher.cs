@@ -111,6 +111,7 @@ namespace StoryCoop {
             network.Items.AddRange(Invitation.LocalAddresses().OrderBy(a=>AtvSession.HostOnly(a)?1:0).ToArray());
             if(network.Items.Count>0)network.SelectedIndex=0;
             else network.Text="127.0.0.1";
+            if(!network.Items.Contains("127.0.0.1"))network.Items.Add("127.0.0.1");
             ActionAt(host,import,L.T("Импорт мира"),349,97,150,37,ImportWorld);
             ActionAt(host,restore,L.T("Из копии"),509,97,154,37,RestoreWorld);
             hostRest.Text=L.T("Предметы по хосту  ·  тест");

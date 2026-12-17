@@ -34,32 +34,61 @@ namespace StoryCoop {
                 var extra=MediaFiles.OtherPersonal(setup.Root,local,input);
                 if(session.IsHost){
                     share.Active=MediaSync.HostAssets(setup.Root);
-                    using(var choice=new ContentChoice(share.Active,input,false,extra)){
+                    var address=network.Text.Trim();
+                    bool localPort;
+                    using(var choice=new ContentChoice(share.Active,input,false,extra,address)){
                         var selection=choice.ShowDialog(this);
                         if(selection==DialogResult.No){StopContent();return;}
                         if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;share.AllowGuest=choice.Receive;
+                        localPort=choice.Ports.Local;
                     }
-                    var address=network.Text.Trim();
                     await Task.Run(delegate{
                         share.Personal=input;share.Extra=extra;
                         progress.Report(MediaText("Сравниваю папки Assets…","Comparing Assets folders…","Порівнюю теки Assets…"));
                         share.OpenHost(setup.Root,progress.Report);
                         share.Start(address,session.Secret,MediaSync.Port);
                     });
+                    if(localPort&&!share.LocalAvailable){
+                        try{share.AddLocalListener(session.Secret);}
+                        catch(System.Net.Sockets.SocketException){
+                            if(MessageBox.Show(this,MediaText(
+                                "Локальный TCP 47622 занят или недоступен. Продолжить только через адрес из приглашения?",
+                                "Local TCP 47622 is busy or unavailable. Use the invitation address only?",
+                                "Локальний TCP 47622 зайнятий або недоступний. Продовжити лише через адресу запрошення?"),
+                                "Porthole",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)
+                                throw new OperationCanceledException();
+                        }
+                    }
                 }else {
                     var inv=session.Invite;
                     share.Cache=Path.Combine(setup.Root,"GuestCache",MediaFiles.Id(inv.HostKey).Substring(0,12));
-                    using(var choice=new ContentChoice(share.Cache,input,true,extra)){
+                    using(var choice=new ContentChoice(share.Cache,input,true,extra,inv.Address)){
                         var selection=choice.ShowDialog(this);
                         if(selection==DialogResult.No){StopContent();return;}
                         if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;
+                        share.Route=new AssetRoute(inv.Address,choice.Ports.Forward);
                         if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
                     }
                     progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
                     share.Personal=input;share.Extra=extra;
-                    await Task.Run(()=>share.JoinLibraries(inv.Address,inv.Secret,MediaSync.Port,input,progress.Report,extra));
+                    while(true){
+                        try{
+                            await Task.Run(()=>share.JoinSelected(inv,progress.Report));
+                            break;
+                        }catch(AssetConnectError failure){
+                            using(var dialog=new AssetRetry(failure,inv.Address,share.Route)){
+                                var result=dialog.ShowDialog(this);
+                                if(result==DialogResult.No){
+                                    start.EnvironmentVariables.Remove("VOTVCOOP_CONTENT_CUSTOM");
+                                    StopContent();return;
+                                }
+                                if(result!=DialogResult.Retry)throw new OperationCanceledException();
+                                share.Route=new AssetRoute(inv.Address,dialog.Ports.Forward);
+                            }
+                        }
+                    }
                 }
                 // Native bg447 installs this path on BeginPlay and after setSettings. It does not modify data.sav.
                 if(share.Count==0&&MessageBox.Show(this,MediaText(
@@ -78,7 +107,7 @@ namespace StoryCoop {
                 start.EnvironmentVariables.Remove("VOTVCOOP_RIG_ASSET_FOLDER");
                 start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
                 string title=MediaText("Обмен недоступен. Продолжить без него?","Sharing unavailable. Continue without it?","Обмін недоступний. Продовжити без нього?");
-                if(MessageBox.Show(this,e.Message+"\n\nTCP 47622  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
+                if(MessageBox.Show(this,e.Message+"\n\nTCP "+(share.Route==null?"47622":share.Route.Display)+"  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)throw;
             }
         }
@@ -116,20 +145,92 @@ namespace StoryCoop {
         }
     }
 
+    // Never infer an extra destination from the invitation. A forwarded TCP
+    // port is selected locally and can only point to loopback.
+    internal sealed class AssetPortBox:Panel {
+        readonly CheckBox local=new CheckBox();
+        readonly NumericUpDown number=new NumericUpDown();
+        readonly Label description=new Label();
+        internal bool Local {get{return local.Checked;}}
+        internal int Forward {get{return Local?(int)number.Value:0;}}
+        static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
+        internal AssetPortBox(bool guest,string address,int selected=0){
+            bool loop=address=="127.0.0.1";
+            Size=new Size(570,104);
+            ForeColor=Color.WhiteSmoke;BackColor=Color.FromArgb(29,45,61);
+            local.SetBounds(10,4,451,32);
+            local.Text=guest?T("Porthole · локальный TCP-порт для Assets","Porthole · local TCP port for Assets","Porthole · локальний порт TCP для Assets"):
+                loop?"Porthole   /   127.0.0.1   ·   TCP 47622":T("Porthole · также принимать Assets на 127.0.0.1",
+                "Porthole · also accept Assets on 127.0.0.1","Porthole · також приймати Assets на 127.0.0.1");
+            number.Minimum=1024;number.Maximum=65535;number.Value=selected==0?MediaSync.Port:selected;
+            number.SetBounds(462,8,96,28);number.Visible=guest;
+            number.AccessibleName="Porthole TCP";Controls.Add(number);
+            description.SetBounds(10,40,550,60);description.ForeColor=Color.Aquamarine;
+            Controls.Add(description);Controls.Add(local);
+            local.Checked=loop||selected!=0;local.Enabled=!loop;
+            Action show=delegate{
+                number.Enabled=guest&&Local;
+                if(Local){
+                    description.Text=guest?T(
+                        "Прими TCP 47622 в Porthole. Укажи здесь локальный порт, который видишь у себя. Для игры оставь UDP 47621.",
+                        "Accept TCP 47622 in Porthole. Enter the local port shown on this PC. Keep UDP 47621 for the game.",
+                        "Прийми TCP 47622 в Porthole. Вкажи тут локальний порт, який бачиш у себе. Для гри залиш UDP 47621."):
+                        T("Предложи каждому гостю TCP 47622 для StoryCoop.exe. Если игра идёт через обмен портами, предложи и UDP 47621.",
+                        "Offer TCP 47622 for StoryCoop.exe to each guest. If the game uses port sharing too, also offer UDP 47621.",
+                        "Запропонуй кожному гостю TCP 47622 для StoryCoop.exe. Якщо гра теж використовує обмін портами, додай UDP 47621.");
+                }else description.Text="TCP "+address+":47622   ·   "+T(
+                    "Для LAN или Porthole Virtual LAN оставь как есть. Для отдельного порта включи Porthole выше.",
+                    "Keep this for LAN or Porthole Virtual LAN. For a separate local port enable Porthole above.",
+                    "Для LAN або Porthole Virtual LAN залиш як є. Для окремого локального порту увімкни Porthole вище.");
+            };
+            local.CheckedChanged+=delegate{show();};show();
+        }
+    }
+
+    internal sealed class AssetRetry:Form {
+        internal readonly AssetPortBox Ports;
+        static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
+        internal AssetRetry(AssetConnectError failure,string gameAddress,AssetRoute current){
+            Font=new Font("Segoe UI",10);ClientSize=new Size(610,364);
+            FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=MinimizeBox=false;
+            BackColor=Color.FromArgb(18,30,44);ForeColor=Color.WhiteSmoke;
+            StartPosition=FormStartPosition.CenterParent;Text="StoryCoop   /   Assets";
+            Controls.Add(new Label{Left=20,Top=12,Width=570,Height=28,ForeColor=Color.Aquamarine,
+                Text="TCP   "+current.Display+"    /    "+(failure.WrongSession?"CODE":failure.Connected?"HELLO":failure.Reason.ToString())});
+            Controls.Add(new Label{Left=20,Top=43,Width=570,Height=54,Text=failure.Message});
+            Controls.Add(new Label{Left=20,Top=100,Width=570,Height=63,Text=T(
+                "В виртуальной LAN проверь адрес хоста и доступ к TCP 47622 для StoryCoop.exe. При обмене портами хост предлагает TCP отдельно от игрового UDP.",
+                "For Virtual LAN, check the host address and access to TCP 47622 for StoryCoop.exe. For port sharing, the host offers TCP separately from game UDP.",
+                "У віртуальній LAN перевір адресу хоста і доступ до TCP 47622 для StoryCoop.exe. Для обміну портами хост пропонує TCP окремо від ігрового UDP.")});
+            Ports=new AssetPortBox(true,gameAddress,current.Local?current.Port:0){Left=20,Top=170};
+            Controls.Add(Ports);
+            var cancel=Choice(20,144,T("Назад","Back","Назад"),DialogResult.Cancel,false);
+            Choice(175,193,T("Войти без Assets","Join without Assets","Увійти без Assets"),DialogResult.No,false);
+            var retry=Choice(379,211,T("Повторить","Retry","Повторити"),DialogResult.Retry,true);
+            CancelButton=cancel;AcceptButton=retry;
+        }
+        Button Choice(int x,int w,string caption,DialogResult dialog,bool primary){
+            var b=new Button{Left=x,Top=295,Width=w,Height=46,DialogResult=dialog,Text=caption,FlatStyle=FlatStyle.Flat,
+                ForeColor=primary?Color.Black:Color.WhiteSmoke,BackColor=primary?Color.Aquamarine:Color.FromArgb(48,65,84)};
+            b.FlatAppearance.BorderSize=0;Controls.Add(b);return b;
+        }
+    }
+
     internal sealed class ContentChoice:Form {
         string selected;
         readonly CheckBox copy=new CheckBox(),accept=new CheckBox(),both=new CheckBox();
         readonly string secondary;
+        internal readonly AssetPortBox Ports;
         internal string Extra {get{return copy.Checked&&both.Enabled&&both.Checked?secondary:null;}}
         internal string Source {get{return copy.Checked?selected:null;}}
         internal bool Receive {get{return accept.Checked;}}
         static string T(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
         internal ContentChoice(string path,string input,bool guest=false):this(path,input,guest,null){}
-        internal ContentChoice(string path,string input,bool guest,string extra){
+        internal ContentChoice(string path,string input,bool guest,string extra,string address="127.0.0.1"){
             selected=input;secondary=extra;
             int dy=extra==null?0:60;
             Text="StoryCoop   /   "+T("Общий каталог","Shared library","Спільна тека");
-            Font=new Font("Segoe UI",10);ClientSize=new Size(604,322+dy);FormBorderStyle=FormBorderStyle.FixedDialog;
+            Font=new Font("Segoe UI",10);ClientSize=new Size(604,432+dy);FormBorderStyle=FormBorderStyle.FixedDialog;
             StartPosition=FormStartPosition.CenterParent;MaximizeBox=MinimizeBox=false;
             BackColor=Color.FromArgb(18,30,44);ForeColor=Color.WhiteSmoke;
             Controls.Add(new Label{Left=20,Top=10,Width=569,Height=70,Text=guest?T(
@@ -160,9 +261,10 @@ namespace StoryCoop {
             }
             accept.SetBounds(18,191+dy,565,39);accept.Checked=!guest;
             accept.Text=guest?T("Доверять контенту Multivoid до закрытия игры (без запросов)","Trust Multivoid content until the game exits (skip prompts)","Довіряти вмісту Multivoid до закриття гри (без запитів)"):T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
-            Controls.Add(new Button{Left=20,Top=250+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.No,
+            Ports=new AssetPortBox(guest,address){Left=18,Top=238+dy};Controls.Add(Ports);
+            Controls.Add(new Button{Left=20,Top=360+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.No,
                 ForeColor=Color.Black,BackColor=Color.Gainsboro});
-            var go=new Button{Left=280,Top=250+dy,Width=298,Height=44,Text=T("Объединить Assets","Merge Assets","Об’єднати Assets"),
+            var go=new Button{Left=280,Top=360+dy,Width=298,Height=44,Text=T("Объединить Assets","Merge Assets","Об’єднати Assets"),
                 DialogResult=DialogResult.OK,ForeColor=Color.Black,BackColor=Color.Aquamarine};Controls.Add(go);
             AcceptButton=go;
             if(guest){
@@ -309,8 +411,8 @@ namespace StoryCoop {
                                 share.Describe(MediaFiles.Scan(share.Active,null));
                                 share.Changed();share.Status=share.Summary;
                             }
-                        }else if(import==null)share.JoinLibraries(current.Invite.Address,current.Invite.Secret,MediaSync.Port,share.Personal,progress.Report,share.Extra);
-                        else share.Join(current.Invite.Address,current.Invite.Secret,MediaSync.Port,stage,progress.Report);
+                        }else if(import==null)share.JoinSelected(current.Invite,progress.Report);
+                        else share.SendSelected(current.Invite,stage,progress.Report);
                         return name;
                     }finally{MediaFiles.ClearStage(stage);}
                 });

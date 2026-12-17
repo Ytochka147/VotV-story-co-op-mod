@@ -11,7 +11,7 @@ namespace StoryCoop {
         void SetBusy(bool value) {
             busy=value;
             foreach(var b in tabs)b.Enabled=!value;
-            foreach(Control c in new Control[]{go,import,restore,browse,select,slot,nick,voice,windowed,joinCode,hostRest,language,capacity})c.Enabled=!value;
+            foreach(Control c in new Control[]{go,import,restore,browse,select,network,slot,nick,voice,windowed,joinCode,hostRest,language,capacity})c.Enabled=!value;
             if(!value){copy.Enabled=false;SlotState();Footer();}
             else go.Text=L.T("Подготовка…");
         }
@@ -77,7 +77,7 @@ namespace StoryCoop {
                 if(session==null || !session.IsHost || !session.Ready || !session.Listening || game==null || game.HasExited)
                     throw new Exception(L.T("Дождись загрузки мира."));
                 if(!CanCopyAtv())return;
-                var code=new Invitation{HostRest=session.HostRest,Content=session.Share!=null,Address=network.Text.Trim(),HostKey=session.HostKey,Secret=session.Secret}.Encode();
+                var code=new Invitation{HostRest=session.HostRest,Content=session.Share!=null,Address=session.Share==null?network.Text.Trim():session.Share.BoundAddress,HostKey=session.HostKey,Secret=session.Secret}.Encode();
                 Clipboard.SetText(code);
                 Notify(L.T("Код скопирован"),L.T("Отправь этот код каждому гостю лично. В нём есть адрес и пароль партии."),false);
                 copied=DateTime.UtcNow;
@@ -165,7 +165,9 @@ namespace StoryCoop {
                         L.T("Все места заняты. Перед выходом сохрани мир по F5."):
                         L.T("Код один для всех гостей. Передай его лично каждому. F5 сохраняет мир и профили игроков.")):
                         session.Parked?L.T("Предметы по хосту включены. Хост сохраняет мир и твой инвентарь."):L.T("Обычная физика bg447. Хост сохраняет мир и твой инвентарь.");
-                    if(session.IsHost && network.Text.Trim().StartsWith("127."))help=L.T("Адрес 127.x работает только на этом ПК. Для других игроков выбери свой IPv4 в LAN или VPN.");
+                    if(session.IsHost && network.Text.Trim()=="127.0.0.1")
+                        help="Porthole   /   UDP 47621"+(session.Share==null?"":"   +   TCP 47622   /   StoryCoop.exe");
+                    else if(session.IsHost && network.Text.Trim().StartsWith("127."))help=L.T("Адрес 127.x работает только на этом ПК. Для других игроков выбери свой IPv4 в LAN или VPN.");
                     if(lastSave!=null && session.Connected)help=pendingFix==null?
                         L.T("Мир сохранён. Первая копия за игровой день доступна через «Из копии»."):
                         L.T("Мир сохранён. Уточнённая позиция гостя применится после выхода хоста.");
