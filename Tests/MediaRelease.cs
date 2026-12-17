@@ -88,7 +88,23 @@ internal static class MediaRelease {
             File.Copy("tv.mp4",Path.Combine(share,"tv","Clip.mp4"));File.Copy("radio.mp3",Path.Combine(offer,"radio","Audio.mp3"));
             Call(host,"Start","127.0.0.1",secret,47622);
             var port=Kind("MediaSync").GetProperty("BoundPort",Flags).GetValue(host,null);
-            if(current)Call(guest,"JoinLibrary","127.0.0.1",secret,port,offer,null);
+            var invite=Make("Invitation");Set(invite,"Address","127.0.0.1");Set(invite,"Secret",secret);Set(invite,"Content",true);
+            bool forwarded=args.Length==3;
+            if(forwarded){
+                int mapped=Int32.Parse(args[2]);
+                Check(mapped>1023&&mapped<=65535&&mapped!=47622,"expected remapped TCP port");
+                // UDP/game endpoint deliberately differs from the accepted local port.
+                Set(invite,"Address","127.0.0.2");
+                Set(guest,"Route",Make("AssetRoute","127.0.0.2",mapped));
+                Set(guest,"Personal",offer);
+                Call(guest,"JoinSelected",invite,null);
+                Check((long)Get(guest,"LastSentBytes")>0&&(long)Get(guest,"LastReceivedBytes")>0,"two way mapping");
+                Call(guest,"JoinSelected",invite,null);
+                Check((long)Get(guest,"LastSentBytes")==0&&(long)Get(guest,"LastReceivedBytes")==0,"repeat join bytes");
+                Check((string)Get(guest,"Digest")== (string)Get(host,"Digest"),"same Assets catalog");
+                Console.WriteLine("OK / Porthole core / host MP4, guest MP3, remapped TCP and zero repeat payload");
+            }
+            else if(current)Call(guest,"JoinLibrary","127.0.0.1",secret,port,offer,null);
             else {
                 Call(guest,"Join","127.0.0.1",secret,port,null,null);
                 Check((int)Get(guest,"Count")==1,"Join");
@@ -107,7 +123,6 @@ internal static class MediaRelease {
             // Use an already downloaded clip as the damaged active file. Its bytes must survive separately.
             byte[] broken=new byte[]{3,1,4,1,5,9};
             File.WriteAllBytes(Path.Combine(copy,"tv","Clip.mp4"),broken);
-            var invite=Make("Invitation");Set(invite,"Address","127.0.0.1");Set(invite,"Secret",secret);Set(invite,"Content",true);
             string marker=Path.Combine(folder,"StoryCoop.media");
             Set(guest,"NoticeFile",marker);
             Call(guest,"Follow",invite);

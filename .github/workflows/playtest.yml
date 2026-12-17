@@ -69,8 +69,37 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
+  porthole:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: SeStudio/porthole
+          ref: 454a3e138794f7b2968ea96386d3a84bc02f9295
+          persist-credentials: false
+          path: upstream-porthole
+          sparse-checkout: |
+            crates/porthole-core
+            Cargo.toml
+            Cargo.lock
+          sparse-checkout-cone-mode: false
+      - name: Compile the Porthole TCP host and peer for an isolated integration test
+        run: python Tests/Porthole/prepare.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: StoryCoop-Lab8
+          path: candidate
+      - name: Decode both ends of a port-mapped join and verify automatic sync
+        run: |
+          $runner = (Resolve-Path -LiteralPath 'porthole-test/target/debug/examples/story_check.exe').Path
+          ./Tests/MediaTools.ps1 -Candidate 'candidate/StoryCoop-1.4.2-Lab8-Win64.zip' -PortholeTest $runner
   publish:
-    needs: [package, seats]
+    needs: [package, seats, porthole]
     if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/fix/storycoop-porthole-assets' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab8 playtest'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -97,7 +126,7 @@ jobs:
 
           **Українська** · Оновіть усі ПК. Гра й Assets використовують окремі з’єднання. Збережіть робочу адресу хоста у віртуальній LAN і перевірте TCP 47622 для StoryCoop.exe. Для окремого порту ввімкніть Porthole у вікні Assets хоста, запропонуйте гостю TCP 47622 і прийміть його на ПК гостя. У вікні Assets гостя увімкніть Porthole і вкажіть локальний порт TCP. Якщо гра теж використовує обмін портами, перед запуском виберіть 127.0.0.1 на хості й додайте UDP 47621. У разі помилки натисніть «Повторити». Увімкніть Custom Content, перевірте теки й порівняйте код після # у Ctrl+F9. Хост зберігає отримані файли для інших гостей.
 
-          2–4 players · Experimental build. Tests use a local TCP forwarder. A live Porthole lobby and playback on your two PCs remain unverified. StoryCoop does not change firewall or Porthole settings.
+          2–4 players · Experimental build. Tests use Porthole’s host and peer cores over a local in-memory transport. A live Porthole lobby and playback on your two PCs remain unverified. StoryCoop does not change firewall or Porthole settings.
 
           **[StoryCoop-Update-1.4.2-Lab8.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab8/StoryCoop-Update-1.4.2-Lab8.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447) and unmodified Lab4, Lab5, Lab6 or Lab7. Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
 

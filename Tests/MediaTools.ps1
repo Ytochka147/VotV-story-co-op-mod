@@ -1,5 +1,5 @@
 # Windows CI only. No account, YouTube request, user media or game files.
-param([string]$Candidate = '')
+param([string]$Candidate = '', [string]$PortholeTest = '')
 $ErrorActionPreference = 'Stop'
 if ($Candidate) { $Candidate = (Resolve-Path -LiteralPath $Candidate).Path }
 $root = Join-Path $env:RUNNER_TEMP ('story-media-' + [guid]::NewGuid().ToString('N'))
@@ -58,7 +58,11 @@ try {
     $compiler = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     & $compiler /nologo /target:exe /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MediaRelease.exe (Join-Path $PSScriptRoot 'MediaRelease.cs')
     if ($LASTEXITCODE) { throw 'Fixture compile' }
-    .\MediaRelease.exe .\current\StoryCoop.exe .\package\StoryCoop.exe
+    if ($PortholeTest) {
+        & $PortholeTest
+    } else {
+        .\MediaRelease.exe .\current\StoryCoop.exe .\package\StoryCoop.exe
+    }
     if ($LASTEXITCODE) { throw 'Released build media test failed' }
     if (-not (Test-Path -LiteralPath converted.mp4)) { throw 'Missing converted clip' }
     $video = .\ffprobe.exe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt -of csv=p=0 converted.mp4
