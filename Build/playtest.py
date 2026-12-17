@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "playtest"
 STABLE = "d00b5c3dc2c0e5322f727293e632b25d5a893afb3cd61dabcb535d450f36b37f"
 ORIGINAL = "ca3fcd1f4ac7a8f62e9dd68015d47c3e68f00a3df606811c38122507b38dcc71"
+LAB7 = "c98f559f08065e4532d1bc942f9d0e7fc995c1756d7b493aa8592d0cf0244b4b"
 LAB6 = "5a78e3f7d51692767d31ade165486e143cbcf92292237428c7053fa055358df5"
 LAB5 = "6994e659fb271ebbf2f91c8f00bef1b6c5ca645e377ffd391a88898818ac186a"
 LAB5_DLL = "622540e9afe7aee4ce97386875bff6142fb6e7cfaa272277b773dee386a865c8"
@@ -61,6 +62,9 @@ def prepare(archive, stable):
     lab6_app = member(Path("lab6.zip"), LAB6, "StoryCoop.exe")
     require(member(Path("lab6.zip"), LAB6, DLL) == module, "Unexpected Lab6 module")
     lab6_launcher = hashlib.sha256(lab6_app).hexdigest()
+    lab7_app = member(Path("lab7.zip"), LAB7, "StoryCoop.exe")
+    require(member(Path("lab7.zip"), LAB7, DLL) == module, "Unexpected Lab7 module")
+    lab7_launcher = hashlib.sha256(lab7_app).hexdigest()
     digest = hashlib.sha256(module).hexdigest()
     # Lab5 already has the four-seat option in net.max_players. Reuse its
     # audited module and gate instead of recompiling the entire project.
@@ -78,14 +82,15 @@ def prepare(archive, stable):
     write(OUT / "Dist/Lab4DLL.bin", previous_module)
     write(OUT / "Dist/Lab4Launcher.bin", previous_app)
     write(OUT / "Dist/Lab6Launcher.bin", lab6_app)
+    write(OUT / "Dist/Lab7Launcher.bin", lab7_app)
     write(OUT / "Dist/Lab5Launcher.bin", lab5_app)
     write(OUT / "Dist/Lab5DLL.bin", module)
-    edit("Launcher/ATV.cs", "StoryCoop ATV  1.4.2   /", "StoryCoop  1.4.2 Lab7   /")
+    edit("Launcher/ATV.cs", "StoryCoop ATV  1.4.2   /", "StoryCoop  1.4.2 Lab8   /")
     edit("Tests/LiveCheck.cs", "readonly bool Lab5=false", "readonly bool Lab5=true")
     # Keep one extra documentation entry and a distinct EXE file version and title.
-    edit("Installer.cs", "Lab3", "Lab7", 2)
-    edit("Launcher/Launcher.cs", "STORYCOOP ATV   1.4.2    /    bg447", "STORYCOOP  1.4.2  LAB7  /  bg447")
-    edit("Launcher/AssemblyInfo.cs", 'AssemblyFileVersion("1.4.2.0")', 'AssemblyFileVersion("1.4.2.7")')
+    edit("Installer.cs", "Lab3", "Lab8", 2)
+    edit("Launcher/Launcher.cs", "STORYCOOP ATV   1.4.2    /    bg447", "STORYCOOP  1.4.2  LAB8  /  bg447")
+    edit("Launcher/AssemblyInfo.cs", 'AssemblyFileVersion("1.4.2.0")', 'AssemblyFileVersion("1.4.2.8")')
     guide = (OUT / "Build/Playtest.md").read_text(encoding="utf-8")
     for doc in ("Native/README.md", "README.md", "README_RU.md", "README_EN.md", "README_UK.md"):
         path = OUT / doc
@@ -100,25 +105,30 @@ def prepare(archive, stable):
                 text = "## " + text.split("\n## ", 2)[2]
             text = "\n".join(line for line in text.splitlines()
                              if not line.startswith("[**") or "/releases/download/v1.4.2/" not in line)
-            text = "\n".join(line if "/releases/download/v1.4.2/" in line else line.replace("1.4.2", "1.4.2 Lab7")
+            text = "\n".join(line if "/releases/download/v1.4.2/" in line else line.replace("1.4.2", "1.4.2 Lab8")
                              for line in text.splitlines()).replace(" 13 ", " 31 ")
             require(" 31 " in text and "F1 →" in text, "Missing test count or skin instructions in " + doc)
             require("StoryCoop-1.4.2-Win64.zip" not in text and "StoryCoop-Update-1.4.2.exe" not in text,
                     "Stale package link in " + doc)
-            text = text.replace("StoryCoop130", "StoryCoopLab7")
+            text = text.replace("StoryCoop130", "StoryCoopLab8")
             previous = text.strip() + "\n"
         path.write_text(guide + "\n---\n\n" + previous, encoding="utf-8")
     # The update has its own journal and snapshots. Pin the new module using the
-    # already verified ZIP. Accept the known Lab4, Lab5 and Lab6 pairs as well as bg447 and b359.
-    edit("Build/Make-Update.ps1", "1.4.2-Win64.zip", "1.4.2-Lab7-Win64.zip")
-    edit("Build/Make-Update.ps1", "Update-1.4.2.exe", "Update-1.4.2-Lab7.exe")
+    # already verified ZIP. Accept the known Lab4 through Lab7 pairs as well as bg447 and b359.
+    edit("Build/Make-Update.ps1", "1.4.2-Win64.zip", "1.4.2-Lab8-Win64.zip")
+    edit("Build/Make-Update.ps1", "Update-1.4.2.exe", "Update-1.4.2-Lab8.exe")
     edit("Update/Package.cs", "zip.Entries.Count==35", "zip.Entries.Count==36")
     edit("Update/Package.cs", ORIGINAL, digest)
     edit("Update/Upgrade.cs", "engine==pack.Content[Package.Bin+Package.Dll].Hash", 'engine=="' + ORIGINAL + '"')
     edit("Update/Upgrade.cs", "ver.FileBuildPart<=1&&ver.FilePrivatePart==0",
-         "(ver.FileBuildPart<=2&&ver.FilePrivatePart==0||ver.FileBuildPart==2&&(ver.FilePrivatePart==4||ver.FilePrivatePart==5||ver.FilePrivatePart==6))")
+         "(ver.FileBuildPart<=2&&ver.FilePrivatePart==0||ver.FileBuildPart==2&&(ver.FilePrivatePart==4||ver.FilePrivatePart==5||ver.FilePrivatePart==6||ver.FilePrivatePart==7))")
     legacy = '            if(engine==game.Legacy)'
     edit("Update/Upgrade.cs", legacy,
+         '            if(ver.FileMajorPart==1&&ver.FileMinorPart==4&&ver.FileBuildPart==2&&ver.FilePrivatePart==7){\n'
+         '                Check.That(engine=="'+LAB5_DLL+'"&&Check.FileHash(exe)=="'+lab7_launcher+'"\n'
+         '                    &&File.ReadAllText(root.At(Package.StampFile))==Package.Stamp,Words.WrongMod);\n'
+         '                return "1.4.2 Lab7  /  bg447";\n'
+         '            }\n'
          '            if(ver.FileMajorPart==1&&ver.FileMinorPart==4&&ver.FileBuildPart==2&&ver.FilePrivatePart==6){\n'
          '                Check.That(engine=="'+LAB5_DLL+'"&&Check.FileHash(exe)=="'+lab6_launcher+'"\n'
          '                    &&File.ReadAllText(root.At(Package.StampFile))==Package.Stamp,Words.WrongMod);\n'
@@ -134,37 +144,38 @@ def prepare(archive, stable):
          '                    &&File.ReadAllText(root.At(Package.StampFile))==Package.Stamp,Words.WrongMod);\n'
          '                return "1.4.2 Lab4  /  bg447";\n'
          '            }\n'+legacy)
-    edit("Update/Upgrade.cs", "StoryCoop 1.4.2", "StoryCoop 1.4.2 Lab7", 3)
-    edit("Update/Upgrade.cs", "142-", "142lab7-", 2)
+    edit("Update/Upgrade.cs", "StoryCoop 1.4.2", "StoryCoop 1.4.2 Lab8", 3)
+    edit("Update/Upgrade.cs", "142-", "142lab8-", 2)
     anchor = '            bool pending=Directory.Exists(root.At(Pending))'
     edit("Update/Upgrade.cs", anchor,
          '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142-pending")),Words.Interrupted+" (1.4.2)");\n'
          '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142lab4-pending")),Words.Interrupted+" (1.4.2 Lab4)");\n'
          '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142lab5-pending")),Words.Interrupted+" (1.4.2 Lab5)");\n'
-         '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142lab6-pending")),Words.Interrupted+" (1.4.2 Lab6)");\n' + anchor)
-    edit("Update/Words.cs", "1.4.2", "1.4.2 Lab7", 0)
-    edit("Update/Window.cs", "1.4.2.1", "1.4.2.7", 2)
+         '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142lab6-pending")),Words.Interrupted+" (1.4.2 Lab6)");\n'
+         '            Check.That(!Directory.Exists(root.At(@"SC-Updates\\142lab7-pending")),Words.Interrupted+" (1.4.2 Lab7)");\n' + anchor)
+    edit("Update/Words.cs", "1.4.2", "1.4.2 Lab8", 0)
+    edit("Update/Window.cs", "1.4.2.1", "1.4.2.8", 2)
     edit("Update/Window.cs", "return Package.Load().Content.Count==55?0:1;",
-         'var files=Package.Load().Content;return files.Count==56&&files.ContainsKey("Lab7.md")?0:1;')
-    edit("Update/Window.cs", '1.4.2"', '1.4.2 Lab7"', 2)
-    edit("Update/Storage.cs", "SC142-", "SC142Lab7-", 2)
-    # Seed with the original 1.4.2, Lab4, Lab5 and Lab6 binaries as opaque inputs.
+         'var files=Package.Load().Content;return files.Count==56&&files.ContainsKey("Lab8.md")?0:1;')
+    edit("Update/Window.cs", '1.4.2"', '1.4.2 Lab8"', 2)
+    edit("Update/Storage.cs", "SC142-", "SC142Lab8-", 2)
+    # Seed with the original 1.4.2, Lab4 through Lab7 binaries as opaque inputs.
     fixtures = "Tests/Updater/UpgradeFixtures.cs"
     read = 'File.ReadAllBytes(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"{}"))'
     edit(fixtures, "atv?pkg.Content[Package.Bin+Package.Dll].Data:Legacy",
          'atv?(previous!=null&&Check.Bytes(previous)=="'+lab4_launcher+'"?'+read.format("Lab4DLL.bin")
-         +':previous!=null&&(Check.Bytes(previous)=="'+lab5_launcher+'"||Check.Bytes(previous)=="'+lab6_launcher+'")?'+read.format("Lab5DLL.bin")
+         +':previous!=null&&(Check.Bytes(previous)=="'+lab5_launcher+'"||Check.Bytes(previous)=="'+lab6_launcher+'"||Check.Bytes(previous)=="'+lab7_launcher+'")?'+read.format("Lab5DLL.bin")
          +':'+read.format("OriginalDLL.bin")+'):Legacy')
-    edit(fixtures, 'new[]{"140","141"}', 'new[]{"140","141","142","142lab4","142lab5","142lab6"}')
-    edit(fixtures, '?"1.4.0":"1.4.1";', '?"1.4.0":version=="141"?"1.4.1":version=="142lab6"?"1.4.2 Lab6":version=="142lab5"?"1.4.2 Lab5":version=="142lab4"?"1.4.2 Lab4":"1.4.2";')
-    edit(fixtures, 'var before=version=="140"?App:', 'var before=version=="142lab6"?'+read.format("Lab6Launcher.bin")+':version=="142lab5"?'+read.format("Lab5Launcher.bin")+':version=="142lab4"?'+read.format("Lab4Launcher.bin")+':version=="142"?'+read.format("OriginalLauncher.bin")+':version=="140"?App:')
+    edit(fixtures, 'new[]{"140","141"}', 'new[]{"140","141","142","142lab4","142lab5","142lab6","142lab7"}')
+    edit(fixtures, '?"1.4.0":"1.4.1";', '?"1.4.0":version=="141"?"1.4.1":version=="142lab7"?"1.4.2 Lab7":version=="142lab6"?"1.4.2 Lab6":version=="142lab5"?"1.4.2 Lab5":version=="142lab4"?"1.4.2 Lab4":"1.4.2";')
+    edit(fixtures, 'var before=version=="140"?App:', 'var before=version=="142lab7"?'+read.format("Lab7Launcher.bin")+':version=="142lab6"?'+read.format("Lab6Launcher.bin")+':version=="142lab5"?'+read.format("Lab5Launcher.bin")+':version=="142lab4"?'+read.format("Lab4Launcher.bin")+':version=="142"?'+read.format("OriginalLauncher.bin")+':version=="140"?App:')
     edit(fixtures, 'Assert(old.Hash(Package.Main)==Check.Bytes(before),',
-         'string prior=(version=="142lab6"||version=="142lab5")?"'+LAB5_DLL+'":version=="142lab4"?"'+LAB4_DLL+'":"'+ORIGINAL+'";\n'
+         'string prior=(version=="142lab7"||version=="142lab6"||version=="142lab5")?"'+LAB5_DLL+'":version=="142lab4"?"'+LAB4_DLL+'":"'+ORIGINAL+'";\n'
          '            Assert(old.Hash(Package.Bin+Package.Dll)==prior&&old.Hash(@"Payload\\"+Package.Dll)==prior,"restored original DLLs");\n'
          '            Assert(old.Hash(Package.Main)==Check.Bytes(before),')
     marker = '            var patch=Get(old);'
     edit(fixtures, marker,
-         '            if(version=="142lab4"||version=="142lab5"||version=="142lab6"){\n'
+         '            if(version=="142lab4"||version=="142lab5"||version=="142lab6"||version=="142lab7"){\n'
          '                File.AppendAllText(old.At(Package.Main),"modified");\n'
          '                Expect(()=>Get(old),"modified playtest launcher");\n'
          '                File.WriteAllBytes(old.At(Package.Main),before);\n'
@@ -172,10 +183,10 @@ def prepare(archive, stable):
          '                Expect(()=>Get(old),"mixed playtest DLLs");\n'
          '                File.WriteAllBytes(old.At(Package.Bin+Package.Dll),version=="142lab4"?'+read.format("Lab4DLL.bin")+':'+read.format("Lab5DLL.bin")+');\n'
          '            }\n'+marker)
-    edit(fixtures, "SC142-", "SC142Lab7-")
+    edit(fixtures, "SC142-", "SC142Lab8-")
     for name in (fixtures, "Update/Upgrade.cs"):
-        edit(name, "StoryCoop/1.4.2/1", "StoryCoop/1.4.2-Lab7/1", 0)
-    print("Playtest / input DLL SHA-256", digest, "/ Lab7")
+        edit(name, "StoryCoop/1.4.2/1", "StoryCoop/1.4.2-Lab8/1", 0)
+    print("Playtest / input DLL SHA-256", digest, "/ Lab8")
 
 
 if __name__ == "__main__":

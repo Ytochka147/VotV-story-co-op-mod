@@ -1,7 +1,7 @@
-name: Lab7 Windows package
+name: Lab8 Windows package
 on:
   push:
-    branches: [fix/storycoop-combined-assets]
+    branches: [fix/storycoop-porthole-assets]
     paths: ['Build/playtest.py', 'Build/Playtest.md', 'Tests/Seats.py', 'Tests/LocalTrials.cs', '.github/workflows/playtest.yml']
 permissions:
   contents: read
@@ -41,6 +41,7 @@ jobs:
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab4/StoryCoop-1.4.2-Lab4-Win64.zip -OutFile lab4.zip -MaximumRetryCount 2
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab5/StoryCoop-1.4.2-Lab5-Win64.zip -OutFile lab5.zip -MaximumRetryCount 2
           Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab6/StoryCoop-1.4.2-Lab6-Win64.zip -OutFile lab6.zip -MaximumRetryCount 2
+          Invoke-WebRequest -Uri https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab7/StoryCoop-1.4.2-Lab7-Win64.zip -OutFile lab7.zip -MaximumRetryCount 2
           python Build/playtest.py lab5.zip old.zip
       - name: Compile the offline package and verify all embedded files
         working-directory: playtest
@@ -49,28 +50,28 @@ jobs:
           ./Build.cmd
           if ($LASTEXITCODE) { throw 'Pack failed' }
           $expected = (Get-FileHash ../preview-module.dll).Hash
-          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab7-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
+          $actual = (Get-FileHash Dist/StoryCoop-1.4.2-Lab8-Win64/Payload/Mods/Multivoid/dlls/main.dll).Hash
           if ($actual -ne '622540E9AFE7AEE4CE97386875BFF6142FB6E7CFAA272277B773DEE386A865C8') { throw 'Unexpected Lab5 base DLL' }
           if ($expected -ne $actual) { throw 'Wrong module' }
-          Write-Host "Lab7 native DLL SHA-256 $actual"
+          Write-Host "Lab8 native DLL SHA-256 $actual"
       - name: Check upgrades, rollback and protection of worlds and identity
         working-directory: playtest
         run: ./Build/Make-Update.ps1
       - name: Decode transferred video and audio from the assembled ZIP
         working-directory: playtest
-        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab7-Win64.zip'
+        run: ./Tests/MediaTools.ps1 -Candidate 'Dist/StoryCoop-1.4.2-Lab8-Win64.zip'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StoryCoop-Lab7
+          name: StoryCoop-Lab8
           path: |
-            playtest/Dist/StoryCoop-1.4.2-Lab7-Win64.zip*
-            playtest/Dist/StoryCoop-Update-1.4.2-Lab7.exe*
+            playtest/Dist/StoryCoop-1.4.2-Lab8-Win64.zip*
+            playtest/Dist/StoryCoop-Update-1.4.2-Lab8.exe*
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
   publish:
     needs: [package, seats]
-    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/fix/storycoop-combined-assets' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab7 playtest'
+    if: github.event_name == 'push' && github.repository == 'Ytochka147/VotV-story-co-op-mod' && github.ref == 'refs/heads/fix/storycoop-porthole-assets' && github.event.head_commit.message == 'Publish StoryCoop 1.4.2 Lab8 playtest'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -78,29 +79,29 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: StoryCoop-Lab7
+          name: StoryCoop-Lab8
       - name: Check both downloads and publish an opt-in prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum --check StoryCoop-1.4.2-Lab7-Win64.zip.sha256
-          sha256sum --check StoryCoop-Update-1.4.2-Lab7.exe.sha256
-          unzip -tq StoryCoop-1.4.2-Lab7-Win64.zip
+          sha256sum --check StoryCoop-1.4.2-Lab8-Win64.zip.sha256
+          sha256sum --check StoryCoop-Update-1.4.2-Lab8.exe.sha256
+          unzip -tq StoryCoop-1.4.2-Lab8-Win64.zip
           cat > notes.md <<'END'
-          **[StoryCoop-1.4.2-Lab7-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab7/StoryCoop-1.4.2-Lab7-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · [RU / EN / UK](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2-Lab7/Build/Playtest.md)
+          **[StoryCoop-1.4.2-Lab8-Win64.zip](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab8/StoryCoop-1.4.2-Lab8-Win64.zip)** · VotV 0.9.0n · Windows x64 · .NET Framework 4.8 · [RU / EN / UK](https://github.com/Ytochka147/VotV-story-co-op-mod/blob/v1.4.2-Lab8/Build/Playtest.md)
 
-          **Русский** · Все игроки устанавливают Lab7. Хост и гость выбирают «Объединить Assets» при запуске. Перед подтверждением проверьте выбранные папки. Программа сверяет содержимое, переносит недостающие файлы и сохраняет разные версии при совпадении имён. Хост сохраняет принятые материалы, они доступны другим участникам. При желании гость может выбрать «Только получить». Для проверки в игре нажмите Ctrl+F9 на обоих ПК и сравните номер после #. Включите Custom Content в правилах мира.
+          **Русский** · Обновите все ПК. У игры и Assets отдельные соединения. Если вы уже входите в мир через виртуальную LAN, оставьте игровой адрес хоста. Проверьте доступ для StoryCoop.exe по TCP 47622. Для отдельного порта активируйте Porthole в окне Assets хоста, предложите гостю TCP 47622 и примите его у гостя. В окне Assets гостя включите Porthole и укажите локальный TCP-порт из Porthole. Если игра также идёт через обмен портами, выберите на хосте 127.0.0.1 до запуска и предложите ещё UDP 47621. При сбое нажмите «Повторить». Включите Custom Content, проверьте папки перед объединением и сравните код после # в Ctrl+F9. Хост сохраняет принятые материалы для других гостей.
 
-          **English** · Install Lab7 on every PC. Choose Merge Assets on both sides after reviewing the selected folders. Only missing content is transferred. Files with conflicting names are kept separately. The host can share contributions with current and future guests. Receive only is available. Enable Custom Content and compare the short hash after # in Ctrl+F9 on all PCs.
+          **English** · Update every PC. Gameplay and Assets use separate connections. Keep a working Virtual LAN host address and check TCP 47622 for StoryCoop.exe. To share a separate port, enable Porthole in the host Assets window, offer TCP 47622 and accept it on the guest. Enable Porthole on the guest and enter the local TCP port shown there. If also forwarding gameplay, choose 127.0.0.1 on the host before launch and offer UDP 47621 too. Retry directly on failure. Enable Custom Content, review folders before merging and compare the code after # in Ctrl+F9. Guest contributions stay available to other players.
 
-          **Українська** · Установіть Lab7 на кожному ПК. Перевірте вибрані теки та виберіть «Об’єднати Assets» на обох ПК. Передаються тільки відсутні дані. Однойменні файли з різним вмістом зберігаються окремо. Хост може передавати отримані файли іншим учасникам. Гість може вибрати «Лише отримати». Увімкніть Custom Content і порівняйте код після # у Ctrl+F9 на всіх ПК.
+          **Українська** · Оновіть усі ПК. Гра й Assets використовують окремі з’єднання. Збережіть робочу адресу хоста у віртуальній LAN і перевірте TCP 47622 для StoryCoop.exe. Для окремого порту ввімкніть Porthole у вікні Assets хоста, запропонуйте гостю TCP 47622 і прийміть його на ПК гостя. У вікні Assets гостя увімкніть Porthole і вкажіть локальний порт TCP. Якщо гра теж використовує обмін портами, перед запуском виберіть 127.0.0.1 на хості й додайте UDP 47621. У разі помилки натисніть «Повторити». Увімкніть Custom Content, перевірте теки й порівняйте код після # у Ctrl+F9. Хост зберігає отримані файли для інших гостей.
 
-          2–4 players · UDP 47621 for gameplay · TCP 47622 for sharing · same LAN or VPN. Experimental build. Transfer tests and simulated imports do not confirm in-game playback on a particular PC.
+          2–4 players · Experimental build. Tests use a local TCP forwarder. A live Porthole lobby and playback on your two PCs remain unverified. StoryCoop does not change firewall or Porthole settings.
 
-          **[StoryCoop-Update-1.4.2-Lab7.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab7/StoryCoop-Update-1.4.2-Lab7.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447) and unmodified Lab4, Lab5 or Lab6. Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
+          **[StoryCoop-Update-1.4.2-Lab8.exe](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/download/v1.4.2-Lab8/StoryCoop-Update-1.4.2-Lab8.exe)** · optional offline upgrade from original StoryCoop 1.1–1.4.2 (b359 / bg447) and unmodified Lab4, Lab5, Lab6 or Lab7. Обновляйте копию и сохраните мир отдельно. Test on a copy and keep a separate world backup. Оновлюйте копію та збережіть світ окремо.
 
           Both packages are unsigned. The ZIP includes UE4SS and a modified Multivoid module. No game files or player saves are included. The previous stable release remains available [here](https://github.com/Ytochka147/VotV-story-co-op-mod/releases/tag/v1.4.2).
           END
-          gh release create v1.4.2-Lab7 StoryCoop-1.4.2-Lab7-Win64.zip StoryCoop-1.4.2-Lab7-Win64.zip.sha256 StoryCoop-Update-1.4.2-Lab7.exe StoryCoop-Update-1.4.2-Lab7.exe.sha256 \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StoryCoop 1.4.2 Lab7 · Merged Assets and incremental sync" --notes-file notes.md
+          gh release create v1.4.2-Lab8 StoryCoop-1.4.2-Lab8-Win64.zip StoryCoop-1.4.2-Lab8-Win64.zip.sha256 StoryCoop-Update-1.4.2-Lab8.exe StoryCoop-Update-1.4.2-Lab8.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "StoryCoop 1.4.2 Lab8 · Porthole and Assets connection retry" --notes-file notes.md
