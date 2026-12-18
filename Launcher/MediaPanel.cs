@@ -108,7 +108,7 @@ namespace StoryCoop {
                 start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
                 start.EnvironmentVariables.Remove("VOTVCOOP_RIG_ASSET_FOLDER");
                 start.EnvironmentVariables.Remove("STORYCOOP_ART_V1");
-            start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
+                start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
                 string title=MediaText("Обмен недоступен. Продолжить без него?","Sharing unavailable. Continue without it?","Обмін недоступний. Продовжити без нього?");
                 if(MessageBox.Show(this,e.Message+"\n\nTCP "+(share.Route==null?"47622":share.Route.Display)+"  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)throw;

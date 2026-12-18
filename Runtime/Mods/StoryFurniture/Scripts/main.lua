@@ -328,6 +328,7 @@ local function aim(p)
         if ok and tag then emit("Poster","aim "..tag);return end
     end
 end
+local picture
 local function paintPoster(folder,role,tag,leaf)
     local host=normalFolder(folder):match("/sharedassets/assets$")
     if (role=="G")==(host~=nil) then return "denied" end
@@ -366,10 +367,8 @@ local function paintPoster(folder,role,tag,leaf)
     end
     local old=actor.filename:ToString()
     local want=leaf:lower()
-    if fingerprint(old:lower())~=tag:sub(18) then
-        if role=="G" and old:lower()==want then return "ok" end
-        return "stale"
-    end
+    local same=old:lower()==want
+    if fingerprint(old:lower())~=tag:sub(18) and not (role=="G" and same) then return "stale" end
     local idx,value,texture
     gm.filenames_posters:ForEach(function(i,p)
         local n=p:get():ToString()
@@ -385,14 +384,25 @@ local function paintPoster(folder,role,tag,leaf)
         if wall then actor:setPoster() else actor:setTex() end
         return actor.filename:ToString():lower()==n:lower()
     end
-    local ok,done=pcall(function()
-        if not apply(value) then return false end
-        if not host then return true end
-        if not live(actor.dynmat) then return false end
+    local function material()
+        if not live(actor.dynmat) then return end
         local actual=actor.dynmat:K2_GetTextureParameterValue(FName("tex"))
-        return live(actual) and actual:GetAddress()==texture
+        if live(actual) then return actual:GetAddress() end
+    end
+    local ok,done=pcall(function()
+        local before=material()
+        if same and before==texture then return "ok" end
+        if not apply(value) then return end
+        local after=material()
+        if after==texture then return "ok" end
+        if not host then
+            -- The client may display Multivoid's own approved alias. While
+            -- waiting for it, keep the requested name for the native retry.
+            if after and (same or after~=before) and picture(actor,"poster",{})==4 then return "ok" end
+            return "pending"
+        end
     end)
-    if ok and done then return "ok" end
+    if ok and done then return done end
     pcall(apply,old)
     return "failed"
 end
@@ -466,7 +476,7 @@ local fields={
     prop_picture_h_c={"pics_H","filenames_picsH"},prop_picture_v_c={"pics_v","filenames_picsV"},
     prop_picture_s_c={"pics_S","filenames_picsS"},prop_picture_t_c={"pics_t","filenames_picsT"}
 }
-local function picture(a,kind,cache)
+picture=function(a,kind,cache)
     local pair=fields[kind=="frame" and class(a) or kind]
     if not pair then return 0 end
     if kind=="poster" and a.Custom==false or kind=="rug" and a.custom==false then return 0 end

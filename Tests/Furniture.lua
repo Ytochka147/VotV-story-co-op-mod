@@ -288,6 +288,10 @@ do
     me.grabbing_actor=nil;me.lookAtActor=right
     tag=aim();send(tag,"red.png","denied");send(tag,"red.png","ok","G")
     assert(right.dynmat.texture==red and left.dynmat.texture==green)
+    -- A client paint waiting on the native content gate is not a visible success.
+    me.lookAtActor=denied
+    send(aim(),"red.png","pending","G")
+    assert(denied.filename.name=="red.png" and denied.dynmat.texture==nil)
     me.lookAtActor=nil;FName=previous;os.getenv=oldEnv
     echo("OK / poster Ctrl+Y wall, held, distinct targets, stale, distance, busy, stock, rollback and replica")
 end

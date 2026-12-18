@@ -370,14 +370,18 @@ namespace StoryCoop {
             var wire=new MediaWire(c.GetStream(),secret,true);
             SetTimeout(c,TransferTimeout);
             bool joining=true;
+            string cursor=null;
             if(wire.CanFollow){
                 string action=wire.Text();joining=action=="sync";
                 if(wire.CanPaint&&action.StartsWith("art/",StringComparison.Ordinal)){
                     wire.Say(Art.Deliver(action.Substring(4),'R'));return;
                 }
+                if(wire.CanPaint&&Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}/[0-9a-f]{32}\z")){
+                    cursor=action.Substring(38);action=action.Substring(0,37);
+                }
                 bool same;
                 lock(Gate)same=action=="poll/"+Revision;
-                if(same){wire.Say("same");if(wire.CanPaint)Art.ServeHistory(wire);return;}
+                if(same){wire.Say("same");if(wire.CanPaint)Art.ServeHistory(wire,cursor);return;}
                 MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
             }
             if(joining&&Personal!=null)lock(Gate){
@@ -410,7 +414,7 @@ namespace StoryCoop {
             // Send the matching revision, so the first guest polls for that addition.
             wire.Push(Active,snapshot,null);
             if(wire.CanFollow)wire.Say(version);
-            if(wire.CanPaint)Art.ServeHistory(wire);
+            if(wire.CanPaint)Art.ServeHistory(wire,cursor);
             Status=Summary+"   ↑ "+wire.SentFiles+"   ↓ "+wire.DownloadedFiles;
         }
         internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
@@ -435,7 +439,7 @@ namespace StoryCoop {
             using(c){
                 try{
                     if(note!=null)note(MediaFiles.T("Хост сверяет Assets…","Host is comparing Assets…","Хост звіряє Assets…"));
-                    if(wire.CanFollow)wire.Say(poll?"poll/"+Revision:"sync");
+                    if(wire.CanFollow)wire.Say(poll?"poll/"+Revision+(wire.CanPaint?Art.Since:""):"sync");
                     var mode=wire.Text();
                     if(poll&&mode=="same"){if(wire.CanPaint)Art.ReceiveHistory(wire);return;}
                     MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";

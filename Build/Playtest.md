@@ -1,10 +1,20 @@
-# StoryCoop 1.4.2 Lab8 · VotV 0.9.0n
+# StoryCoop 1.4.2 Lab9 · VotV 0.9.0n
 
 ## Русский
 
+**Смена плаката хостом или гостем**
+
+1. Обновите все ПК до Lab9. Сохраните рабочие настройки Porthole. Включите Custom Content и обмен Assets. Хост оставляет включённым «Разрешить гостям менять изображения на плакатах рядом». Этот флажок относится к выбору по Ctrl+Y. Для добавления новых файлов хост отдельно разрешает приём файлов гостей.
+2. Гость разрешает изображения в Multivoid. Только в доверенной группе можно выбрать «Доверять всему контенту Multivoid до выхода, включая плакаты» при подключении. Это разрешение распространяется на весь контент Multivoid в сеансе.
+3. Положите свой PNG в общие плакаты через **Ctrl+F9 → Плакаты → Выбрать файл**. Если файл уже есть в общем каталоге, пропустите этот шаг.
+4. Закройте игровые меню, подойдите к пользовательскому плакату на стене и наведите на него прицел. Можно взять пользовательский плакат в руки. Нажмите **Ctrl+Y**, выберите PNG по предпросмотру и нажмите **Применить для всех**. Останьтесь рядом до подтверждения. Для открытого ТВ или радио Ctrl+Y по-прежнему открывает окно медиа.
+5. Сравните плакат на двух экранах. Попросите хоста выбрать другой PNG на том же плакате. Остальным гостям может понадобиться несколько секунд. Если картинка устарела, повторно наведите прицел. Для недостающего PNG используйте **Ctrl+F9 → Сверить**.
+
+Работает с пользовательскими плакатами, у которых есть общий игровой ключ. Стандартные плакаты исключены. Выбор гостя требует, чтобы на стороне хоста рядом с плакатом был гость (до 3,5 м). При игре втроём или вчетвером общий код приглашения не определяет конкретного персонажа. Играйте с теми, кому доверяете. Команда и подтверждения проверены с имитацией игровых объектов. Вид плаката на двух реальных ПК требует проверки.
+
 **Мир загружается, а Assets выдают ошибку TCP**
 
-Игра использует UDP 47621, а обмен файлами выполняет StoryCoop.exe по TCP 47622. Если в мир уже можно войти, сохраните рабочую настройку UDP. Установите Lab8 на обоих ПК. Хост выбирает адрес до входа в мир. После запуска адрес зафиксирован. Передайте новый код только своим игрокам.
+Игра использует UDP 47621, а обмен файлами выполняет StoryCoop.exe по TCP 47622. Если в мир уже можно войти, сохраните рабочую настройку UDP. Установите Lab9 на обоих ПК. Хост выбирает адрес до входа в мир. После запуска адрес зафиксирован. Передайте новый код только своим игрокам.
 
 - **Виртуальная LAN.** Хост выбирает в лаунчере свой IPv4 из лобби Porthole. Оба игрока подключаются к виртуальной LAN. Для прямого обмена не включайте галочку Porthole в окне Assets. Если хост ограничил входящие порты, проверьте разрешение на TCP 47622 для StoryCoop.exe в доверенной сети. Разрешение только для игрового процесса не распространяется на лаунчер.
 - **Отдельный TCP-порт при рабочей игре.** Хост оставляет игровой адрес и в окне объединения отмечает Porthole. После запуска мира добавляет локальный TCP 47622 для StoryCoop.exe в Porthole и предлагает каждому гостю. Гость принимает порт, ставит галочку Porthole в окне Assets и указывает локальный TCP-порт со своего экрана. Если Porthole показывает `127.0.0.1:51022`, введите `51022`. Изменится только адрес для файлов.
@@ -16,7 +26,7 @@
 
 **Одна папка Assets для всей группы**
 
-1. Установите Lab8 на все ПК. У хоста включите **Custom Content** в правилах мира. Хост и гость проверяют выбранные папки и нажимают **Объединить Assets**. Хост оставляет включённым приём файлов гостей. Отправьте гостям свежий код с буквой C. Для обмена между ПК нужен TCP 47622.
+1. Установите Lab9 на все ПК. У хоста включите **Custom Content** в правилах мира. Хост и гость проверяют выбранные папки и нажимают **Объединить Assets**. Хост оставляет включённым приём файлов гостей. Отправьте гостям свежий код с буквой C. Для обмена между ПК нужен TCP 47622.
 2. Лаунчер ищет `Profile/Assets` и `%LOCALAPPDATA%/VotV/Assets`. Если в игре задан другой путь, укажите папку кнопкой **…**. Проверьте вложенные папки перед подтверждением. Участники с кодом получают мультимедиа и модели из выбранных папок. Хост сохраняет принятые материалы для других гостей и будущих партий. **Только получить** оставляет личные файлы гостя у него.
 3. Хост объединяет файлы в `SharedAssets/Assets`, включая прежнюю общую коллекцию. У гостя отдельная папка `Assets` в `GuestCache` для этого хоста. При входе и по **Ctrl+F9 → Сверить** сравниваются имена и SHA-256. При первом входе после обновления гость также проверяет старый кэш Lab6 этого хоста. По сети передаются только недостающие данные. Если содержимое изменилось, сохраняются обе версии. Удаление файла из личной папки не удаляет общую копию.
 4. После входа откройте **Ctrl+F9** на обоих ПК. Сравните короткий код после **#** и числа TV, радио и плакатов. Стрелки вверх и вниз показывают количество отправленных и полученных файлов. Если присоединился ещё один гость, дождитесь фоновой сверки. Одинаковый код подтверждает совпадение файлов. Загрузка списков самой игрой проверяется отдельно.
@@ -26,7 +36,7 @@
 
 **Как играть втроём или вчетвером**
 
-1. Установите Lab8 отдельно на каждом ПК. Сохраните свой профиль. Не отправляйте друзьям уже использованную папку с ключом игрока. Подключитесь к одной LAN или VPN.
+1. Установите Lab9 отдельно на каждом ПК. Сохраните свой профиль. Не отправляйте друзьям уже использованную папку с ключом игрока. Подключитесь к одной LAN или VPN.
 2. Хост открывает **StoryCoop.exe → Создать или продолжить → Мест с хостом → 4 игрока**. Это хост и до трёх гостей. Втроём оставьте четвёртое место свободным. Для закрытой пары выберите **2 игрока**.
 3. Выберите адрес сети и сюжетный мир. При первом запуске создайте мир в VotV, сохраните его и вернитесь к кнопке **Продолжить сюжет**. Дождитесь готовности хоста, нажмите **Скопировать код** и отправьте один и тот же код всем гостям лично.
 4. Каждый гость выбирает **Войти по коду → Подключиться**. Проверьте счётчик игроков у хоста. При переподключении используйте тот же профиль. Для игры нужен UDP 47621, для общего каталога также TCP 47622.
@@ -50,13 +60,23 @@
 
 Чтобы сменить модель, гость открывает **F1 → Внешний вид → Облики**. Для начала подойдёт встроенный `kerfur_omega`. **Ctrl+F9** открывает общий каталог, **Ctrl+Y** в меню ТВ или радио открывает импорт. Сначала проверьте локальный MP4. Для ссылок нужны дополнительные инструменты. В TestCoop доступны 31 проверка в новом мире и ещё 31 на копиях сохранения.
 
-Дополнительный StoryCoop-Update-1.4.2-Lab8.exe подходит для установок 1.1–1.4.2 с исходным b359 или bg447, а также для оригинальных Lab4, Lab5, Lab6 и Lab7. Закройте игру. Сначала проверьте обновление на копии. Новая резервная копия появляется в Backups. Для отката запустите тот же файл ещё раз. Не удаляйте SC-Updates и не совмещайте откаты разных версий. Сохраните отдельную копию мира до игры в экспериментальной версии.
+Дополнительный StoryCoop-Update-1.4.2-Lab9.exe подходит для установок 1.1–1.4.2 с исходным b359 или bg447, а также для оригинальных Lab4, Lab5, Lab6, Lab7 и Lab8. Закройте игру. Сначала проверьте обновление на копии. Новая резервная копия появляется в Backups. Для отката запустите тот же файл ещё раз. Не удаляйте SC-Updates и не совмещайте откаты разных версий. Сохраните отдельную копию мира до игры в экспериментальной версии.
 
 ## English
 
+**Changing a poster as host or guest**
+
+1. Install Lab9 on every PC and keep working Porthole settings. Enable Custom Content and Assets sharing. The host checks “Allow guests to change images on nearby posters” for Ctrl+Y. Guest file contributions require separate permission.
+2. Guests allow pictures in Multivoid. In a trusted group you can choose “Trust all Multivoid content until exit, including posters” when joining. This grants permission for all Multivoid content for the session.
+3. To contribute a PNG, use **Ctrl+F9 → Posters → Choose file**. Skip this step if the PNG is already shared.
+4. Close in-game menus. Stand near a custom wall poster and aim at it, or hold a portable custom poster. Press **Ctrl+Y**, select a PNG in the preview and click **Apply for everyone**. Stay close until confirmation. Ctrl+Y still opens the media panel inside the TV and radio menus.
+5. Compare both screens and ask the host to change the same poster back. Other guests may need several seconds. Aim again after a stale selection, or use **Ctrl+F9 → Sync** if a PNG is missing.
+
+This works on custom posters with a shared game key. Stock posters are excluded. For a remote choice the host checks for a guest within 3.5 m. In a group of three or four, the shared invitation cannot identify the specific pawn. Use with trusted friends. Tests simulate game objects and replies. Display on two physical PCs remains unverified.
+
 **When the world loads but Assets time out**
 
-Gameplay uses UDP 47621. StoryCoop.exe transfers files over TCP 47622. Preserve working gameplay settings. Install Lab8 on each PC. The host chooses the interface before launching the world. The address stays fixed while running. Give the new code only to trusted players.
+Gameplay uses UDP 47621. StoryCoop.exe transfers files over TCP 47622. Preserve working gameplay settings. Install Lab9 on each PC. The host chooses the interface before launching the world. The address stays fixed while running. Give the new code only to trusted players.
 
 - **Virtual LAN.** Join the same Porthole Virtual LAN. Choose the host’s virtual IPv4 address in the launcher. Leave the Assets Porthole box unchecked for direct connections. If using inbound restrictions, check that StoryCoop.exe can accept TCP 47622 on this trusted network. A program rule for the game alone does not include the launcher.
 - **Separate TCP port alongside working gameplay.** Keep the game address. The host checks Porthole in the Assets dialog. After the world starts, offer the StoryCoop.exe TCP 47622 port to each guest. Each guest accepts it, checks Porthole in Assets and enters the local TCP port shown by Porthole. For `127.0.0.1:51022`, enter `51022`. This setting only affects files.
@@ -68,7 +88,7 @@ Temporary failures get a second attempt. Click **Retry** after correcting a mapp
 
 **One shared Assets library**
 
-1. Install Lab8 everywhere. Enable **Custom Content** in the host's world. Review the folders on each PC and choose **Merge Assets**. The host allows guest contributions and sends a fresh code with C. Sharing uses TCP 47622.
+1. Install Lab9 everywhere. Enable **Custom Content** in the host's world. Review the folders on each PC and choose **Merge Assets**. The host allows guest contributions and sends a fresh code with C. Sharing uses TCP 47622.
 2. The launcher checks `Profile/Assets` and `%LOCALAPPDATA%/VotV/Assets`. Select a custom source using **…** if necessary. Check subfolders before confirming. Code holders receive the selected media and models. Contributions stay with the host for current and future guests. Choose **Receive only** to keep personal files private.
 3. The host merges the old library and new media in `SharedAssets/Assets`. Each guest has a separate `Assets` directory under the host's `GuestCache` entry. Joining and **Ctrl+F9 → Sync** compare paths and SHA-256 digests. The first join also checks this host’s Lab6 cache. Only missing file data crosses the network. Different versions coexist. Removing a local file keeps the shared copy.
 4. Press **Ctrl+F9** on each PC. Compare the short digest after **#**, TV, radio and poster counts. The arrows show the number of files uploaded and downloaded. Allow a background poll after another guest arrives. The digest verifies file parity. Game list import is a separate check.
@@ -78,7 +98,7 @@ The library accepts validated images, audio, video and OBJ/MTL/PNG printer model
 
 **Playing with three or four people**
 
-1. Install Lab8 separately on each PC. Keep your own profile. Never send anyone a used installation containing a player key. Join the same LAN or VPN.
+1. Install Lab9 separately on each PC. Keep your own profile. Never send anyone a used installation containing a player key. Join the same LAN or VPN.
 2. The host opens **StoryCoop.exe → Create or continue → Seats incl. host → 4 players**. This includes the host and up to three guests. Use the same setting for three people. Choose **2 players** for a duo.
 3. Select your LAN or VPN address and story world. For a new game create and save the world in VotV first, then continue it from the launcher. Once the host is ready, copy the same invitation code to all guests privately.
 4. Each guest selects **Join by code → Connect**. Check the host's player counter. Reconnect with the same profile. Allow UDP 47621 for gameplay and TCP 47622 for the optional shared library.
@@ -102,13 +122,23 @@ Check both Assets folders on join. Untick any unwanted source. Choosing a custom
 
 On the guest PC open **F1 → Appearance → Skins** and try the built-in `kerfur_omega`. **Ctrl+F9** opens the shared library. Press **Ctrl+Y** in the TV or radio menu to import media. Try a local MP4 first. Links need additional tools. TestCoop offers 31 fresh-world trials and 31 on copies of a saved world.
 
-The optional StoryCoop-Update-1.4.2-Lab8.exe supports 1.1–1.4.2 installations using original b359 or bg447, plus the original Lab4, Lab5, Lab6 and Lab7 builds. Close the game and test the update on a copy first. Find the new backup under Backups. Run the same updater again for rollback. Keep SC-Updates and undo only one version at a time. Keep a separate world copy before playing with an experimental build.
+The optional StoryCoop-Update-1.4.2-Lab9.exe supports 1.1–1.4.2 installations using original b359 or bg447, plus the original Lab4, Lab5, Lab6, Lab7 and Lab8 builds. Close the game and test the update on a copy first. Find the new backup under Backups. Run the same updater again for rollback. Keep SC-Updates and undo only one version at a time. Keep a separate world copy before playing with an experimental build.
 
 ## Українська
 
+**Як змінити плакат хосту або гостю**
+
+1. Оновіть усі ПК до Lab9. Збережіть робочі налаштування Porthole. Увімкніть Custom Content і обмін Assets. Хост залишає позначку «Дозволити гостям змінювати зображення на плакатах поруч» для Ctrl+Y. Для нових файлів від гостей потрібен окремий дозвіл.
+2. Гість дозволяє зображення в Multivoid. У перевіреній групі під час приєднання можна вибрати «Довіряти всьому вмісту Multivoid до виходу, зокрема плакатам». Дозвіл поширюється на весь вміст Multivoid протягом сеансу.
+3. Додайте PNG через **Ctrl+F9 → Плакати → Вибрати файл**. Якщо зображення вже у спільній теці, пропустіть цей крок.
+4. Закрийте ігрові меню, підійдіть до власного плаката на стіні й наведіть на нього приціл. Також можна взяти переносний плакат у руки. Натисніть **Ctrl+Y**, виберіть PNG у вікні попереднього перегляду та натисніть **Застосувати для всіх**. Залишайтеся поруч до підтвердження. У меню ТВ або радіо Ctrl+Y відкриває вікно медіа.
+5. Порівняйте обидва екрани. Нехай хост змінить те саме зображення. Іншим гостям може знадобитися кілька секунд. Якщо плакат змінився, наведіть приціл знову. Якщо PNG відсутній, натисніть **Ctrl+F9 → Звірити**.
+
+Потрібен користувацький плакат зі спільним ключем у грі. Стандартні плакати пропускаються. Хост перевіряє, чи є гість поруч із плакатом у межах 3,5 м. У групі з трьох або чотирьох гравців спільний код запрошення не визначає конкретного персонажа. Грайте з тими, кому довіряєте. Перевірено на імітованих ігрових об’єктах. Відображення на двох реальних ПК ще потребує перевірки.
+
 **Світ завантажується, але Assets повідомляють про помилку TCP**
 
-Гра використовує UDP 47621, а StoryCoop.exe передає файли через TCP 47622. Збережіть робочі налаштування гри. Установіть Lab8 на всі ПК. Хост обирає адресу перед запуском світу. Вона не змінюється до виходу з гри. Надішліть новий код лише своїм гравцям.
+Гра використовує UDP 47621, а StoryCoop.exe передає файли через TCP 47622. Збережіть робочі налаштування гри. Установіть Lab9 на всі ПК. Хост обирає адресу перед запуском світу. Вона не змінюється до виходу з гри. Надішліть новий код лише своїм гравцям.
 
 - **Віртуальна LAN.** Приєднайтеся до однієї віртуальної LAN у Porthole. Виберіть у лаунчері віртуальну адресу IPv4 хоста. Для прямого обміну залиште Porthole у вікні Assets вимкненим. Якщо є обмеження вхідних з’єднань, перевірте доступ для StoryCoop.exe через TCP 47622 у довіреній мережі. Правило лише для гри не охоплює лаунчер.
 - **Окремий порт TCP при робочій грі.** Збережіть ігрову адресу хоста. У вікні Assets хост вмикає Porthole. Після запуску світу пропонує кожному гостю TCP 47622 для StoryCoop.exe. Гість приймає порт, у вікні Assets вмикає Porthole й указує локальний порт TCP зі свого екрана. Для `127.0.0.1:51022` уведіть `51022`. Це впливає лише на файли.
@@ -120,7 +150,7 @@ The optional StoryCoop-Update-1.4.2-Lab8.exe supports 1.1–1.4.2 installations 
 
 **Спільна тека Assets для всієї групи**
 
-1. Установіть Lab8 на кожному ПК. Хост вмикає **Custom Content** у правилах світу й дозволяє приймати файли гостей. Усі перевіряють вибрані теки та натискають **Об’єднати Assets**. Хост надсилає новий код із літерою C. Для обміну потрібен TCP 47622.
+1. Установіть Lab9 на кожному ПК. Хост вмикає **Custom Content** у правилах світу й дозволяє приймати файли гостей. Усі перевіряють вибрані теки та натискають **Об’єднати Assets**. Хост надсилає новий код із літерою C. Для обміну потрібен TCP 47622.
 2. Лаунчер перевіряє `Profile/Assets` і `%LOCALAPPDATA%/VotV/Assets`. Інший шлях можна вибрати кнопкою **…**. Перевірте підтеки перед підтвердженням. Учасники з кодом отримають вибрані медіа й моделі. Хост зберігає отримані файли для інших гостей і майбутніх ігор. **Лише отримати** залишає особисті файли гостя приватними.
 3. Хост об’єднує старі та нові файли у `SharedAssets/Assets`. У гостя є окрема тека `Assets` у `GuestCache` для цього хоста. Під час входу й за **Ctrl+F9 → Звірити** порівнюються шляхи та SHA-256. Під час першого входу гість також перевіряє кеш Lab6 цього хоста. Передаються тільки відсутні дані. Різні версії зберігаються окремо. Видалення локального файла зберігає спільну копію.
 4. Натисніть **Ctrl+F9** на кожному ПК. Порівняйте код після **#** та кількість відео, записів радіо і плакатів. Стрілки показують кількість надісланих і отриманих файлів. Після входу іншого гостя дочекайтеся фонової звірки. Однаковий код підтверджує збіг файлів. Списки в грі перевіряються окремо.
@@ -130,7 +160,7 @@ The optional StoryCoop-Update-1.4.2-Lab8.exe supports 1.1–1.4.2 installations 
 
 **Як грати втрьох або вчотирьох**
 
-1. Установіть Lab8 окремо на кожному ПК. Збережіть власний профіль. Не надсилайте друзям використану теку з ключем гравця. Підключіться до однієї LAN або VPN.
+1. Установіть Lab9 окремо на кожному ПК. Збережіть власний профіль. Не надсилайте друзям використану теку з ключем гравця. Підключіться до однієї LAN або VPN.
 2. Хост відкриває **StoryCoop.exe → Створити або продовжити → Місць із хостом → 4 гравці**. Це хост і до трьох гостей. Для трьох залиште четверте місце вільним. Для пари виберіть **2 гравці**.
 3. Виберіть адресу мережі та сюжетний світ. Для нової гри створіть світ у VotV, збережіть його й продовжте через лаунчер. Щойно хост буде готовий, скопіюйте один код і надішліть його приватно всім гостям.
 4. Кожен гість вибирає **Вхід за кодом → Приєднатися**. Перевірте лічильник гравців у хоста. Для повторного входу використовуйте той самий профіль. Для гри потрібен UDP 47621, для спільної теки також TCP 47622.
@@ -154,4 +184,4 @@ The optional StoryCoop-Update-1.4.2-Lab8.exe supports 1.1–1.4.2 installations 
 
 Щоб змінити модель, гість відкриває **F1 → Вигляд → Образи**. Спробуйте вбудований `kerfur_omega`. **Ctrl+F9** відкриває спільну теку, а **Ctrl+Y** у меню телевізора або радіо відкриває імпорт. Спочатку перевірте локальний MP4. Для посилань потрібні додаткові інструменти. У TestCoop доступна 31 перевірка в новому світі й ще 31 на копіях збереження.
 
-Додатковий StoryCoop-Update-1.4.2-Lab8.exe підтримує версії 1.1–1.4.2 з оригінальним b359 або bg447 та оригінальні Lab4, Lab5, Lab6 та Lab7. Закрийте гру та спочатку перевірте оновлення на копії. Резервна копія з’явиться в Backups. Для відкату ще раз запустіть той самий файл. Зберігайте SC-Updates і відкочуйте лише одну версію за раз. Перед грою з експериментальною збіркою збережіть окрему копію світу.
+Додатковий StoryCoop-Update-1.4.2-Lab9.exe підтримує версії 1.1–1.4.2 з оригінальним b359 або bg447 та оригінальні Lab4, Lab5, Lab6, Lab7 та Lab8. Закрийте гру та спочатку перевірте оновлення на копії. Резервна копія з’явиться в Backups. Для відкату ще раз запустіть той самий файл. Зберігайте SC-Updates і відкочуйте лише одну версію за раз. Перед грою з експериментальною збіркою збережіть окрему копію світу.

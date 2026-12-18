@@ -60,6 +60,56 @@ internal static class MediaRelease {
             Console.WriteLine("OK / mixed library transfer, 1.4.0 "+(oldHost?"host":"guest")+" and "+app.GetName().Version);
         }
     }
+    static void ArtAck(object art,string who,string target){
+        string path=(string)Get(art,"Mailbox");
+        var sw=Stopwatch.StartNew();
+        while(!File.Exists(path)&&sw.ElapsedMilliseconds<5500)System.Threading.Thread.Sleep(15);
+        Check(File.Exists(path),"missing "+who+" game message");
+        string[] pieces=File.ReadAllText(path).Split(' ');
+        Check(pieces.Length==6&&pieces[0]=="SCA1"&&pieces[2]==who&&pieces[4]==target&&pieces[5]=="Pattern.png","wrong poster");
+        Call(art,"Report",pieces[1],"ok");
+    }
+    static void ArtRoundtrip(object host,object guest,object invite,string folder,bool forwarded){
+        // A guest contributes an actual 36x24 PNG. Both pickers render it
+        // through the packaged EXE. The UE side of the handshake is simulated.
+        string offer=Directory.CreateDirectory(Path.Combine(folder,"paint","posters")).FullName;
+        using(var source=new System.Drawing.Bitmap(36,24)){
+            using(var ctx=System.Drawing.Graphics.FromImage(source)){
+                ctx.Clear(System.Drawing.Color.Coral);
+                ctx.FillRectangle(System.Drawing.Brushes.MidnightBlue,18,0,18,24);
+            }
+            source.Save(Path.Combine(offer,"Pattern.png"),System.Drawing.Imaging.ImageFormat.Png);
+        }
+        Call(guest,"SendSelected",invite,Path.GetDirectoryName(offer),null);
+        string wall="w"+new string('a',32),held="p"+new string('b',32);
+        string id=null;
+        foreach(object side in new[]{host,guest}){
+            object art=Get(side,"Art");
+            Call(art,"Bind",new ProcessStartInfo(),Path.Combine(folder,"local.idx"));
+            Set(art,"Approved",true);Set(art,"Ready",true);
+            object entry=((Array)Call(art,"List")).GetValue(0);
+            string key=(string)entry.GetType().GetProperty("Key").GetValue(entry,null);
+            Check(id==null||id==key,"matching PNG IDs");id=key;
+            object session=Make("Session");Set(session,"Share",side);
+            Set(session,"Mode",Enum.Parse(Kind("Route"),side==host?"New":"Join"));
+            if(side==guest)Set(session,"Invite",invite);
+            using(var form=(Form)Make("PosterPicker",session,wall)){
+                var picture=(System.Drawing.Bitmap)form.Controls.OfType<PictureBox>().Single().Image;
+                Check(picture!=null&&picture.GetPixel(picture.Width/4,50).R>220&&picture.GetPixel(3*picture.Width/4,50).R<60,"poster preview colors");
+                Check(form.Controls.OfType<ListBox>().Single().Items.Count==1,"only one poster");
+            }
+        }
+        var a=Get(host,"Art");var b=Get(guest,"Art");Set(a,"GuestsAllowed",true);
+        var local=System.Threading.Tasks.Task.Run(()=>Call(host,"Pick",null,held+"/"+id));
+        ArtAck(a,"H",held);Check((string)local.Result=="ok","host changed poster");
+        var follow=System.Threading.Tasks.Task.Run(()=>Call(guest,"PollSelected",invite));
+        ArtAck(b,"G",held);follow.Wait();
+        var send=System.Threading.Tasks.Task.Run(()=>Call(guest,"Pick",invite,wall+"/"+id));
+        ArtAck(a,"R",wall);ArtAck(b,"G",wall);
+        Check((string)send.Result=="ok","guest changed poster");
+        Set(b,"Ready",false);
+        Console.WriteLine("OK / packaged poster, guest PNG, matching previews, held host to guest, wall guest to host, simulated UE replies / "+(forwarded?"Porthole":"TCP"));
+    }
     [STAThread] static int Main(string[] args){
         string home=Directory.GetCurrentDirectory(),folder=Path.Combine(home,"pair");
         Directory.CreateDirectory(folder);
@@ -119,6 +169,8 @@ internal static class MediaRelease {
                     Console.WriteLine("OK / decoded media on host and guest "+item+" "+map+" "+expected);
                 }
             }
+            bool artAvailable=app.GetType("StoryCoop.PosterBridge")!=null;
+            if(artAvailable)ArtRoundtrip(host,guest,invite,folder,forwarded);
             // Exercise the real background timer and notification, without invoking Sync or faking changes on the guest.
             // Use an already downloaded clip as the damaged active file. Its bytes must survive separately.
             byte[] broken=new byte[]{3,1,4,1,5,9};
@@ -131,7 +183,7 @@ internal static class MediaRelease {
             Call(host,"Changed");
             var timer=Stopwatch.StartNew();
             while(!File.Exists(marker)&&timer.ElapsedMilliseconds<20000)System.Threading.Thread.Sleep(125);
-            Check(File.Exists(marker)&&(int)Get(guest,"Count")==3&&File.ReadAllText(marker).Length==32,"automatic guest download");
+            Check(File.Exists(marker)&&(int)Get(guest,"Count")== (artAvailable?4:3)&&File.ReadAllText(marker).Length==32,"automatic guest download");
             Check(File.ReadAllBytes(Path.Combine(copy,extra)).SequenceEqual(File.ReadAllBytes(Path.Combine(share,extra))),"late video intact");
             string backup=Directory.GetFiles((string)Get(guest,"Cache"),"recovered-*.bin").Single();
             Check(File.ReadAllBytes(backup).SequenceEqual(broken),"damaged clip not preserved");

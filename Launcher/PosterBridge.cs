@@ -21,7 +21,8 @@ namespace StoryCoop {
         Dictionary<string,MediaFiles.Row> rows=new Dictionary<string,MediaFiles.Row>();
         string folder,pending,result;
         readonly List<string> history=new List<string>();
-        readonly HashSet<string> seen=new HashSet<string>();
+        string cursor;
+        internal string Since {get{return cursor==null?"":"/"+cursor;}}
         internal void Index(string root,IEnumerable<MediaFiles.Row> items){
             var next=items.Where(x=>MediaFiles.Listed(x,"posters")&&MediaFiles.SharedName(x)==x.Name&&MediaFiles.Allowed(x.Name))
                 .GroupBy(MediaFiles.PickKey).Where(g=>g.Count()==1).ToDictionary(g=>g.Key,g=>g.First());
@@ -95,28 +96,31 @@ namespace StoryCoop {
         }
         // Keep short-lived, ordered changes for existing peers. The native
         // world snapshot remains authoritative for a new connection.
-        internal void ServeHistory(MediaWire wire){
+        internal void ServeHistory(MediaWire wire,string after){
             string[] list;
-            lock(events)list=history.ToArray();
-            wire.Say(list.Length.ToString(CultureInfo.InvariantCulture));
-            foreach(string item in list)wire.Say(item);
+            lock(events){
+                int pos=after==null?-1:history.FindIndex(x=>x.StartsWith(after+"/",StringComparison.Ordinal));
+                list=history.Skip(pos+1).ToArray();
+            }
+            wire.Say(String.Join("\n",list));
         }
         internal void ReceiveHistory(MediaWire wire){
-            int count;
-            MediaFiles.Require(Int32.TryParse(wire.Text(),NumberStyles.None,CultureInfo.InvariantCulture,out count)&&count>=0&&count<=96);
-            var batch=new List<string>();
-            for(int i=0;i<count;i++){
-                string item=wire.Text();
+            string data=MediaFiles.Utf.GetString(wire.Get(96*84));
+            if(data.Length==0)return;
+            string[] batch=data.Split('\n');
+            foreach(string item in batch)
                 MediaFiles.Require(item.Length==83&&Regex.IsMatch(item,@"\A[0-9a-f]{32}/")&&Valid.IsMatch(item.Substring(33)));
-                batch.Add(item);
-            }
-            seen.IntersectWith(batch);
-            foreach(string item in batch){
-                if(seen.Contains(item))continue;
-                if(!Ready||!Approved){seen.Add(item);continue;}
-                string status=Deliver(item.Substring(33),'G');
-                if(status=="busy"||status=="timeout"||status=="closed")break;
-                seen.Add(item);
+            int pos=cursor==null?-1:Array.FindIndex(batch,x=>x.StartsWith(cursor+"/",StringComparison.Ordinal));
+            // Polls only transfer the delta. Sync and manual imports can return
+            // a full window, so also check the cursor before invoking the game.
+            var clock=Stopwatch.StartNew();
+            foreach(string item in batch.Skip(pos+1)){
+                if(Ready&&Approved){
+                    if(clock.ElapsedMilliseconds>3500)break;
+                    string status=Deliver(item.Substring(33),'G');
+                    if(status=="busy"||status=="timeout"||status=="closed")break;
+                }
+                cursor=item.Substring(0,32);
             }
         }
     }
