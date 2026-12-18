@@ -11,7 +11,7 @@ internal static class Pack {
     const string Name="StoryCoop-1.4.2-Win64";
     static readonly string Kit=AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Shared={"ItemCheck.cs","Language.cs","Translations.cs","Decor.cs"};
-    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaLink","MediaSync","MediaFetch","MediaPanel","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
+    static readonly string[] MainFiles={"AssemblyInfo","ATV","Catalog","Checkpoints","GuestFix","Launcher","MediaFiles","MediaLink","MediaSync","MediaFetch","MediaPanel","PosterBridge","PosterPicker","PositionTracker","Run","Session","Setup","StoryInfo","Worlds"};
     static string P(string a,string b){return Path.Combine(a,b);}
     static void Check(bool ok,string detail){Dependencies.Require(ok,detail);}
     static void Run(string cwd,string path,string arguments){

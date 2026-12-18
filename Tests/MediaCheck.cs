@@ -360,6 +360,71 @@ namespace StoryCoop {
                 }
             }
         }
+        static Session ArtGame(MediaSync share,string root,Invitation inv){
+            var game=new Session{Share=share,Mode=inv==null?Route.New:Route.Join,Invite=inv,Ready=true,Connected=true,Root=root};
+            Directory.CreateDirectory(game.Bin);
+            var start=new System.Diagnostics.ProcessStartInfo();
+            share.Art.Bind(start,Path.Combine(game.Bin,"picks.idx"));
+            Assert(Path.GetFileName(share.Art.Mailbox)=="sc-art-"+start.EnvironmentVariables["STORYCOOP_ART_V1"]+".txt","poster mailbox");
+            share.Art.Ready=true;
+            return game;
+        }
+        static void AnswerArt(Session game,string target,string side,string code){
+            string path=game.Share.Art.Mailbox;
+            for(int i=0;i<250&&!File.Exists(path);i++)System.Threading.Thread.Sleep(20);
+            Assert(File.Exists(path),"missing "+side+" request");
+            string[] fields=File.ReadAllText(path).Split(' ');
+            Assert(fields.Length==6&&fields[0]=="SCA1"&&fields[2]==side&&fields[4]==target&&fields[5]=="Sample.png","validated local name");
+            File.AppendAllText(Path.Combine(game.Bin,"UE4SS.log"),"[10:32:54] [Lua] [StoryPoster] reply "+fields[1]+" "+code+"\n");
+            game.ReadIcons();
+        }
+        static void PosterTests(string root){
+            var inv=new Invitation{Address="127.0.0.2",Secret=Invitation.NewSecret(),Content=true};
+            string target="w"+new string('a',32);
+            using(var h=new MediaSync{Active=Path.Combine(root,"library","Assets")})
+            using(var g=new MediaSync{Cache=Path.Combine(root,"guest")})
+            using(var peer=new MediaSync{Cache=Path.Combine(root,"peer")}){
+                Seed(h.Active,false);
+                h.Start("127.0.0.1",inv.Secret,0);
+                peer.Route=g.Route=new AssetRoute(inv.Address,h.BoundPort);
+                g.JoinSelected(inv,null);peer.JoinSelected(inv,null);
+                var host=ArtGame(h,Path.Combine(root,"h"),null);
+                var guest=ArtGame(g,Path.Combine(root,"g"),inv);
+                var other=ArtGame(peer,Path.Combine(root,"p"),inv);
+                string id=g.Art.List().Single().Key,action=target+"/"+id;
+                Assert(h.Art.List().Single().Key==id&&!g.CanPush,"only shared posters, uploads disabled");
+                Assert(g.Pick(inv,action)=="policy","guest opt in");
+                File.WriteAllText(guest.Log,"[10:32:54] [INFO ] content_policy: pictures fetch=yes show=yes (content.custom all, a client)\n");
+                guest.ReadLog();
+                Assert(g.Art.Approved&&g.Pick(inv,action)=="denied","host permission");
+                File.WriteAllText(Path.Combine(guest.Bin,"UE4SS.log"),"chat: [StoryPoster] aim "+target+"\n");
+                guest.ReadIcons();Assert(guest.MediaRequest==null,"chat cannot aim");
+                File.AppendAllText(Path.Combine(guest.Bin,"UE4SS.log"),"[10:32:54] [Lua] [StoryPoster] aim "+target+"\n");
+                guest.ReadIcons();Assert(guest.MediaRequest=="poster"&&guest.PosterTarget==target,"aimed actor");
+                h.Art.GuestsAllowed=true;peer.Art.Approved=true;
+                Assert(g.Pick(inv,target+"/../fake.png")=="target","no network paths");
+                Assert(h.Art.Deliver(target+"/"+new string('0',16),'R')=="missing","unlisted PNG");
+                for(int i=0;i<3;i++){
+                    L.Index=i;
+                    using(var picker=new PosterPicker(guest,target)){
+                        Assert(picker.Controls.OfType<System.Windows.Forms.PictureBox>().Single().Image!=null,"guest preview");
+                    }
+                }
+                L.Index=0;
+                var choose=Task.Run(()=>g.Pick(inv,action));
+                AnswerArt(host,target,"R","ok");AnswerArt(guest,target,"G","ok");
+                Assert(choose.Result=="ok","host then guest ack");
+                var copy=Task.Run(()=>peer.PollSelected(inv));
+                AnswerArt(other,target,"G","ok");copy.Wait();
+                peer.PollSelected(inv);
+                Assert(!File.Exists(peer.Art.Mailbox),"history replay guard");
+                var stale=Task.Run(()=>g.Pick(inv,action));AnswerArt(host,target,"R","stale");
+                Assert(stale.Result=="stale"&&!File.Exists(guest.Share.Art.Mailbox),"stale guest change");
+                File.AppendAllText(h.Art.Verified(id),"altered");
+                Assert(g.Pick(inv,action)=="missing","changed host file rejected");
+                Console.WriteLine("OK / Ctrl+Y poster, 3 locales, TCP host ACK then guest, other guest, policy, stale, tamper and replay");
+            }
+        }
         internal static void Run(string temp){
             string root=MediaFiles.Folder(Path.Combine(Path.GetTempPath(),".incoming-"+Guid.NewGuid().ToString("N")));
             try{
@@ -367,6 +432,7 @@ namespace StoryCoop {
                     Assert(MediaFetch.Parse(u)=="abcd1234_ab","video id");
                 foreach(var u in new[]{"file:///a","https://youtube.com@other.test/watch?v=abcd1234_ab","https://youtube.com.evil/watch?v=abcd1234_ab","https://youtu.be/abcd1234_ab&calc","https://youtube.com/watch?v=abcd1234_ab&v=abcd1234_cd"})
                     Assert(MediaFetch.Parse(u)==null,"unexpected URL");
+                PosterTests(Path.Combine(root,"art"));
                 ConnectTests(Path.Combine(root,"retry"));
                 RouteTests(Path.Combine(root,"forwarded"));
                 ConcurrentGuests(Path.Combine(root,"group"));

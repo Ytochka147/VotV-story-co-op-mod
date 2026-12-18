@@ -143,7 +143,7 @@ internal static class MediaRelease {
                 app.GetType("L",true).GetField("Index",Flags).SetValue(null,i);
                 Panel(s);
                 using(var dialog=(Form)(current?Make("ContentChoice",share,offer,false):Make("ContentChoice",share,offer)))
-                    Check(dialog.Controls.OfType<CheckBox>().Count()==2,"Consent controls");
+                    Check(dialog.Controls.OfType<CheckBox>().Count()==(app.GetType("StoryCoop.PosterBridge")!=null?3:2),"Consent controls");
                 if(current)using(var dialog=(Form)Make("ContentChoice",share,offer,true)){
                     var boxes=dialog.Controls.OfType<CheckBox>().ToArray();
                     var ok=dialog.Controls.OfType<Button>().Single(b=>b.DialogResult==DialogResult.OK);

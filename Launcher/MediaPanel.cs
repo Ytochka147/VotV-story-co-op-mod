@@ -13,8 +13,10 @@ using System.Collections.Generic;
 namespace StoryCoop {
     internal sealed partial class Launcher {
         MediaPanel panel;
+        PosterPicker poster;
         static string MediaText(string ru,string en,string uk){return MediaFiles.T(ru,en,uk);}
         async Task SetupContent(ProcessStartInfo start,IProgress<string> progress){
+            start.EnvironmentVariables.Remove("STORYCOOP_ART_V1");
             start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
             start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
             if(!session.IsHost&&(session.Invite==null||!session.Invite.Content)){
@@ -41,7 +43,7 @@ namespace StoryCoop {
                         if(selection==DialogResult.No){StopContent();return;}
                         if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;share.AllowGuest=choice.Receive;
-                        localPort=choice.Ports.Local;
+                        localPort=choice.Ports.Local;share.Art.GuestsAllowed=choice.PosterAccess;
                     }
                     await Task.Run(delegate{
                         share.Personal=input;share.Extra=extra;
@@ -69,7 +71,7 @@ namespace StoryCoop {
                         if(selection!=DialogResult.OK)throw new OperationCanceledException();
                         input=choice.Source;extra=choice.Extra;
                         share.Route=new AssetRoute(inv.Address,choice.Ports.Forward);
-                        if(choice.Receive)start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";
+                        if(choice.Receive){start.EnvironmentVariables["VOTVCOOP_CONTENT_CUSTOM"]="all";share.Art.Approved=true;}
                     }
                     progress.Report(MediaText("Получаю контент хоста…","Receiving host content…","Отримую вміст хоста…"));
                     share.Personal=input;share.Extra=extra;
@@ -105,13 +107,15 @@ namespace StoryCoop {
                 start.EnvironmentVariables.Remove("VOTVCOOP_CONTENT_CUSTOM");
                 start.EnvironmentVariables.Remove("STORYCOOP_ASSETS_V2");
                 start.EnvironmentVariables.Remove("VOTVCOOP_RIG_ASSET_FOLDER");
-                start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
+                start.EnvironmentVariables.Remove("STORYCOOP_ART_V1");
+            start.EnvironmentVariables.Remove("STORYCOOP_PICKS_V1");
                 string title=MediaText("Обмен недоступен. Продолжить без него?","Sharing unavailable. Continue without it?","Обмін недоступний. Продовжити без нього?");
                 if(MessageBox.Show(this,e.Message+"\n\nTCP "+(share.Route==null?"47622":share.Route.Display)+"  •  "+title,"StoryCoop",MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)throw;
             }
         }
         void StopContent(){
+            if(poster!=null){poster.Dispose();poster=null;}
             if(panel!=null){panel.End();panel=null;}
             if(session!=null&&session.Share!=null){session.Share.Dispose();session.Share=null;}
         }
@@ -120,6 +124,7 @@ namespace StoryCoop {
             public IntPtr Handle {get;set;}
         }
         void ShowContent(){
+            if(session.Share!=null)session.Share.Art.Ready=session.Connected&&session.Ready&&!session.Failed;
             if(session.Connected&&session.Invite!=null&&session.Share!=null){
                 if(!session.AssetsJoined){
                     session.AssetsJoined=true;
@@ -140,6 +145,11 @@ namespace StoryCoop {
                 session.Decoration.Until=DateTime.UtcNow.AddSeconds(12);return;
             }
             if(panel!=null&&!panel.IsDisposed){panel.Activate();return;}
+            if(poster!=null&&!poster.IsDisposed){poster.Activate();return;}
+            if(request=="poster"){
+                poster=new PosterPicker(session,session.PosterTarget);
+                poster.Show(new GameWindow{Handle=target});poster.Activate();return;
+            }
             panel=new MediaPanel(session,request);
             panel.Show(new GameWindow{Handle=target});panel.Activate();
         }
@@ -218,6 +228,8 @@ namespace StoryCoop {
 
     internal sealed class ContentChoice:Form {
         string selected;
+        readonly CheckBox allowPosters;
+        internal bool PosterAccess {get{return allowPosters!=null&&allowPosters.Checked;}}
         readonly CheckBox copy=new CheckBox(),accept=new CheckBox(),both=new CheckBox();
         readonly string secondary;
         internal readonly AssetPortBox Ports;
@@ -260,7 +272,14 @@ namespace StoryCoop {
                 copy.CheckedChanged+=delegate{both.Enabled=copy.Checked&&String.Equals(selected,input,StringComparison.OrdinalIgnoreCase);};
             }
             accept.SetBounds(18,191+dy,565,39);accept.Checked=!guest;
-            accept.Text=guest?T("Доверять контенту Multivoid до закрытия игры (без запросов)","Trust Multivoid content until the game exits (skip prompts)","Довіряти вмісту Multivoid до закриття гри (без запитів)"):T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
+            accept.Text=guest?T("Доверять всему контенту Multivoid до выхода, включая плакаты","Trust all Multivoid content until exit, including posters","Довіряти всьому вмісту Multivoid до виходу, зокрема плакатам"):T("Принимать выбранные гостем файлы в общий каталог","Allow guest contributions to the shared library","Дозволити гостю додавати вибрані файли до спільної теки");Controls.Add(accept);
+            if(!guest){
+                allowPosters=new CheckBox{Left=18,Top=230+dy,Width=566,Height=30,Checked=true,Text=T(
+                    "Разрешить гостям менять изображения на плакатах рядом",
+                    "Allow guests to change images on nearby posters",
+                    "Дозволити гостям змінювати зображення на плакатах поруч")};
+                Controls.Add(allowPosters);dy+=30;ClientSize=new Size(604,432+dy);
+            }
             Ports=new AssetPortBox(guest,address){Left=18,Top=238+dy};Controls.Add(Ports);
             Controls.Add(new Button{Left=20,Top=360+dy,Width=242,Height=44,Text=T("Без обмена","Without sharing","Без обміну"),DialogResult=DialogResult.No,
                 ForeColor=Color.Black,BackColor=Color.Gainsboro});
@@ -342,6 +361,9 @@ namespace StoryCoop {
                 "Choose Name\\Name.obj. Its MTL and all PNGs in that folder will be shared.",
                 "Вибери Назва\\Назва.obj. Разом із моделлю буде передано MTL і всі PNG з її теки."):
                 T("Выбери PNG. Файл будет доступен всем игрокам.","Choose a PNG to share with all players.","Вибери PNG для спільної теки обох гравців.");
+            if(k==0)help.Text=T("Чтобы сменить PNG, закрой меню, наведи прицел на свой плакат и нажми Ctrl+Y.",
+                "To change a PNG, close the menu, aim at a custom poster and press Ctrl+Y.",
+                "Щоб змінити PNG, закрий меню, наведи приціл на власний плакат і натисни Ctrl+Y.")+(write?"":" "+help.Text);
             url.Enabled=fetch.Enabled=link&&!working&&write;add.Enabled=!working&&write;sync.Enabled=type.Enabled=!working;
         }
         void SelectFile(){

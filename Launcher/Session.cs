@@ -159,7 +159,7 @@ namespace StoryCoop {
         }
         long offset,iconPosition; string remainder="",iconTail="";
         internal readonly PositionTracker Positions=new PositionTracker();
-        internal string MediaRequest;
+        internal string MediaRequest,PosterTarget;
         internal MediaSync Share;
         public bool CatalogReady, CatalogLoading,AssetsJoined;
         public readonly Decor Decoration=new Decor();
@@ -176,6 +176,13 @@ namespace StoryCoop {
                 var lines=(iconTail+Encoding.UTF8.GetString(b,0,n)).Split('\n');
                 iconTail=lines.Last();
                 for(int i=0;i<lines.Length-1;i++){
+                    if(Share!=null&&lines[i].Contains("[StoryPoster]")){
+                        var art=Regex.Match(lines[i],@"\A\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StoryPoster\] (?:aim ("+PosterBridge.Target+@")|reply ([0-9a-f]{32}) ([a-z]{2,9}))\r?\z");
+                        if(art.Success){
+                            if(art.Groups[2].Success)Share.Art.Report(art.Groups[2].Value,art.Groups[3].Value);
+                            else if(Ready&&Connected){PosterTarget=art.Groups[1].Value;MediaRequest="poster";}
+                        }
+                    }
                     if(lines[i].Contains("[StoryMedia]")){
                         var request=Regex.Match(lines[i],@"\A\s*(?:\[[^\]\r\n]{1,64}\]\s*){0,3}\[StoryMedia\] (tv|radio|library)\r?\z");
                         if(request.Success)MediaRequest=request.Groups[1].Value;
@@ -218,6 +225,17 @@ namespace StoryCoop {
                 if(line.Length<=19 || line[0]!='[' || line[9]!=']' || line[11]!='[' || line[17]!=']')continue;
                 string msg=line.Substring(19);
                 CheckItemEvent(msg);
+                if(Share!=null&&!IsHost){
+                    if(msg.StartsWith("content_policy: pictures fetch=",StringComparison.Ordinal))
+                        Share.Art.Approved=msg.StartsWith("content_policy: pictures fetch=yes show=yes (",StringComparison.Ordinal);
+                    if(msg.StartsWith("custom_picture: CLIENT picked a picture",StringComparison.Ordinal)){
+                        Share.GameStatus=Decoration.Hint=Share.Art.Approved?MediaFiles.T(
+                            "Для плаката закрой меню, наведи прицел и нажми Ctrl+Y.",
+                            "For a poster, close the menu, aim at the poster and press Ctrl+Y.",
+                            "Для плаката закрий меню, наведи приціл і натисни Ctrl+Y."):PosterPicker.Permission;
+                        Decoration.Until=DateTime.UtcNow.AddSeconds(20);
+                    }
+                }
                 if(msg.StartsWith("[PROP-CORRECT] ",StringComparison.Ordinal)){
                     double cm;
                     if(CheckItems.GrabShift(msg,out cm) && cm>100){

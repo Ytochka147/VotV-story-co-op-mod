@@ -17,7 +17,8 @@ namespace StoryCoop {
         readonly byte[] send,receive;
         int tx,rx;
         // Advertise the optional change check in an authenticated nonce. Older 1.4 peers keep the original exchange.
-        internal bool CanFollow;
+        internal bool CanFollow,CanPaint;
+        static readonly byte[] ArtFeature=Encoding.ASCII.GetBytes("ART1");
         static readonly byte[] Feature=Encoding.ASCII.GetBytes("SCL141");
         const int Chunk=262144;
         static void Check(bool ok){MediaFiles.Require(ok);}
@@ -38,8 +39,10 @@ namespace StoryCoop {
             Check(Regex.IsMatch(secret,@"\A[a-f0-9]{32}\z"));
             byte[] nonce=new byte[32];using(var rng=RandomNumberGenerator.Create())rng.GetBytes(nonce);
             Buffer.BlockCopy(Feature,0,nonce,0,Feature.Length);
+            Buffer.BlockCopy(ArtFeature,0,nonce,Feature.Length,ArtFeature.Length);
             Write(nonce);var other=Read(32);
             CanFollow=other.Take(Feature.Length).SequenceEqual(Feature);
+            CanPaint=CanFollow&&other.Skip(Feature.Length).Take(ArtFeature.Length).SequenceEqual(ArtFeature);
             var pair=(host?nonce.Concat(other):other.Concat(nonce)).ToArray();
             var seed=Mac(Key(Encoding.ASCII.GetBytes(secret),"key"),pair);
             string a=host?"host":"guest",b=host?"guest":"host";
@@ -248,7 +251,10 @@ namespace StoryCoop {
             MediaFiles.Require(Directory.Exists(folder)&&Path.GetFileName(folder)=="Assets");
             start.EnvironmentVariables["VOTVCOOP_RIG_ASSET_FOLDER"]=folder;
             start.EnvironmentVariables["STORYCOOP_ASSETS_V2"]=folder;
-            if(PickFile!=null)start.EnvironmentVariables["STORYCOOP_PICKS_V1"]=PickFile;
+            if(PickFile!=null){
+                start.EnvironmentVariables["STORYCOOP_PICKS_V1"]=PickFile;
+                Art.Bind(start,PickFile);
+            }
         }
         internal bool AllowGuest,CanPush;
         internal volatile string Status="";
@@ -261,6 +267,7 @@ namespace StoryCoop {
         }
         internal void Describe(List<MediaFiles.Row> rows){
             PublishPicks(rows);
+            Art.Index(Active,rows);
             Count=rows.Count;Digest=MediaFiles.Manifest(rows);
             Posters=rows.Count(r=>MediaFiles.Listed(r,"posters"));
             PictureMask=0;
@@ -365,9 +372,12 @@ namespace StoryCoop {
             bool joining=true;
             if(wire.CanFollow){
                 string action=wire.Text();joining=action=="sync";
+                if(wire.CanPaint&&action.StartsWith("art/",StringComparison.Ordinal)){
+                    wire.Say(Art.Deliver(action.Substring(4),'R'));return;
+                }
                 bool same;
                 lock(Gate)same=action=="poll/"+Revision;
-                if(same){wire.Say("same");return;}
+                if(same){wire.Say("same");if(wire.CanPaint)Art.ServeHistory(wire);return;}
                 MediaFiles.Require(action=="sync"||Regex.IsMatch(action,@"\Apoll/[0-9a-f]{32}\z"));
             }
             if(joining&&Personal!=null)lock(Gate){
@@ -400,6 +410,7 @@ namespace StoryCoop {
             // Send the matching revision, so the first guest polls for that addition.
             wire.Push(Active,snapshot,null);
             if(wire.CanFollow)wire.Say(version);
+            if(wire.CanPaint)Art.ServeHistory(wire);
             Status=Summary+"   ↑ "+wire.SentFiles+"   ↓ "+wire.DownloadedFiles;
         }
         internal int BoundPort {get{return ((IPEndPoint)server.LocalEndpoint).Port;}}
@@ -426,7 +437,7 @@ namespace StoryCoop {
                     if(note!=null)note(MediaFiles.T("Хост сверяет Assets…","Host is comparing Assets…","Хост звіряє Assets…"));
                     if(wire.CanFollow)wire.Say(poll?"poll/"+Revision:"sync");
                     var mode=wire.Text();
-                    if(poll&&mode=="same")return;
+                    if(poll&&mode=="same"){if(wire.CanPaint)Art.ReceiveHistory(wire);return;}
                     MediaFiles.Require(mode=="both"||mode=="host");CanPush=mode=="both";
                     if(joining&&!CanPush)offer=null;
                     if(offer!=null&&!CanPush)throw new IOException(MediaFiles.T("Хост отключил отправку.","Guest uploads are disabled.","Хост вимкнув надсилання."));
@@ -451,12 +462,13 @@ namespace StoryCoop {
                         Revision=version;Follows=true;
                     }
                     Describe(wire.Verified);Signal();
+                    if(wire.CanPaint)Art.ReceiveHistory(wire);
                     Status=Summary+"   ↑ "+LastSent+"   ↓ "+LastReceived;
                 }finally{peer=null;}
             }
         }
         public void Dispose(){
-            closed=true;if(server!=null)server.Stop();if(localServer!=null)localServer.Stop();var p=peer;if(p!=null)p.Close();
+            closed=true;Art.Close();if(server!=null)server.Stop();if(localServer!=null)localServer.Stop();var p=peer;if(p!=null)p.Close();
             lock(clients)foreach(var client in clients)client.Close();
             if(published)try{File.Delete(MediaFiles.Plain(PickFile));}
             catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidDataException){}

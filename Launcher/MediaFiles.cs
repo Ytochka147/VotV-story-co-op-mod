@@ -207,6 +207,9 @@ namespace StoryCoop {
             // Keep the original in its source folder. The game's replicated FName is 60 ASCII characters.
             return dir+"/SC_"+r.Hash.Substring(0,24)+".png";
         }
+        internal static string PickKey(Row r){
+            return Id("sc-pick-v1\n"+r.Hash+"\n"+r.Name.ToLowerInvariant()).Substring(0,16);
+        }
         internal static string Picks(IEnumerable<Row> rows){
             var b=new StringBuilder("SCP1\n");
             foreach(var r in rows){
@@ -214,7 +217,7 @@ namespace StoryCoop {
                 int k=Array.IndexOf(PickLists,dir);
                 if(k<0||SharedName(r)!=r.Name||!Allowed(r.Name))continue;
                 string leaf=Path.GetFileName(r.Name);
-                string key=Id("sc-pick-v1\n"+r.Hash+"\n"+r.Name.ToLowerInvariant()).Substring(0,16);
+                string key=PickKey(r);
                 b.Append((char)('0'+k)).Append(' ').Append(key).Append(' ').Append(leaf).Append('\n');
             }
             return b.Append("END\n").ToString();
